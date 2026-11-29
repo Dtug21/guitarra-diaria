@@ -13,7 +13,7 @@ iframe{width:393px;height:759px;border:1px solid #555;border-radius:8px;display:
 <iframe id="app" title="App en prueba"></iframe>
 <script>
 // Guarda tus datos antes de probar y los devuelve al terminar
-const CLAVES=['gd1','gd1-notas','gd1-rescate','gd1-notas-rescate','guitarlab_state_v2','guitarlab_custom_songs_v2','guitarlab_vista','guitarlab_zoom'];
+const CLAVES=['gd1','gd1-notas','gd1-rescate','gd1-notas-rescate','guitarlab_state_v2','guitarlab_custom_songs_v2','guitarlab_vista','guitarlab_zoom','guitarlab_telepronter'];
 const RESPALDO='gd-pruebas-respaldo';
 function restaurar(){const r=localStorage.getItem(RESPALDO);if(r===null)return;const d=JSON.parse(r);CLAVES.forEach(k=>{if(d[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,d[k])});localStorage.removeItem(RESPALDO)}
 restaurar(); // por si una corrida anterior se cortó
@@ -28,6 +28,8 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
 
 (async()=>{try{
   CLAVES.forEach(k=>localStorage.removeItem(k));
+  // Las pruebas de la vista de siempre corren con el telepronter apagado; el suyo lo prende
+  localStorage.setItem('guitarlab_telepronter','0');
   let w=await cargar('index.html?t=1');const E=s=>w.eval(s);
   ok('La app abre sin errores',!!E('typeof render==="function"'));
 
@@ -217,7 +219,7 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
     const elegir=async id=>{sel.value=id;sel.dispatchEvent(new w.Event('change'));await espera(300)};
     const json=async()=>{d.getElementById('btn-open-json').click();await espera(150);const c=JSON.parse(d.getElementById('json-editor').value);d.getElementById('btn-close-json').click();return c};
     let mal=[];
-    for(const id of ['saturno-pablo-alboran','muchacha-ojos-de-papel','muchacha-ojos-de-papel-video','cantata-puentes-amarillos','durazno-sangrando','durazno-sangrando-dam','barro-tal-vez','puente-cerati']){await elegir(id);const c=await json(),ids=c.sections.map(x=>x.id),usa=(c.form||[]).map(f=>Array.isArray(f)?f[0]:f);
+    for(const id of ['saturno-pablo-alboran','muchacha-ojos-de-papel','muchacha-ojos-de-papel-video','cantata-puentes-amarillos','durazno-sangrando','durazno-sangrando-dam','barro-tal-vez','puente-cerati','puente-cerati-christianvib','puente-cerati-solo-dam']){await elegir(id);const c=await json(),ids=c.sections.map(x=>x.id),usa=(c.form||[]).map(f=>Array.isArray(f)?f[0]:f);
       if(usa.some(x=>!ids.includes(x))||ids.some(x=>!usa.includes(x)))mal.push(id)}
     ok('Cada canción completa usa todas sus partes',!mal.length,mal.join());
     await elegir('saturno-pablo-alboran');
@@ -404,6 +406,53 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
     sel.value='barro-tal-vez';sel.dispatchEvent(new w.Event('change'));await espera(300);
     ok('Puente: las otras canciones siguen sin cejillo',!/Cejillo/.test(d.getElementById('header-tuning').textContent));
   }
+
+  // ---------- Puente, segunda versión (tresillos) ----------
+  { w=await cargar('studio.html?puente2=1');await espera(600);const d=w.document,sel=d.getElementById('song-selector');sel.value='puente-cerati-christianvib';sel.dispatchEvent(new w.Event('change'));await espera(300);
+    d.getElementById('btn-open-json').click();await espera(150);const s=JSON.parse(d.getElementById('json-editor').value);d.getElementById('btn-close-json').click();
+    let seg=0;for(const e of s.form){const [id,a,b]=Array.isArray(e)?e:[e],x=s.sections.find(y=>y.id===id);seg+=(x.tabMeasures||x.chordMeasures.filter(m=>a===undefined||(m.num>=a&&m.num<=b))).reduce((n,m)=>n+m.beats,0)*60/x.baseBpm}
+    ok('Puente 2: completa, dura como la grabación (4:02)',Math.abs(seg-242)<5,seg.toFixed(1));
+    ok('Puente 2: compases, acordes y rasgueos completos',s.sections.every(x=>(x.tabMeasures||[]).every(m=>Math.abs(m.events.reduce((n,e)=>n+e.dur,0)-m.beats)<1e-6&&m.events.every(e=>Math.abs(e.beat*m.sub-Math.round(e.beat*m.sub))<1e-6))&&(x.chordMeasures||[]).every(m=>s.chords[m.chord]&&(m.beats*4)%m.strum.split(' ').length===0)));
+    ok('Puente: las tres versiones están y se distinguen',[...sel.options].filter(o=>/^Puente · /.test(o.textContent)).length===3);
+    { sel.value='puente-cerati-solo-dam';sel.dispatchEvent(new w.Event('change'));await espera(300);d.getElementById('btn-open-json').click();await espera(150);const s=JSON.parse(d.getElementById('json-editor').value);d.getElementById('btn-close-json').click();
+      let seg=0;for(const e of s.form){const [id,a,b]=Array.isArray(e)?e:[e],x=s.sections.find(y=>y.id===id);seg+=(x.tabMeasures||x.chordMeasures.filter(m=>a===undefined||(m.num>=a&&m.num<=b))).reduce((n,m)=>n+m.beats,0)*60/x.baseBpm}
+      ok('Puente solo D.A.M: completa, dura como la grabación (4:02)',Math.abs(seg-242)<5,seg.toFixed(1));
+      ok('Puente solo D.A.M: compases, acordes y rasgueos completos',s.sections.every(x=>(x.tabMeasures||[]).every(m=>Math.abs(m.events.reduce((n,e)=>n+e.dur,0)-m.beats)<1e-6)&&(x.chordMeasures||[]).every(m=>s.chords[m.chord]&&(m.beats*4)%m.strum.split(' ').length===0)));
+      ok('Puente solo D.A.M: estribillo de quinta en Original y abierto en Fácil',s.chords.D5.orig.frets.join()==='5,5,7,-1,-1,-1'&&s.chords.D5.beg.label==='D');
+      sel.value='puente-cerati-christianvib';sel.dispatchEvent(new w.Event('change'));await espera(300); }
+    // Suenan las 24 notas del arpegio, de a tres por pulso
+    d.getElementById('chk-countin').checked&&d.getElementById('chk-countin').click();d.querySelector('[data-speed="100"]').click();
+    const vistos=new Set(),t0=Date.now();d.getElementById('btn-play').click();
+    while(Date.now()-t0<9000&&vistos.size<24){for(const g of d.querySelectorAll('.tab-event-group'))if(g.querySelector('.tab-note-pill[fill="var(--accent)"]'))vistos.add(g.dataset.midx+':'+g.dataset.evidx);await espera(40)}
+    const dur=(Date.now()-t0)/1000;d.getElementById('btn-play').click();
+    ok('Puente 2: tocan las 24 notas en dos compases (6,4 s)',vistos.size===24&&dur>5&&dur<8,vistos.size+' en '+dur.toFixed(1));
+  }
+
+  // ---------- telepronter: tab y acordes en una sola columna ----------
+  { const antes=[$app.style.width,$app.style.height],vAntes=localStorage.getItem('guitarlab_vista'),zAntes=localStorage.getItem('guitarlab_zoom');localStorage.removeItem('guitarlab_vista');localStorage.removeItem('guitarlab_zoom');localStorage.setItem('guitarlab_telepronter','1');
+    for(const [an,al] of [[1480,924],[924,1480]]){ $app.style.width=an+'px';$app.style.height=al+'px';
+      w=await cargar('studio.html?full=1&prompter='+an);const d=w.document,t=id=>d.getElementById(id),nom='Telepronter '+an+'×'+al+': ';
+      const visto=x=>{const e=typeof x==='string'?d.querySelector(x):x;return !!e&&e.getClientRects().length>0&&getComputedStyle(e).display!=='none'};
+      const sel=t('song-selector');sel.value='puente-cerati';sel.dispatchEvent(new w.Event('change'));await espera(300);
+      t('btn-completa').click();await espera(500);
+      const bl=d.querySelectorAll('#prompter-lista .pr-bloque');
+      ok(nom+'la canción completa va en una sola columna',visto('#prompter')&&!visto('#tab-workspace')&&!visto('#chords-workspace')&&bl.length>=20&&d.querySelector('.pr-tab .tab-measure-box')&&d.querySelector('.pr-acordes .pr-acorde'),bl.length);
+      const centro=()=>{const l=t('prompter-lista').getBoundingClientRect(),a=d.querySelector('#prompter-lista .pr-bloque.actual .active-measure, #prompter-lista .pr-bloque.actual .pr-acorde.active')||d.querySelector('#prompter-lista .pr-bloque.actual');const r=a.getBoundingClientRect();return Math.abs((r.top+r.height/2)-(l.top+l.height/2))<l.height*0.2};
+      await espera(900);ok(nom+'la intro (tab) queda al centro',centro());
+      bl[4].querySelector('.pr-titulo').click();await espera(900);
+      ok(nom+'al ir a una parte de acordes también queda al centro y se ve la de antes',centro()&&bl[4].classList.contains('actual')&&visto(bl[3]));
+      ok(nom+'al lado se ven el acorde de ahora y el que sigue',d.querySelector('#pr-ahora svg')&&/Después/.test(t('pr-despues').textContent));
+      t('btn-telepronter').click();await espera(200);
+      ok(nom+'se puede apagar y vuelve la vista de siempre',!visto('#prompter')&&visto('#chords-workspace'));
+      t('btn-telepronter').click();await espera(200);
+      if(an>al){ t('btn-ocultar-bloques').click();await espera(200);
+        ok(nom+'«Ocultar bloques» los esconde y deja la pestaña en el costado',!visto('.zona>aside')&&visto('#btn-mostrar-bloques'));
+        t('btn-mostrar-bloques').click();await espera(200);
+        ok(nom+'la pestaña los vuelve a mostrar',visto('.zona>aside')&&!visto('#btn-mostrar-bloques'));}
+    }
+    localStorage.setItem('guitarlab_telepronter','0');
+    for(const [k,v] of [['guitarlab_vista',vAntes],['guitarlab_zoom',zAntes]])v===null?localStorage.removeItem(k):localStorage.setItem(k,v);
+    [$app.style.width,$app.style.height]=antes; }
 
   // ---------- instalación ----------
   const sw=await (await fetch('sw.js',{cache:'no-store'})).text(),man=await (await fetch('manifest.webmanifest',{cache:'no-store'})).json();
