@@ -420,7 +420,7 @@ html.full #btn-salir{display:inline-flex}
 }
 /* Con los bloques ocultos, «＋ Partes» los abre un momento por encima para juntar estrofas */
 @media (min-width:700px){
- html.full.sin-bloques #btn-partes{display:inline-block}
+ /* «＋ Partes» quedó reemplazado por la pestaña «Bloques ›» */
  html.full.sin-bloques #btn-partes[aria-expanded="true"]{background:var(--accent);border-color:var(--accent);color:#141413}
  html.full.sin-bloques.ver-partes .zona>aside.card{display:flex!important;flex-direction:column;gap:8px;position:fixed;z-index:55;left:10px;top:calc(var(--panel-arriba,60px) / var(--zoom,1));bottom:10px;width:min(380px,92vw);overflow:auto;padding:12px;box-shadow:0 12px 30px rgba(0,0,0,.45);border:1px solid var(--accent)}
  html.full.sin-bloques.ver-partes .zona>aside>*{flex:none;margin:0}
@@ -2129,11 +2129,20 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
           svg += `<text x="6" y="${y + 3.5}" fill="var(--text-muted)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">${stringNames[i]}</text>`;
         }
 
+        // Cejillo: una barra sobre su traste; las notas se dibujan en el traste real
+        const capo = cejillo();
+        if (capo) {
+          const xc = pL + (capo - 0.18) * fretW;
+          svg += `<rect class="cejillo-mastil" x="${xc - 7}" y="${pT - 10}" width="14" height="${H - pT - pB + 20}" rx="6" fill="var(--text-muted)" opacity="0.85" />`;
+          svg += `<text x="${xc}" y="${pT - 13}" text-anchor="middle" fill="var(--accent)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">Cejillo ${capo}</text>`;
+        }
+
         // Active Note Markers
         notes.forEach((n) => {
           const row = n.s - 1; // s=1 -> row 0 (top), s=6 -> row 5 (bottom)
           const cy = pT + row * strH;
-          const cx = n.f === 0 ? (pL - 14) : (pL + (n.f - 0.5) * fretW);
+          // Al aire con cejillo = la nota suena en el cejillo
+          const cx = n.f === 0 ? (capo ? pL + (capo - 0.18) * fretW : pL - 14) : (pL + (n.f + capo - 0.5) * fretW);
           const lbl = n.finger && n.finger > 0 ? `d${n.finger}` : '0';
 
           // Outer glow ring
@@ -2152,7 +2161,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
           const n = notes[0];
           const pitch = getNoteName(n.s, n.f);
           const fTxt = n.finger > 0 ? `Dedo ${n.finger}` : 'Al aire';
-          infoEl.textContent = `Cuerda ${n.s} · Traste ${n.f} (${pitch}) · ${fTxt}`;
+          infoEl.textContent = `Cuerda ${n.s} · Traste ${n.f}${cejillo() ? ' desde el cejillo (' + (n.f + cejillo()) + ' real)' : ''} (${pitch}) · ${fTxt}`;
         } else {
           const desc = notes.map(n => `c${n.s}:${n.f}`).join(' ');
           infoEl.textContent = `Acorde / Arpegio: ${desc}`;
