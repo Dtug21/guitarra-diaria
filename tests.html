@@ -441,9 +441,12 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
       await espera(900);ok(nom+'la intro (tab) queda al centro',centro());
       bl[4].querySelector('.pr-titulo').click();await espera(900);
       ok(nom+'al ir a una parte de acordes también queda al centro y se ve la de antes',centro()&&bl[4].classList.contains('actual')&&visto(bl[3]));
+      { const f=d.querySelector('#prompter #fretboard-svg-wrap svg'),l=t('prompter-lista');
+        ok(nom+'el mástil va arriba del telepronter y muestra el acorde',f&&visto(f)&&f.getBoundingClientRect().bottom<=l.getBoundingClientRect().top+1&&d.querySelectorAll('#prompter #fretboard-svg-wrap circle').length>0&&l.getBoundingClientRect().height>200,l.getBoundingClientRect().height); }
+      ok(nom+'la lista de partes se ve más alta',t('cola-info').getBoundingClientRect().height>70,t('cola-info').getBoundingClientRect().height);
       ok(nom+'al lado se ven el acorde de ahora y el que sigue',d.querySelector('#pr-ahora svg')&&/Después/.test(t('pr-despues').textContent));
       t('btn-telepronter').click();await espera(200);
-      ok(nom+'se puede apagar y vuelve la vista de siempre',!visto('#prompter')&&visto('#chords-workspace'));
+      ok(nom+'se puede apagar y vuelve la vista de siempre',!visto('#prompter')&&visto('#chords-workspace')&&t('tab-workspace').contains(t('fretboard-svg-wrap')));
       t('btn-telepronter').click();await espera(200);
       if(an>al){ t('btn-ocultar-bloques').click();await espera(200);
         ok(nom+'«Ocultar bloques» los esconde y deja la pestaña en el costado',!visto('.zona>aside')&&visto('#btn-mostrar-bloques'));

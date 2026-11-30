@@ -324,7 +324,14 @@ html.full #btn-salir{display:inline-flex}
  html.full #btn-telepronter{display:inline-block}
  html.full #btn-telepronter[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#141413}
  html.full.con-prompter .derecha>#tab-workspace,html.full.con-prompter .derecha>#chords-workspace{display:none!important}
- html.full.con-prompter .derecha>#prompter{display:grid;grid-template-columns:minmax(0,1fr) 230px;grid-template-rows:minmax(0,1fr);gap:8px;padding:8px;min-height:0}
+ html.full.con-prompter .derecha>#prompter{display:grid;grid-template-columns:minmax(0,1fr) 230px;grid-template-rows:auto minmax(0,1fr);gap:8px;padding:8px;min-height:0}
+ #prompter>.mastil-prompter{grid-column:1/3;grid-row:1;padding:6px 10px}
+ #prompter>.mastil-prompter>:first-child p{display:none}
+ #prompter>.mastil-prompter svg{display:block;margin:0 auto;width:100%!important;max-width:700px!important;min-width:0!important;height:auto!important}
+ #prompter>#prompter-lista,#prompter>#prompter-lado{grid-row:2}
+ html.full.sin-mastil #prompter>.mastil-prompter{display:none}
+ /* La lista de partes de la canción, más alta para verla entera */
+ html.full #cola-info{max-height:min(30vh,230px);font-size:12.5px;line-height:2.1}
  html.full #prompter>*{margin:0!important;min-height:0}
  #prompter-lista{overflow:auto;position:relative;padding:0 4px}
  .pr-bloque{padding:8px 10px;border-radius:14px;border:1px solid transparent;opacity:.45;transition:opacity .35s}
@@ -3542,10 +3549,33 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
         document.getElementById('pr-despues').innerHTML = '<span class="pr-etiqueta text-muted">Después</span>' + caja(luego, 'medium');
       }
 
+      function moverMastil(activo) {
+        const card = document.getElementById('fretboard-svg-wrap').closest('.card'), caja = document.getElementById('prompter');
+        if (!prompter.lugar) { prompter.lugar = document.createComment('mástil'); card.before(prompter.lugar); }
+        if (activo && card.parentElement !== caja) { card.classList.add('mastil-prompter'); caja.prepend(card); }
+        if (!activo && card.parentElement === caja) { card.classList.remove('mastil-prompter'); prompter.lugar.after(card); }
+      }
+
+      // En las partes con acordes, el mástil muestra la postura del acorde que suena
+      function mastilDelAcorde() {
+        const t = state.cola[state.colaPos];
+        if (!t || t.tab || isTabActive()) return;
+        const m = medidasDe(getSong().sections[t.i], false)[state.measureIdx];
+        const v = m && getChordVoicing(m.chord);
+        const clave = m && m.chord + state.voicingMode;
+        if (!v || prompter.acordeMastil === clave) return;
+        prompter.acordeMastil = clave;
+        state.activeFretNotes = v.frets.map((f, i) => f < 0 ? null : { s: 6 - i, f, finger: Number(v.fingers[i]) || 0 }).filter(Boolean);
+        renderLiveFretboard();
+      }
+
       function renderPrompter() {
         const activo = prompterActivo();
         document.documentElement.classList.toggle('con-prompter', activo);
-        if (!activo) return;
+        moverMastil(activo);
+        if (!activo) { prompter.acordeMastil = ''; return; }
+        if (!document.getElementById('fretboard-svg-wrap').firstElementChild) renderLiveFretboard();
+        mastilDelAcorde();
         const song = getSong(), lista = document.getElementById('prompter-lista');
         const clave = [song.id, state.voicingMode, state.cola.map(t => [t.i, t.a, t.b, t.tab ? 1 : 0].join(':')).join(',')].join('|');
         if (lista.dataset.clave !== clave) {
