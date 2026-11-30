@@ -405,7 +405,7 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
       ok('Puente: el mástil dibuja el cejillo en el traste 3',!!d.querySelector('#fretboard-svg-wrap .cejillo-mastil')&&/Cejillo 3/.test(svg.textContent)); }
     d.getElementById('btn-play').click();await espera(900);d.getElementById('btn-play').click();
     sel.value='barro-tal-vez';sel.dispatchEvent(new w.Event('change'));await espera(300);
-    ok('Puente: las otras canciones siguen sin cejillo',!/Cejillo/.test(d.getElementById('header-tuning').textContent)&&!d.querySelector('#fretboard-svg-wrap .cejillo-mastil'));
+    ok('Puente: las otras canciones siguen sin cejillo',!/Cejillo/.test(d.getElementById('header-tuning').textContent)&&d.getElementById('btn-anclar').hidden&&!d.querySelector('#fretboard-svg-wrap .cejillo-mastil'));
   }
 
   // ---------- Puente, segunda versión (tresillos) ----------
@@ -446,6 +446,22 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
         ok(nom+'el mástil va arriba del telepronter y muestra el acorde',f&&visto(f)&&f.getBoundingClientRect().bottom<=l.getBoundingClientRect().top+1&&d.querySelectorAll('#prompter #fretboard-svg-wrap circle').length>0&&l.getBoundingClientRect().height>200,l.getBoundingClientRect().height); }
       ok(nom+'la lista de partes se ve más alta',t('cola-info').getBoundingClientRect().height>70,t('cola-info').getBoundingClientRect().height);
       ok(nom+'al lado se ven el acorde de ahora y el que sigue',d.querySelector('#pr-ahora svg')&&/Después/.test(t('pr-despues').textContent));
+      { const pa=[...bl].find(b=>b.classList.contains('pr-acordes')&&/Am7/.test(b.textContent));
+        t('btn-anclar').click();await espera(300);
+        const pb=[...d.querySelectorAll('#prompter-lista .pr-bloque')][[...bl].indexOf(pa)];
+        ok(nom+'«Anclar arriba» cambia Am7 por A7sus4 y C por Cadd9',visto('#btn-anclar')&&/A7sus4/.test(pb.textContent)&&!/Am7/.test(pb.textContent),pb.textContent.slice(0,80));
+        t('btn-anclar').click();await espera(300);
+        const p2=d.querySelectorAll('#prompter-lista .pr-bloque')[[...bl].indexOf(pa)];
+        ok(nom+'al soltarlo vuelve Am7',/Am7/.test(p2.textContent));
+        const n=p2.querySelectorAll('.pr-acorde').length;
+        p2.querySelector('.pr-letra-btn').click();await espera(150);
+        const tx=t('dlg-letra-texto');tx.value='uno dos tres cuatro'+String.fromCharCode(10)+'cinco | seis';tx.dispatchEvent(new w.Event('input'));
+        ok(nom+'el editor de letra muestra cómo cae en cada compás',t('dlg-letra').open&&t('dlg-letra-vista').children.length===n&&/uno/.test(t('dlg-letra-vista').textContent));
+        t('dlg-letra-guardar').click();await espera(300);
+        const p3=d.querySelectorAll('#prompter-lista .pr-bloque')[[...bl].indexOf(pa)],le=[...p3.querySelectorAll('.pr-acorde')].map(c=>(c.querySelector('.pr-letra')||{}).textContent||'');
+        ok(nom+'la letra queda bajo el acorde de cada compás',/^uno/.test(le[0])&&le[n-2]==='cinco'&&le[n-1]==='seis'&&/✓/.test(p3.querySelector('.pr-letra-btn').textContent),le.join('|'));
+        p3.querySelector('.pr-letra-btn').click();await espera(150);t('dlg-letra-borrar').click();await espera(300);
+        ok(nom+'la letra se puede borrar',!d.querySelectorAll('#prompter-lista .pr-letra').length); }
       t('btn-telepronter').click();await espera(200);
       ok(nom+'se puede apagar y vuelve la vista de siempre',!visto('#prompter')&&visto('#chords-workspace')&&t('tab-workspace').contains(t('fretboard-svg-wrap')));
       t('btn-telepronter').click();await espera(200);
