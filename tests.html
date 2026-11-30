@@ -219,7 +219,7 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
     const elegir=async id=>{sel.value=id;sel.dispatchEvent(new w.Event('change'));await espera(300)};
     const json=async()=>{d.getElementById('btn-open-json').click();await espera(150);const c=JSON.parse(d.getElementById('json-editor').value);d.getElementById('btn-close-json').click();return c};
     let mal=[];
-    for(const id of ['saturno-pablo-alboran','muchacha-ojos-de-papel','muchacha-ojos-de-papel-video','cantata-puentes-amarillos','durazno-sangrando','durazno-sangrando-dam','barro-tal-vez','puente-cerati','puente-cerati-christianvib','puente-cerati-solo-dam']){await elegir(id);const c=await json(),ids=c.sections.map(x=>x.id),usa=(c.form||[]).map(f=>Array.isArray(f)?f[0]:f);
+    for(const id of ['saturno-pablo-alboran','muchacha-ojos-de-papel','muchacha-ojos-de-papel-video','cantata-puentes-amarillos','durazno-sangrando','durazno-sangrando-dam','barro-tal-vez','puente-cerati','puente-cerati-christianvib','puente-cerati-solo-dam','la-noche-eterna']){await elegir(id);const c=await json(),ids=c.sections.map(x=>x.id),usa=(c.form||[]).map(f=>Array.isArray(f)?f[0]:f);
       if(usa.some(x=>!ids.includes(x))||ids.some(x=>!usa.includes(x)))mal.push(id)}
     ok('Cada canción completa usa todas sus partes',!mal.length,mal.join());
     await elegir('saturno-pablo-alboran');
@@ -420,6 +420,11 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
       ok('Puente solo D.A.M: completa, dura como la grabación (4:02)',Math.abs(seg-242)<5,seg.toFixed(1));
       ok('Puente solo D.A.M: compases, acordes y rasgueos completos',s.sections.every(x=>(x.tabMeasures||[]).every(m=>Math.abs(m.events.reduce((n,e)=>n+e.dur,0)-m.beats)<1e-6)&&(x.chordMeasures||[]).every(m=>s.chords[m.chord]&&(m.beats*4)%m.strum.split(' ').length===0)));
       ok('Puente solo D.A.M: estribillo de quinta en Original y abierto en Fácil',s.chords.D5.orig.frets.join()==='5,5,7,-1,-1,-1'&&s.chords.D5.beg.label==='D');
+      sel.value='puente-cerati-christianvib';sel.dispatchEvent(new w.Event('change'));await espera(300); }
+    { sel.value='la-noche-eterna';sel.dispatchEvent(new w.Event('change'));await espera(300);d.getElementById('btn-open-json').click();await espera(150);const s=JSON.parse(d.getElementById('json-editor').value);d.getElementById('btn-close-json').click();
+      let seg=0;for(const e of s.form){const x=s.sections.find(y=>y.id===e);seg+=x.chordMeasures.reduce((n,m)=>n+m.beats,0)*60/x.baseBpm}
+      ok('La noche eterna: completa, dura como la grabación (5:28)',Math.abs(seg-328)<5,seg.toFixed(1));
+      ok('La noche eterna: acordes y rasgueos completos, con versión sin cejilla',s.sections.every(x=>x.chordMeasures.every(m=>s.chords[m.chord]&&(m.beats*4)%m.strum.split(' ').length===0))&&s.chords['C#m'].beg.frets[1]===-1&&/Dificultad ●●○○○/.test(d.body.textContent));
       sel.value='puente-cerati-christianvib';sel.dispatchEvent(new w.Event('change'));await espera(300); }
     // Suenan las 24 notas del arpegio, de a tres por pulso
     d.getElementById('chk-countin').checked&&d.getElementById('chk-countin').click();d.querySelector('[data-speed="100"]').click();
