@@ -447,6 +447,18 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
       ok(nom+'la lista de partes se ve más alta',t('cola-info').getBoundingClientRect().height>70,t('cola-info').getBoundingClientRect().height);
       ok(nom+'al lado se ven el acorde de ahora y el que sigue',d.querySelector('#pr-ahora svg')&&/Después/.test(t('pr-despues').textContent));
       ok(nom+"los compases de acordes quedan dentro de su parte, sin montarse",[...d.querySelectorAll("#prompter-lista .pr-acordes")].every(b=>b.querySelector(".pr-cuerpo .pr-acorde")&&!b.querySelector(".pr-letra-btn .pr-acorde")));
+      { // Letra sincronizada (LRCLIB simulado, con palabras de prueba)
+        const NL=String.fromCharCode(10),fe=w.fetch;let pedido='';
+        w.fetch=async u=>{pedido=String(u);return {json:async()=>[{trackName:'Puente',albumName:'Disco de prueba',duration:484,syncedLyrics:['[00:00.00]alfa','[01:00.00]beta','[04:00.00]gamma'].join(NL),plainLyrics:'alfa'+NL+'beta'+NL+'gamma'}]}};
+        t('btn-letra').click();await espera(200);t('letra-traer').click();await espera(600);
+        const le=[...d.querySelectorAll('#prompter-lista .pr-letra')].map(x=>x.textContent);
+        ok(nom+'«Sincronizar» busca en lrclib.net y pone cada línea en su compás',pedido.includes('lrclib.net/api/search')&&/Puente/.test(decodeURIComponent(pedido))&&le.join()==='alfa,beta,gamma'&&!t('letra-sinc').hidden,le.join()+' '+pedido);
+        const donde=()=>{const x=[...d.querySelectorAll('#prompter-lista .pr-letra')].find(e=>e.textContent==='beta');return [...d.querySelectorAll('#prompter-lista .pr-acorde, #prompter-lista .tab-measure-box')].indexOf(x.closest('.pr-acorde, .tab-measure-box'))};
+        const antes=donde();for(let i=0;i<8;i++)t('letra-despues').click();await espera(300);
+        ok(nom+'la corrección de tiempo mueve la letra',donde()>antes&&t('letra-sinc-info').textContent.includes('+4,0 s'),antes+'→'+donde());
+        t('letra-quitar').click();await espera(300);
+        ok(nom+'«Quitar» saca la letra sincronizada',!d.querySelectorAll('#prompter-lista .pr-letra').length&&t('letra-sinc').hidden);
+        t('letra-cerrar').click();w.fetch=fe;w.eval("localStorage.removeItem('guitarlab_letras')"); }
       { const pa=[...bl].find(b=>b.classList.contains('pr-acordes')&&/Am7/.test(b.textContent));
         t('btn-anclar').click();await espera(300);
         const pb=[...d.querySelectorAll('#prompter-lista .pr-bloque')][[...bl].indexOf(pa)];

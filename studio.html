@@ -361,6 +361,10 @@ html.full #btn-salir{display:inline-flex}
  #dlg-letra .vista b{display:block;font-family:Georgia,serif;font-size:15px}
  #dlg-letra .botones{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
  #dlg-letra .botones .guardar{background:var(--accent);border-color:var(--accent);color:#141413;font-weight:700}
+ #letra-sinc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px}
+ #letra-sinc[hidden]{display:none}
+ #letra-sinc span{flex:1 1 100%;opacity:.8;line-height:1.4}
+ .tab-measure-box .pr-letra{display:block;padding:2px 6px 4px;font-size:14px}
  .pr-rasgueo{font-family:monospace;font-size:10px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  #prompter-lado{display:flex;flex-direction:column;gap:8px;overflow:auto}
  #prompter-lado>div{padding:8px;border-radius:14px;text-align:center}
@@ -988,7 +992,14 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
       <button id="letra-menos" type="button" aria-label="Letra más chica">A−</button>
       <button id="letra-mas" type="button" aria-label="Letra más grande">A+</button>
       <button id="letra-editar" type="button">✎ Editar</button>
+      <button id="letra-traer" type="button" title="Baja la letra con el tiempo de cada línea desde lrclib.net">⟳ Sincronizar</button>
       <button id="letra-cerrar" type="button" aria-label="Cerrar la letra">✕</button>
+    </div>
+    <div id="letra-sinc" hidden>
+      <span id="letra-sinc-info"></span>
+      <button id="letra-antes" type="button" aria-label="La letra aparece antes">◀ 0,5 s</button>
+      <button id="letra-despues" type="button" aria-label="La letra aparece después">0,5 s ▶</button>
+      <button id="letra-quitar" type="button">Quitar</button>
     </div>
     <p id="letra-ayuda" class="ayuda">Pega aquí la letra. Se guarda sola, solo en este aparato (no se publica ni entra en el respaldo). <a id="letra-buscar" target="_blank" rel="noopener noreferrer">Buscarla en internet ↗</a></p>
     <div id="letra-texto"></div>
@@ -2992,6 +3003,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
         el('editar').textContent = letraEditando ? '✓ Listo' : '✎ Editar';
         el('buscar').href = 'https://duckduckgo.com/?q=' + encodeURIComponent('letra ' + song.title + ' ' + String(song.artist || '').split('(')[0]);
         panel.style.setProperty('--letra-tam', (letras._tam || 18) + 'px');
+        pintaSinc();
       }
       function abrirLetra(abrir) {
         const panel = document.getElementById('letra-panel');
@@ -3074,7 +3086,112 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
         dlg.showModal();
       }
 
+      /* LRCLIB (lrclib.net): letras con el segundo de cada línea. Se bajan en este aparato
+         y se guardan en letras._lrc[idCanción] = { l: [[segundos, texto]], dur, album, aj } */
+      function lrcDe() { return (letras._lrc || {})[getSong().id]; }
+      // Inicio y largo (en segundos, al 100 %) de cada tramo de la canción completa
+      function lineaDeTiempo() {
+        const song = getSong(), tr = (song.form || song.sections.map(x => x.id)).flatMap(tramos);
+        let s = 0;
+        const out = tr.map(x => {
+          const sec = song.sections[x.i], ms = medidasDe(sec, x.tab).slice(x.a, x.b + 1).map(m => m.beats * 60 / sec.baseBpm);
+          const r = { ...x, ini: s, ms };
+          s += ms.reduce((a, b) => a + b, 0);
+          return r;
+        });
+        return { tr: out, total: s };
+      }
+      let lrcCache = { clave: '', mapa: null };
+      function mapaLrc() {
+        const L = lrcDe();
+        if (!L) return null;
+        const clave = getSong().id + '|' + L.aj + '|' + L.l.length;
+        if (lrcCache.clave === clave) return lrcCache.mapa;
+        const { tr, total } = lineaDeTiempo(), esc = L.dur ? total / L.dur : 1, mapa = tr.map(x => x.ms.map(() => ''));
+        L.l.forEach(([seg, txt]) => {
+          if (!txt) return;
+          const T = seg * esc + (L.aj || 0);
+          let j = tr.findIndex((x, n) => n === tr.length - 1 || tr[n + 1].ini > T);
+          if (j < 0) j = 0;
+          let resto = T - tr[j].ini, idx = 0;
+          while (idx < tr[j].ms.length - 1 && resto >= tr[j].ms[idx]) { resto -= tr[j].ms[idx]; idx++; }
+          mapa[j][idx] = mapa[j][idx] ? mapa[j][idx] + ' / ' + txt : txt;
+        });
+        lrcCache = { clave, mapa, tr };
+        return mapa;
+      }
+      // Texto sincronizado del compás idx (índice de la sección) en la parte k de la cola
+      function lrcEn(k, idx) {
+        const mapa = mapaLrc(), t = state.cola[k];
+        if (!mapa || !t) return '';
+        let j = state.completa ? k : -1;
+        if (j < 0 || !lrcCache.tr[j] || lrcCache.tr[j].i !== t.i) j = lrcCache.tr.findIndex(x => x.i === t.i && x.tab === t.tab && x.a <= idx && x.b >= idx);
+        const x = lrcCache.tr[j];
+        return x && idx >= x.a && idx <= x.b ? mapa[j][idx - x.a] || '' : '';
+      }
+      function leerLrc(txt) {
+        const out = [];
+        String(txt || '').split('\n').forEach(l => {
+          const m = l.match(/^((?:\[\d+:\d+(?:[.:]\d+)?\])+)(.*)$/);
+          if (!m) return;
+          const texto = m[2].trim();
+          for (const [, mm, ss] of m[1].matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)) out.push([Number(mm) * 60 + Number(ss.replace(':', '.')), texto]);
+        });
+        return out.sort((a, b) => a[0] - b[0]);
+      }
+      async function traerLrc() {
+        const song = getSong(), q = song.lrclib || {};
+        const nombre = q.track || song.title.split(' · ')[0].trim(), artista = q.artist || String(song.artist || '').split('(')[0].split('·').pop().trim();
+        const info = document.getElementById('letra-sinc-info');
+        document.getElementById('letra-sinc').hidden = false;
+        info.textContent = 'Buscando en lrclib.net…';
+        try {
+          const r = await fetch('https://lrclib.net/api/search?' + new URLSearchParams({ track_name: nombre, artist_name: artista }));
+          const lista = (await r.json()).filter(x => x.syncedLyrics && !/ac[uú]stic|live|en vivo/i.test((x.trackName || '') + ' ' + (x.albumName || '')) === !q.acustica);
+          const total = lineaDeTiempo().total;
+          const pref = q.album ? lista.filter(x => (x.albumName || '').toLowerCase().includes(q.album.toLowerCase())) : [];
+          const elegida = (pref.length ? pref : lista).sort((a, b) => Math.abs(a.duration - total) - Math.abs(b.duration - total))[0];
+          if (!elegida) { info.textContent = 'No encontré una letra sincronizada para «' + nombre + '». Puedes pegarla a mano.'; return; }
+          const l = leerLrc(elegida.syncedLyrics);
+          letras._lrc = letras._lrc || {};
+          letras._lrc[song.id] = { l, dur: elegida.duration, album: elegida.albumName || '', aj: 0 };
+          if (!letras[song.id]) letras[song.id] = elegida.plainLyrics || l.map(x => x[1]).join('\n');
+          guardarLetras();
+          letrasVer++;
+          renderLetra(true);
+          renderPrompter();
+          if (!state.completa) cancionCompleta();
+        } catch (e) { info.textContent = 'No pude conectarme a lrclib.net. Revisa el internet y prueba otra vez.'; }
+      }
+      function pintaSinc() {
+        const L = lrcDe(), caja = document.getElementById('letra-sinc');
+        caja.hidden = !L;
+        if (!L) return;
+        const m = Math.floor(L.dur / 60), s = String(Math.round(L.dur % 60)).padStart(2, '0'), aj = L.aj || 0;
+        const total = Math.round(lineaDeTiempo().total);
+        document.getElementById('letra-sinc-info').textContent = `Sincronizada con la versión de ${L.album || 'disco'} (${m}:${s}); aquí dura ${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}, así que se ajusta sola. Corrección: ${aj > 0 ? '+' : ''}${aj.toFixed(1).replace('.', ',')} s.`;
+      }
+      function moverLrc(d) {
+        const L = lrcDe();
+        if (!L) return;
+        L.aj = Math.round(((L.aj || 0) + d) * 10) / 10;
+        guardarLetras();
+        letrasVer++;
+        pintaSinc();
+        renderPrompter();
+      }
+
       function iniciarLetra() {
+        document.getElementById('letra-traer').addEventListener('click', traerLrc);
+        document.getElementById('letra-antes').addEventListener('click', () => moverLrc(-0.5));
+        document.getElementById('letra-despues').addEventListener('click', () => moverLrc(0.5));
+        document.getElementById('letra-quitar').addEventListener('click', () => {
+          if (letras._lrc) delete letras._lrc[getSong().id];
+          guardarLetras();
+          letrasVer++;
+          pintaSinc();
+          renderPrompter();
+        });
         const anclar = document.getElementById('btn-anclar');
         anclar.setAttribute('aria-pressed', String(state.anclado));
         anclar.addEventListener('click', () => {
@@ -3747,13 +3864,15 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
               if (!box || box.dataset.firma !== firma) {
                 const n = crearCompas(sec, m, mIdx, bloque, esActual);
                 n.dataset.firma = firma;
+                const lt = lrcEn(k, mIdx);
+                if (lt) { const v = document.createElement('span'); v.className = 'pr-letra'; v.textContent = lt; n.appendChild(v); }
                 if (box) box.replaceWith(n); else cuerpo.appendChild(n);
                 box = n;
               }
               if (esActual) compas = box;
             });
           } else {
-            const versos = repartirLetra(letraParte(k), medidasDe(sec, false).length);
+            const versos = letraParte(k) ? repartirLetra(letraParte(k), medidasDe(sec, false).length) : medidasDe(sec, false).map((m, idx) => lrcEn(k, idx));
             medidasDe(sec, false).forEach((m, idx) => {
               if (idx < t.a || idx > t.b) return;
               const on = esta && !isTabActive() && idx === state.measureIdx;
