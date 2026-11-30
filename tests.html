@@ -446,6 +446,7 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
         ok(nom+'el mástil va arriba del telepronter y muestra el acorde',f&&visto(f)&&f.getBoundingClientRect().bottom<=l.getBoundingClientRect().top+1&&d.querySelectorAll('#prompter #fretboard-svg-wrap circle').length>0&&l.getBoundingClientRect().height>200,l.getBoundingClientRect().height); }
       ok(nom+'la lista de partes se ve más alta',t('cola-info').getBoundingClientRect().height>70,t('cola-info').getBoundingClientRect().height);
       ok(nom+'al lado se ven el acorde de ahora y el que sigue',d.querySelector('#pr-ahora svg')&&/Después/.test(t('pr-despues').textContent));
+      ok(nom+"los compases de acordes quedan dentro de su parte, sin montarse",[...d.querySelectorAll("#prompter-lista .pr-acordes")].every(b=>b.querySelector(".pr-cuerpo .pr-acorde")&&!b.querySelector(".pr-letra-btn .pr-acorde")));
       { const pa=[...bl].find(b=>b.classList.contains('pr-acordes')&&/Am7/.test(b.textContent));
         t('btn-anclar').click();await espera(300);
         const pb=[...d.querySelectorAll('#prompter-lista .pr-bloque')][[...bl].indexOf(pa)];

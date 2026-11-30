@@ -3732,7 +3732,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
         }
         let parte = null, compas = null;
         state.cola.forEach((t, k) => {
-          const b = lista.children[k], cuerpo = b.lastChild, sec = song.sections[t.i], esta = k === state.colaPos;
+          const b = lista.children[k], cuerpo = b.querySelector('.pr-cuerpo'), sec = song.sections[t.i], esta = k === state.colaPos;
           b.classList.toggle('actual', esta);
           if (esta) parte = b;
           if (t.tab) {
