@@ -365,6 +365,17 @@ html.full #btn-salir{display:inline-flex}
  #letra-sinc[hidden]{display:none}
  #letra-sinc span{flex:1 1 100%;opacity:.8;line-height:1.4}
  .tab-measure-box .pr-letra{display:block;padding:2px 6px 4px;font-size:14px}
+ .pr-sil{display:inline-flex;flex-direction:column;vertical-align:bottom;margin-right:3px}
+ .pr-sil b{font-size:11px;font-weight:800;color:var(--accent);line-height:1.1}
+ .pr-sil b.distinto{color:var(--warning,#e0a030);text-decoration:underline dotted}
+ #dlg-hoja{width:min(720px,94vw);max-height:92vh;border:1px solid var(--border-strong);border-radius:16px;padding:14px;background:var(--bg-card);color:var(--text-main)}
+ #dlg-hoja::backdrop{background:rgba(10,10,9,.7)}
+ #dlg-hoja textarea{width:100%;min-height:42vh;padding:10px;border-radius:12px;border:1px solid var(--border-strong);background:transparent;color:inherit;font-family:JetBrains Mono,monospace;font-size:13px;line-height:1.35;white-space:pre;overflow:auto}
+ #dlg-hoja .links,#dlg-hoja .botones{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+ #dlg-hoja .links a,#dlg-hoja .botones button{padding:6px 10px;border-radius:10px;border:1px solid var(--border-strong);font-size:12px;cursor:pointer;color:inherit;background:transparent;text-decoration:none}
+ #dlg-hoja .botones{justify-content:flex-end}
+ #dlg-hoja .botones .guardar{background:var(--accent);border-color:var(--accent);color:#141413;font-weight:700}
+ #dlg-hoja p{font-size:12px;opacity:.85;line-height:1.5;margin:4px 0}
  .pr-rasgueo{font-family:monospace;font-size:10px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  #prompter-lado{display:flex;flex-direction:column;gap:8px;overflow:auto}
  #prompter-lado>div{padding:8px;border-radius:14px;text-align:center}
@@ -976,6 +987,15 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
     </section>
   </main>
 
+  <dialog id="dlg-hoja" aria-label="Pegar letra con acordes">
+    <h3 class="font-serif text-lg font-semibold">Letra con acordes</h3>
+    <p>Copia la página completa (acordes arriba, letra abajo) y pégala aquí. Sirven DO RE MI o C D E. Queda guardada solo en este aparato.</p>
+    <div class="links"><span style="font-size:12px;opacity:.8">Buscarla en:</span><a id="hoja-lacuerda" target="_blank" rel="noopener noreferrer">LaCuerda ↗</a><a id="hoja-cifra" target="_blank" rel="noopener noreferrer">Cifra Club ↗</a><a id="hoja-ug" target="_blank" rel="noopener noreferrer">Ultimate Guitar ↗</a></div>
+    <textarea id="hoja-texto" spellcheck="false" placeholder="Pega aquí la página con acordes…"></textarea>
+    <p id="hoja-info"></p>
+    <div class="botones"><button type="button" id="hoja-borrar">Borrar</button><button type="button" id="hoja-cancelar">Cancelar</button><button type="button" class="guardar" id="hoja-guardar">Guardar</button></div>
+  </dialog>
+
   <dialog id="dlg-letra" aria-label="Letra de esta parte">
     <h3 class="font-serif text-lg font-semibold" id="dlg-letra-titulo"></h3>
     <p class="guia" id="dlg-letra-guia"></p>
@@ -992,6 +1012,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
       <button id="letra-menos" type="button" aria-label="Letra más chica">A−</button>
       <button id="letra-mas" type="button" aria-label="Letra más grande">A+</button>
       <button id="letra-editar" type="button">✎ Editar</button>
+      <button id="letra-hoja" type="button" title="Pega una página con acordes y letra">🎼 Con acordes</button>
       <button id="letra-traer" type="button" title="Baja la letra con el tiempo de cada línea desde lrclib.net">⟳ Sincronizar</button>
       <button id="letra-cerrar" type="button" aria-label="Cerrar la letra">✕</button>
     </div>
@@ -3184,7 +3205,154 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
         renderPrompter();
       }
 
+      /* Hoja con acordes: letras._hoja[idCanción] = texto pegado tal cual */
+      const LATINO = { DO: 'C', RE: 'D', MI: 'E', FA: 'F', SOL: 'G', LA: 'A', SI: 'B' };
+      const RE_ACORDE = /^(DO|RE|MI|FA|SOL|LA|SI|[A-G])([#b♯♭]?)((?:m(?!aj)|min|maj|M|dim|aug|sus|add|°|\+)?[0-9]*(?:sus[24]?|add[0-9]+|maj[0-9]*|b[0-9]+|#[0-9]+)*)(?:\/((?:DO|RE|MI|FA|SOL|LA|SI|[A-G])[#b]?))?$/;
+      function acordeIngles(w) {
+        const m = String(w).replace(/[()]/g, '').match(RE_ACORDE);
+        if (!m) return null;
+        const raiz = x => { const mm = x.match(/^(DO|RE|MI|FA|SOL|LA|SI|[A-G])(.*)$/); return (LATINO[mm[1]] || mm[1]) + mm[2].replace('♯', '#').replace('♭', 'b'); };
+        return raiz(m[1] + m[2]) + m[3].replace(/^min/, 'm') + (m[4] ? '/' + raiz(m[4]) : '');
+      }
+      // ¿Dos acordes son «el mismo» para calzar? Misma raíz y mismo modo (C#m7 = C#m, B7 = B)
+      const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+      function firmaAcorde(c) {
+        const m = String(c || '').match(/^([A-G])([#b]?)(.*)$/);
+        if (!m) return '';
+        return ((SEMI[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + 12) % 12) + (/^m(?!aj)/.test(m[3]) ? 'm' : '');
+      }
+      function leerHoja(txt) {
+        const lineas = String(txt || '').replace(/\t/g, '    ').split('\n'), out = [];
+        const deAcordes = l => { const w = l.trim().split(/\s+/).filter(x => !/^[|\-x/]+$|^x?\d+$|^\(x?\d+\)$/i.test(x)); return w.length > 0 && w.every(x => acordeIngles(x)); };
+        for (let n = 0; n < lineas.length; n++) {
+          const l = lineas[n];
+          if (!l.trim() || /^\s*[\[(]?[^\s]*:?\s*$/.test(l) && !deAcordes(l) && l.trim().length < 3) continue;
+          if (/-{3,}|\|-/.test(l)) continue; // tablatura
+          if (/^\s*\[[^\]]*\]\s*$/.test(l) || /^\s*(intro|coro|estribillo|estrofa|verso|puente|solo|final|outro|pre-?coro|interludio|riff)\b[^a-z]*$/i.test(l)) continue;
+          if (deAcordes(l)) {
+            const acordes = [];
+            for (const m of l.matchAll(/\S+/g)) { const c = acordeIngles(m[0]); if (c) acordes.push({ pos: m.index, c }); }
+            const sig = lineas[n + 1];
+            if (sig !== undefined && sig.trim() && !deAcordes(sig) && !/-{3,}|\|-/.test(sig) && !/^\s*\[[^\]]*\]\s*$/.test(sig)) { out.push({ texto: sig.replace(/\s+$/, ''), acordes }); n++; }
+            else out.push({ texto: '', acordes });
+          } else out.push({ texto: l.replace(/\s+$/, ''), acordes: [] });
+        }
+        return out;
+      }
+      const normal = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ ]/g, ' ').split(/\s+/).filter(Boolean);
+      function parecido(a, b) {
+        const A = normal(a), B = new Set(normal(b));
+        if (!A.length || !B.size) return 0;
+        return A.filter(x => B.has(x)).length / Math.max(A.length, B.size);
+      }
+      // Lista plana de compases de la canción completa: { j, idx, acorde }
+      function compasesPlanos() {
+        const song = getSong(), { tr } = lineaDeTiempo(), out = [];
+        tr.forEach((x, j) => x.ms.forEach((d, q) => {
+          const m = x.tab ? null : medidasDe(song.sections[x.i], false)[x.a + q];
+          out.push({ j, idx: q, acorde: m ? altDe(m.chord) : '', ini: x.ini + x.ms.slice(0, q).reduce((a, b) => a + b, 0) });
+        }));
+        return out;
+      }
+      let hojaCache = { clave: '', mapa: null };
+      function mapaHoja() {
+        const song = getSong(), txt = (letras._hoja || {})[song.id];
+        if (!txt) return null;
+        const L = lrcDe(), clave = song.id + '|' + letrasVer + '|' + txt.length + '|' + (L ? L.aj + ':' + L.l.length : '') + '|' + state.anclado;
+        if (hojaCache.clave === clave) return hojaCache;
+        const G = compasesPlanos(), { tr, total } = lineaDeTiempo(), mapa = tr.map(x => x.ms.map(() => []));
+        const lineas = leerHoja(txt);
+        const esc = L && L.dur ? total / L.dur : 1;
+        const gDeTiempo = T => { let g = 0; while (g < G.length - 1 && G[g + 1].ini <= T + 0.01) g++; return g; };
+        const busca = (desde, c, hasta) => { for (let g = desde; g < Math.min(G.length, desde + hasta); g++) if (firmaAcorde(G[g].acorde) === firmaAcorde(c)) return g; return -1; };
+        let p = 0, pl = 0, distintos = 0, total2 = 0, porTiempo = 0;
+        lineas.forEach(ln => {
+          if (!ln.texto && !ln.acordes.length) return;
+          let g0 = -1;
+          // 1) Con LRCLIB: la línea parecida más cercana que viene
+          if (L && ln.texto) {
+            let mejor = -1, puntos = 0.45;
+            for (let q = pl; q < Math.min(L.l.length, pl + 8); q++) { const s = parecido(ln.texto, L.l[q][1]); if (s > puntos) { puntos = s; mejor = q; } }
+            if (mejor >= 0) { g0 = gDeTiempo(L.l[mejor][0] * esc + (L.aj || 0)); pl = mejor + 1; porTiempo++; }
+          }
+          // 2) Si no: donde aparece su primer acorde
+          if (g0 < 0) g0 = ln.acordes.length ? busca(p, ln.acordes[0].c, 24) : -1;
+          if (g0 < 0) g0 = Math.min(p, G.length - 1);
+          // Trozos: cada acorde abre un trozo de la línea; los siguientes buscan su compás
+          const trozos = ln.acordes.length ? ln.acordes.map((a, n) => ({ c: a.c, txt: ln.texto.slice(n ? a.pos : 0, ln.acordes[n + 1] ? ln.acordes[n + 1].pos : undefined).trim() }))
+            : [{ c: '', txt: ln.texto.trim() }];
+          let g = g0;
+          trozos.forEach((tz, n) => {
+            if (n) { const h = busca(g + 1, tz.c, 4); g = h >= 0 ? h : Math.min(g + 1, G.length - 1); }
+            const x = G[g];
+            const dist = !!tz.c && !!x.acorde && firmaAcorde(x.acorde) !== firmaAcorde(tz.c);
+            if (tz.c) { total2++; if (dist) distintos++; }
+            mapa[x.j][x.idx].push({ c: tz.c, txt: tz.txt, dist });
+          });
+          p = g + 1;
+        });
+        hojaCache = { clave, mapa, tr, lineas: lineas.length, distintos, total: total2, porTiempo };
+        return hojaCache;
+      }
+      function hojaEn(k, idx) {
+        const h = mapaHoja(), t = state.cola[k];
+        if (!h || !t) return null;
+        let j = state.completa ? k : -1;
+        if (j < 0 || !h.tr[j] || h.tr[j].i !== t.i) j = h.tr.findIndex(x => x.i === t.i && x.tab === t.tab && x.a <= idx && x.b >= idx);
+        const x = h.tr[j];
+        const v = x && idx >= x.a && idx <= x.b ? h.mapa[j][idx - x.a] : null;
+        return v && v.length ? v : null;
+      }
+      // Texto simple o trozos con el acorde arriba de su sílaba
+      function pintaVerso(v) {
+        const s = document.createElement('span');
+        s.className = 'pr-letra';
+        if (typeof v === 'string') { s.textContent = v; return s; }
+        v.forEach(tz => {
+          if (!tz.c) { s.append(tz.txt + ' '); return; }
+          const sil = document.createElement('span'), b = document.createElement('b');
+          sil.className = 'pr-sil';
+          b.textContent = tz.c;
+          if (tz.dist) { b.className = 'distinto'; b.title = 'La hoja dice ' + tz.c + ', pero aquí suena otro acorde'; }
+          sil.append(b, tz.txt || '·');
+          s.append(sil);
+        });
+        return s;
+      }
+      function abrirHoja() {
+        const dlg = document.getElementById('dlg-hoja'), song = getSong(), tx = document.getElementById('hoja-texto');
+        const q = song.lrclib || {}, nombre = q.track || song.title.split(' · ')[0].trim(), art = q.artist || String(song.artist || '').split('(')[0].trim();
+        document.getElementById('hoja-lacuerda').href = 'https://acordes.lacuerda.net/busca.php?exp=' + encodeURIComponent(nombre + ' ' + art);
+        document.getElementById('hoja-cifra').href = 'https://duckduckgo.com/?q=' + encodeURIComponent('site:cifraclub.com ' + nombre + ' ' + art);
+        document.getElementById('hoja-ug').href = 'https://www.ultimate-guitar.com/search.php?search_type=title&value=' + encodeURIComponent(nombre + ' ' + art);
+        tx.value = (letras._hoja || {})[song.id] || '';
+        const info = () => {
+          const ls = leerHoja(tx.value), ac = ls.reduce((n, l) => n + l.acordes.length, 0), le = ls.filter(l => l.texto).length;
+          document.getElementById('hoja-info').textContent = tx.value.trim() ? `Reconocí ${le} líneas de letra y ${ac} acordes.${lrcDe() ? ' Se calzan con los tiempos de LRCLIB.' : ' Se calzan por los acordes (con «⟳ Sincronizar» queda más exacto).'}` : '';
+        };
+        tx.oninput = info;
+        info();
+        const fin = g => {
+          if (g !== undefined) {
+            letras._hoja = letras._hoja || {};
+            if (g && tx.value.trim()) letras._hoja[song.id] = tx.value; else delete letras._hoja[song.id];
+            guardarLetras();
+            letrasVer++;
+            if (!state.completa && g) cancionCompleta();
+            renderPrompter();
+            const h = mapaHoja();
+            if (h) showToast(h.distintos ? `Listo. ${h.distintos} de ${h.total} acordes de la hoja no coinciden con la app (marcados en amarillo).` : 'Listo: los acordes de la hoja coinciden con la app.');
+          }
+          dlg.close();
+        };
+        document.getElementById('hoja-guardar').onclick = () => fin(true);
+        document.getElementById('hoja-borrar').onclick = () => fin(false);
+        document.getElementById('hoja-cancelar').onclick = () => fin();
+        dlg.showModal();
+      }
+
       function iniciarLetra() {
+        document.getElementById('letra-hoja').addEventListener('click', abrirHoja);
         document.getElementById('letra-traer').addEventListener('click', traerLrc);
         document.getElementById('letra-antes').addEventListener('click', () => moverLrc(-0.5));
         document.getElementById('letra-despues').addEventListener('click', () => moverLrc(0.5));
@@ -3867,15 +4035,15 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
               if (!box || box.dataset.firma !== firma) {
                 const n = crearCompas(sec, m, mIdx, bloque, esActual);
                 n.dataset.firma = firma;
-                const lt = lrcEn(k, mIdx);
-                if (lt) { const v = document.createElement('span'); v.className = 'pr-letra'; v.textContent = lt; n.appendChild(v); }
+                const lt = hojaEn(k, mIdx) || lrcEn(k, mIdx);
+                if (lt) n.appendChild(pintaVerso(lt));
                 if (box) box.replaceWith(n); else cuerpo.appendChild(n);
                 box = n;
               }
               if (esActual) compas = box;
             });
           } else {
-            const versos = letraParte(k) ? repartirLetra(letraParte(k), medidasDe(sec, false).length) : medidasDe(sec, false).map((m, idx) => lrcEn(k, idx));
+            const versos = letraParte(k) ? repartirLetra(letraParte(k), medidasDe(sec, false).length) : medidasDe(sec, false).map((m, idx) => hojaEn(k, idx) || lrcEn(k, idx));
             medidasDe(sec, false).forEach((m, idx) => {
               if (idx < t.a || idx > t.b) return;
               const on = esta && !isTabActive() && idx === state.measureIdx;
@@ -3889,7 +4057,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
                 n.type = 'button';
                 n.className = 'measure-card pr-acorde rounded-xl cursor-pointer' + (on ? ' active' : '');
                 n.innerHTML = `<span class="flex items-center justify-between gap-1"><span class="font-mono text-[10px] text-muted">C.${m.num}</span><span class="flex gap-1">${dots}</span></span><span class="pr-nombre">${nombreDe(m.chord)}</span><span class="pr-rasgueo">${m.strum || ''}</span>`;
-                if (versos[idx]) { const v = document.createElement('span'); v.className = 'pr-letra'; v.textContent = versos[idx]; n.appendChild(v); }
+                if (versos[idx]) n.appendChild(pintaVerso(versos[idx]));
                 n.addEventListener('click', () => irAParte(k, idx));
                 n.dataset.firma = firma;
                 if (c) c.replaceWith(n); else cuerpo.appendChild(n);

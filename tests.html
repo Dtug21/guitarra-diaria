@@ -464,6 +464,18 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
         t('letra-quitar').click();await espera(300);
         ok(nom+'«Quitar» saca la letra sincronizada',!d.querySelectorAll('#prompter-lista .pr-letra').length&&t('letra-sinc').hidden);
         t('letra-cerrar').click();w.fetch=fe;w.eval("localStorage.removeItem('guitarlab_letras')"); }
+      if(an>al){ // Hoja con acordes pegada (palabras de prueba)
+        const NL=String.fromCharCode(10);
+        t('btn-letra').click();await espera(200);t('letra-hoja').click();await espera(150);
+        const tx=t('hoja-texto');tx.value=['[Estrofa]','RE        LAm7      DO','uno dos   tres cuatro cinco','','FA#','zeta'].join(NL);tx.dispatchEvent(new w.Event('input'));
+        ok(nom+'la hoja reconoce acordes en DO RE MI y la letra de abajo',t('dlg-hoja').open&&/2 líneas de letra y 4 acordes/.test(t('hoja-info').textContent)&&/lacuerda/.test(t('hoja-lacuerda').href)&&/cifraclub/.test(t('hoja-cifra').href),t('hoja-info').textContent);
+        t('hoja-guardar').click();await espera(400);
+        const sil=[...d.querySelectorAll('#prompter-lista .pr-sil')],de=x=>{const s=sil.find(e=>e.textContent.includes(x));return s&&[s.querySelector('b').textContent,(s.closest('.pr-acorde')?.querySelector('.pr-nombre')||{}).textContent,s.querySelector('b').classList.contains('distinto')]};
+        ok(nom+'cada acorde de la hoja queda sobre su sílaba, en el compás de ese acorde',JSON.stringify([de('uno'),de('tres'),de('cinco')])===JSON.stringify([['D','D',false],['Am7','Am7',false],['C','C',false]]),JSON.stringify([de('uno'),de('tres'),de('cinco')]));
+        ok(nom+'marca el acorde de la hoja que no coincide con la app',de('zeta')&&de('zeta')[2]===true);
+        t('letra-hoja').click();await espera(150);t('hoja-borrar').click();await espera(300);
+        ok(nom+'la hoja se puede borrar',!d.querySelectorAll('#prompter-lista .pr-sil').length);
+        t('letra-cerrar').click();w.eval("localStorage.removeItem('guitarlab_letras')"); }
       { const pa=[...bl].find(b=>b.classList.contains('pr-acordes')&&/Am7/.test(b.textContent));
         t('btn-anclar').click();await espera(300);
         const pb=[...d.querySelectorAll('#prompter-lista .pr-bloque')][[...bl].indexOf(pa)];
