@@ -550,6 +550,9 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
  html.con-letra.con-letra body>main{padding-right:10px;padding-bottom:calc(var(--letra-alto) + 8px)}
 }
 </style>
+<link rel="stylesheet" href="ensayo.css">
+  <link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="pua.css">
 </head>
 <body class="min-h-screen antialiased selection:bg-[#D77757]/30">
 
@@ -1105,6 +1108,10 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
        ============================================================ -->
   <script src="sonidos/indice.js"></script>
 <script src="guitarra.js"></script>
+<script src="ruta.js"></script>
+<script src="diapason.js"></script>
+<script src="ensayo.js"></script>
+  <script src="tutorial.js"></script>
   <script>
     (() => {
       'use strict';
@@ -2002,6 +2009,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
       }
 
       function isTabActive() {
+        if(leccion?.custom)return false;
         const sec = getSection();
         return sec.type === 'tab' || (sec.type === 'hybrid' && state.hybridPlayTarget === 'tab');
       }
@@ -2011,6 +2019,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
       const pulsoActual = () => Math.floor(state.step16 / pasos(getActiveMeasures()[state.measureIdx]));
 
       function getActiveMeasures() {
+        if(leccion?.custom)return leccion.custom;
         const sec = getSection();
         if (sec.type === 'tab') return sec.tabMeasures || [];
         if (sec.type === 'chords') return sec.chordMeasures || [];
@@ -2156,7 +2165,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
         const pR = 16;
         const pT = 20;
         const pB = 26;
-        const totalFrets = 14; // 1..14 plus open column 0
+        const totalFrets = Math.max(14,...notes.map(n=>n.f+cejillo())); // 1..14 plus open column 0
         const fretW = (W - pL - pR) / totalFrets;
         const strH = (H - pT - pB) / 5;
         const stringNames = ['e (1)', 'B (2)', 'G (3)', 'D (4)', 'A (5)', 'E (6)'];
@@ -2217,7 +2226,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
           const cy = pT + row * strH;
           // Al aire con cejillo = la nota suena en el cejillo
           const cx = n.f === 0 ? (capo ? pL + (capo - 0.18) * fretW : pL - 14) : (pL + (n.f + capo - 0.5) * fretW);
-          const lbl = n.finger && n.finger > 0 ? `d${n.finger}` : '0';
+          const lbl = Diapason.note(STRING_BASE_MIDI[n.s] + n.f + capo);
 
           // Outer glow ring
           svg += `<circle cx="${cx}" cy="${cy}" r="14" fill="var(--accent)" opacity="0.25" />`;
@@ -2237,7 +2246,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
           const fTxt = n.finger > 0 ? `Dedo ${n.finger}` : 'Al aire';
           infoEl.textContent = `Cuerda ${n.s} · Traste ${n.f}${cejillo() ? ' desde el cejillo (' + (n.f + cejillo()) + ' real)' : ''} (${pitch}) · ${fTxt}`;
         } else {
-          const desc = notes.map(n => `c${n.s}:${n.f}`).join(' ');
+          const desc = notes.map(n => `${n.s}ª · ${getNoteName(n.s,n.f)}`).join(' ');
           infoEl.textContent = `Acorde / Arpegio: ${desc}`;
         }
       }
@@ -2643,7 +2652,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
           s.textContent = p.why || '';
           b.appendChild(s);
           b.addEventListener('click', () => {
-            if (parent === window) return showToast('Ábrela en Guitarra Diaria → Escuela');
+            if (parent === window) return showToast('Ábrela en Púa → Escuela');
             stopPlayback(false);
             parent.postMessage({ gdLeccion: p.les }, '*');
           });
@@ -3389,8 +3398,11 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
         el('letra-mas').addEventListener('click', () => tam(2));
       }
 
+      let ensayo=null,leccion=null;
       function renderAllPracticeViews() {
         try { precargarSeccion(); } catch (e) {}
+        if(leccion?.open){leccion.draw();return}
+        if(ensayo?.open){ensayo.draw(true);return}
         renderCola();
         renderLetra();
         document.getElementById('btn-anclar').hidden = !getSong().alternativas;
@@ -3455,6 +3467,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
           state.loopCount = 0;
           state.activeEventKey = null;
         }
+        ensayo?.stopped();
         updatePlayStatusUI();
         renderAllPracticeViews();
       }
@@ -3482,6 +3495,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
         }
 
         updatePlayStatusUI();
+        ensayo?.started();
         nextAt = performance.now();
         tickEngine();
       }
@@ -3509,6 +3523,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
         if (state.isCountingIn) {
           const isAccent = state.countInRemaining === m.beats;
           if (state.metronomeEnabled) audio.playClick(isAccent, true);
+          ensayo?.draw();leccion?.tick();
           updatePlayStatusUI();
           renderMasterBeats();
           state.countInRemaining--;
@@ -3552,9 +3567,11 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
             state.activeEventKey = `${state.measureIdx}:${triggeredIdx}`;
           }
           if (triggeredIdx >= 0 || state.step16 === 0) {
+            if(ensayo?.open)ensayo.draw();else if(!leccion?.open){
             renderTablatureGrid();
             renderLiveFretboard();
             renderCoach();
+            }
           }
         } else {
           // Chord mode
@@ -3570,17 +3587,20 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
             else if (golpe === '↓' && v) audio.strumChordFrets(v.frets, 'strum', state.step16 === 0 ? 0.14 : 0.1, suena);
             else if (golpe === '↑' && v) audio.strumChordFrets(v.frets, 'up', 0.08, suena);
           }
-          if (isQuarterBeat) {
+          if (isQuarterBeat && !ensayo?.open && !leccion?.open) {
             renderChordWorkspace();
             renderCoach();
           }
         }
 
         if (isQuarterBeat) {
+          ensayo?.pulse();
           updatePlayStatusUI();
           renderMasterBeats();
         }
 
+        if(!isQuarterBeat && ensayo?.open)ensayo.strum();
+        leccion?.tick();
         // 3. Advance 16th-note pointer
         state.step16++;
         const totalSteps = (m.beats || 4) * sub;
@@ -3598,8 +3618,10 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
             if (tramo) {
               const k = (state.colaPos + 1) % state.cola.length;
               vuelta = k === 0;
+            if(vuelta && (leccion?.open?leccion.lap():ensayo?.finished()))return;
               cargarTramo(k);
             }
+            if(!tramo && leccion?.open && leccion.lap())return;
             if (vuelta) state.loopCount++;
             // Auto-Accelerate (+5% every 2 loops up to 100%)
             if (vuelta && state.autoSpeedEnabled && state.loopCount % 2 === 0 && state.speedPct < 100) {
@@ -3719,6 +3741,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
         selectSection(0);
         renderLab();
         renderGuide();
+        ensayo?.changed();leccion?.changed();
         showToast(`Canción cargada: ${getSong().title}`);
       }
 
@@ -4161,7 +4184,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
         iniciarZoom();
         iniciarPartes();
         iniciarSecciones();
-        // Dentro de Guitarra Diaria: usa el tema de la app y oculta el botón propio
+        // Dentro de Púa: usa el tema de la app y oculta el botón propio
         const temaApp = new URLSearchParams(location.search).get('theme');
         if (temaApp === 'dark' || temaApp === 'light') {
           state.theme = temaApp;
@@ -4322,6 +4345,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
 
         // Keyboard shortcuts
         document.addEventListener('keydown', (e) => {
+          if(ensayo?.open||leccion?.open)return;
           if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
           if (!document.getElementById('json-modal').classList.contains('hidden')) {
             if (e.key === 'Escape') closeJsonModal();
@@ -4340,6 +4364,17 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
             document.getElementById('btn-prev').click();
           }
         });
+        ensayo=montarEnsayo({state,song:getSong,measures:medidasDe,tramos,load:cargarTramo,queue:armarCola,
+          play:startPlayback,pause:stopPlayback,speed:updateSpeedUI,selectSong,selectSection,views:renderAllPracticeViews,
+          voicing:getChordVoicing,name:nombreDe,svg:renderChordSVG,tab:crearCompas,step:pasos,practices:practicasDe,notify:showToast,
+          active:getActiveMeasures,isTab:isTabActive,bpm:getEffectiveBpm,setVoice:setVoicingMode,library:()=>songLibrary,
+          saveMastery(){saveState();renderSectionList();updateGlobalProgress()}});
+        leccion=montarLeccion({state,song:getSong,measures:medidasDe,tramos,queue:armarCola,play:startPlayback,pause:stopPlayback,speed:updateSpeedUI,
+          voicing:getChordVoicing,name:nombreDe,svg:renderChordSVG,tab:crearCompas,step:pasos,active:getActiveMeasures,bpm:getEffectiveBpm,
+          practices:practicasDe,practiceName:id=>PRACTICAS[id],audio,notify:showToast,setVoice:setVoicingMode,
+          refresh(){renderSectionList();renderAllPracticeViews()},rehearse(){document.querySelector('.en-enter:not(.tu-enter)').click()},
+          sync(o){for(const [k,v] of Object.entries(o))document.getElementById('chk-'+k).checked=v},
+          saveMastery(){saveState();updateGlobalProgress()}});
       }
 
       window.addEventListener('DOMContentLoaded', init);

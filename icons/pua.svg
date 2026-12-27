@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Púa">
+ <defs>
+  <linearGradient id="bg" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#293855"/><stop offset="1" stop-color="#121426"/></linearGradient>
+  <linearGradient id="pick" x1=".1" y1=".1" x2=".78" y2="1"><stop stop-color="#ffdc96"/><stop offset=".48" stop-color="#ff9b59"/><stop offset="1" stop-color="#fa5956"/></linearGradient>
+  <path id="p" d="M256 71C363 71 445 108 439 199C432 285 331 438 271 452Q256 456 241 452C181 438 80 285 73 199C67 108 149 71 256 71Z"/>
+  <clipPath id="cut"><use href="#p"/></clipPath>
+ </defs>
+ <rect width="512" height="512" fill="url(#bg)"/>
+ <use href="#p" fill="url(#pick)"/>
+ <g clip-path="url(#cut)">
+  <path d="M40 259Q280 427 463 204V470H40Z" fill="#d93650" opacity=".17"/>
+  <g transform="rotate(36 246 241)">
+   <path d="M211 0H281V241H211Z" fill="#161a2c"/>
+   <circle cx="246" cy="241" r="86" fill="#161a2c"/>
+   <circle cx="246" cy="241" r="68" fill="none" stroke="#ffb772" stroke-width="5"/>
+   <path d="M226 0V342M246 0V342M266 0V342" stroke="#ffcc88" stroke-width="7" fill="none"/>
+   <path d="M201 352H291" stroke="#161a2c" stroke-width="18" stroke-linecap="round"/>
+  </g>
+  <path d="M156 125Q158 152 181 155Q158 158 156 185Q153 158 130 155Q153 152 156 125" fill="#fffae3"/>
+ </g>
+</svg>

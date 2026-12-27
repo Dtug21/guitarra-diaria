@@ -1,0 +1,186 @@
+/* Lección guiada · misma familia visual que la vista de ensayo */
+html.tu-open,html.tu-open body{overflow:hidden!important}
+html.tu-open body>:not(#leccion):not(#toast){visibility:hidden!important}
+.tu-entradas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tu-entradas>button{margin:0;width:100%}
+.tu-entradas .en-enter{padding-inline:8px}
+.tu-entradas #btn-completa{grid-column:1/-1}
+@media(min-width:700px) and (max-width:1023px){.tu-entradas{grid-template-columns:repeat(3,1fr)}.tu-entradas #btn-completa{grid-column:auto}}
+#leccion[hidden],#leccion [hidden]{display:none!important}
+#leccion{
+ --accent:#92ead2;--text-faint:#b4c5cc;--text-muted:#c4d1d8;--text-main:#f7f6ef;--nut-color:#d0e0e5;--fret-line:#67818d;--string-line:#8ba2ae;--dot-text:#102127;
+ --border-color:#3d4f5f;--border-strong:#7e94a2;--tu-warm:#ffca94;--tu-card:#182331;--tu-edge:#384759;
+ position:fixed;inset:0;height:100dvh;z-index:99999;display:flex;flex-direction:column;
+ background:radial-gradient(ellipse at 10% -10%,#22344a,transparent 58%),#0e151f;color:#f7f6ef;
+ font:500 16px/1.5 var(--gd-type);color-scheme:dark;scrollbar-color:#3d4f5f transparent
+}
+:where(#leccion) *{box-sizing:border-box;min-width:0}
+#leccion button{font:600 15px/1.3 var(--gd-type);background:#1e2b38;color:#f7f7f5;border:1px solid var(--gd-line);border-radius:12px;cursor:pointer;min-height:44px;padding:10px 15px}
+#leccion button:hover{filter:brightness(1.14)}
+#leccion button:focus-visible,#leccion input:focus-visible{outline:3px solid #ffc288;outline-offset:2px}
+#leccion button.main,#leccion .tu-play{background:var(--gd-mint);color:#0d272a;border-color:transparent}
+#leccion button.on,#leccion [aria-pressed=true]:not(.tu-play){background:#1b3b3e;color:var(--gd-mint);border-color:#498b82}
+#leccion small{color:var(--gd-muted);font-size:14px}
+#leccion h1{font:700 23px/1.2 var(--gd-serif);margin:0}
+#leccion h2{font:600 clamp(28px,3vw,42px)/1.1 var(--gd-serif);letter-spacing:-.03em;margin:0;text-wrap:balance}
+#leccion h3{font:600 17px/1.35 var(--gd-type);margin:0 0 10px}
+#leccion p{margin:0}
+
+.tu-head,.tu-foot{flex:none;display:flex;align-items:center;gap:12px;padding:12px max(18px,calc((100vw - 1320px)/2));background:#101924ed}
+.tu-head{border-bottom:1px solid #2b3744}.tu-foot{border-top:1px solid #2b3744;min-height:82px}
+.tu-title{flex:1}.tu-title h1,.tu-title small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tu-body{flex:1;min-height:0;display:grid;grid-template-columns:270px minmax(0,1fr);width:min(100%,1356px);margin:0 auto}
+
+/* Partes de la canción */
+.tu-parts{overflow:auto;padding:20px 8px 20px 18px;display:flex;flex-direction:column;gap:4px;scrollbar-width:thin;position:relative}
+#leccion .tu-parts button{display:flex;align-items:center;gap:12px;text-align:left;background:none;border-color:transparent;flex:none;padding:9px 10px}
+#leccion .tu-parts button.on{background:#1b3b3e;color:#f7f6ef}
+.tu-parts span{line-height:1.25;overflow-wrap:anywhere}.tu-parts small{display:block;font-weight:500;margin-top:2px}
+.tu-parts i{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--gd-mint) var(--p),#2b3a48 0)}
+.tu-parts i b{width:31px;height:31px;border-radius:50%;background:#131d29;display:grid;place-items:center;font:700 14px var(--gd-type);font-style:normal}
+.tu-parts .ok i b{background:var(--gd-mint);color:#0d272a}
+
+/* Al tocar queda solo lo que se mira */
+#leccion.playing :is(.tu-goal,.tu-facts,.tu-lead,.tu-help){display:none}
+#leccion.playing .tu-now~.tu-do,#leccion.playing .tu-main:has(.tu-now) :is(.tu-do,.tu-chips){display:none}
+
+/* Paso actual */
+.tu-main{overflow:auto;padding:22px 18px 30px 22px;display:flex;flex-direction:column;gap:16px;scrollbar-width:thin;position:relative}
+.tu-main>*{flex-shrink:0}
+#leccion .tu-where{color:var(--gd-mint);font-weight:600;font-size:15px;margin-bottom:-12px}
+.tu-steps{display:flex;gap:8px;overflow:auto;scrollbar-width:none;padding:3px;margin:-3px;position:relative}
+#leccion .tu-steps button{flex:none;display:flex;align-items:center;gap:9px;border-radius:30px;padding:7px 17px 7px 8px}
+.tu-steps i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#30414f;font-style:normal;font-size:14px;color:#f7f6ef}
+.tu-steps .on i,.tu-steps .ok i{background:var(--gd-mint);color:#0d272a}
+#leccion .tu-step{font:600 24px/1.25 var(--gd-serif);margin:6px 0 -4px}
+#leccion .tu-lead{font-size:18px;max-width:68ch;color:#dfe6e9;text-wrap:pretty}
+.tu-chips{display:flex;flex-wrap:wrap;gap:8px}
+.tu-chips small{display:block;font-weight:500}.tu-chips i{color:var(--gd-mint);font-style:normal}
+.tu-card{border-radius:22px;border:1px solid var(--tu-edge);background:var(--tu-card);padding:clamp(14px,1.8vw,24px)}
+.tu-big{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
+.tu-card.now{background:radial-gradient(ellipse at 60% 0%,#254545,#172a32);border-color:#50837e}
+.tu-chord{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.tu-chord figcaption{font:700 clamp(30px,3.4vw,46px)/1 var(--gd-serif)}
+.tu-chord svg{width:clamp(112px,min(15vw,18vh),200px);height:auto}
+.tu-two{display:grid;grid-template-columns:minmax(230px,.7fr) minmax(0,1.3fr);gap:22px;align-items:center}
+.tu-two.rhythm{grid-template-columns:minmax(200px,.45fr) minmax(0,1.55fr);align-items:stretch}
+.tu-two.rhythm>.tu-card:last-child{display:flex;flex-direction:column;justify-content:center;gap:14px}
+.tu-two.rhythm .tu-chord svg{width:130px}
+.tu-seg{display:inline-flex;align-self:flex-start;gap:4px;padding:4px;border-radius:15px;background:#131d29;flex-wrap:wrap}
+.tu-big .tu-seg{align-self:center}
+#leccion .tu-seg button{border-color:transparent;background:none}
+#leccion .tu-seg button.on{background:#1b3b3e;border-color:#498b82}
+
+.tu-fingers{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:9px}
+.tu-fingers li{display:flex;align-items:center;gap:12px}
+.tu-fingers i,.tu-note i{flex:none;width:32px;height:32px;border-radius:50%;background:var(--gd-mint);color:#0d272a;display:grid;place-items:center;font:700 16px var(--gd-type)}
+.tu-fingers b{display:inline-block;min-width:86px}
+.tu-strings{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+.tu-string{text-align:center;padding:9px 3px;border-radius:12px;background:#1b2836;border:1px solid transparent}
+.tu-string b,.tu-string small{display:block;line-height:1.3}.tu-string.muted{opacity:.6}
+.tu-string.tu-sounding{background:#302625;border-color:var(--tu-warm)}
+
+#leccion .tu-tip{max-width:76ch;padding:12px 16px;border-radius:14px;background:#2a2624;color:#ffe3c9;text-wrap:pretty}
+.tu-do{margin:0;padding:0;list-style:none;counter-reset:n;display:grid;gap:9px;max-width:76ch}
+.tu-do li{counter-increment:n;display:grid;grid-template-columns:26px 1fr;gap:8px;color:#dfe6e9}
+.tu-do li:before{content:counter(n);color:var(--gd-mint);font:700 18px/1.35 var(--gd-serif)}
+.tu-do li{display:block;position:relative;padding-left:32px}.tu-do li:before{position:absolute;left:4px;top:0}
+.tu-facts{display:flex;flex-wrap:wrap;gap:12px 34px;margin:0}.tu-facts dt{color:var(--gd-muted);font-size:14px}.tu-facts dd{margin:0;font-weight:600;font-size:17px}
+.tu-actions{display:flex;gap:10px}
+.tu-check{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;align-self:flex-start}.tu-check input{width:22px;height:22px;accent-color:var(--gd-mint)}
+
+/* Rasgueo contado */
+.tu-strum{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:5px}
+.tu-strum div{text-align:center;border-radius:11px;padding:9px 0 6px;background:#22303e;border:1px solid transparent}
+.tu-strum b{display:block;font:700 26px/1.2 var(--gd-type);height:32px}
+.tu-strum .rest{background:#151f2b}.tu-strum .beat small{color:#f7f6ef;font-weight:700}
+.tu-strum .on{background:#302625;border-color:var(--tu-warm);color:var(--tu-warm)}
+#leccion .tu-say{color:var(--gd-muted)}
+
+.tu-pair{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;max-width:820px}
+.tu-pair>span{font-size:32px;color:var(--gd-mint)}
+.tu-pair .tu-chord svg{width:clamp(100px,min(14vw,17vh),180px)}
+
+/* Tablatura nota por nota */
+.tu-tab{width:100%}.tu-tab svg{display:block;width:100%;height:auto;max-height:31vh}
+.tu-tabcard{max-width:940px;width:100%}
+.tu-note{display:grid;grid-template-columns:52px 1fr 52px;gap:12px;align-items:center;text-align:center;border-top:1px solid var(--tu-edge);padding-top:12px}
+#leccion .tu-note button{font-size:26px;min-height:62px;padding:0}
+.tu-note strong{display:block;font:600 25px/1.25 var(--gd-serif)}
+.tu-note span{display:inline-flex;align-items:center;gap:9px;margin:6px;font-weight:600}
+.tu-note p{color:#dfe6e9}
+
+/* Lo que suena ahora */
+.tu-now{display:grid;gap:12px}
+.tu-now:empty{display:none}
+.tu-line{display:flex;gap:6px;overflow:hidden}
+.tu-line span{flex:1 1 0;text-align:center;padding:7px 4px;border-radius:9px;background:#151f2b;color:var(--gd-muted);font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid transparent}
+.tu-line .on{background:#1b3b3e;color:var(--gd-mint);border-color:#498b82}.tu-line .edge{border-left:3px solid var(--tu-warm)}
+.tu-stage{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px}
+.tu-stage.tab{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.tu-stage .tu-card:not(.now) svg{opacity:.85}.tu-stage .tu-card:not(.now) .tu-chord svg{width:clamp(100px,10vw,140px)}
+.tu-stage .tu-card:not(.now) figcaption{font-size:clamp(24px,2.4vw,32px)}
+
+.tu-goal{display:grid;gap:9px;max-width:760px}.tu-goal>div:first-child{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tu-meter{position:relative;height:9px;border-radius:9px;background:#293945}.tu-meter i{display:block;height:100%;border-radius:9px;background:var(--gd-mint)}
+.tu-meter em{position:absolute;top:-4px;width:3px;height:17px;border-radius:3px;background:var(--tu-warm)}
+.tu-help{display:flex;flex-wrap:wrap;align-items:center;gap:10px;color:var(--gd-muted)}
+.tu-sum{list-style:none;margin:0;padding:0;display:grid;gap:7px;max-width:820px}
+#leccion .tu-sum button{width:100%;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 88px;gap:16px;align-items:center;text-align:left}
+.tu-sum b{text-align:right}
+
+/* Pie */
+#leccion .tu-play{min-height:56px;padding-inline:24px;font-size:17px;border-radius:16px;white-space:nowrap}
+.tu-status{flex:1;display:flex;align-items:center;gap:12px;color:var(--gd-muted);font-variant-numeric:tabular-nums}
+.tu-status strong{font:700 34px/1 var(--gd-serif);color:var(--tu-warm)}
+.tu-pulse{display:flex;gap:6px;flex-wrap:wrap}.tu-pulse i{width:13px;height:13px;border-radius:50%;background:#33434f}.tu-pulse .on{background:var(--tu-warm)}
+.tu-speed{display:flex;align-items:center;gap:8px}.tu-speed span{min-width:74px;text-align:center;line-height:1.2}.tu-speed b,.tu-speed small{display:block}
+#leccion .tu-speed button{font-size:21px;padding:0;width:46px}
+.tu-toggles{display:flex;gap:8px}
+#leccion .tu-next{min-height:56px;text-align:left;border-radius:16px;max-width:230px}.tu-next small{display:block;font-weight:500}
+#leccion .tu-next.main small{color:#24504d}
+#leccion .tu-ask{flex:1}.tu-ask b{font:600 21px/1.2 var(--gd-serif)}.tu-ask small{display:block}
+.tu-answers{display:flex;gap:10px}#leccion .tu-answers button{min-height:56px;padding-inline:20px;border-radius:16px}
+
+/* Tablet vertical y teléfono: las partes pasan arriba */
+@media(max-width:1000px){
+ .tu-body{display:flex;flex-direction:column}
+ .tu-parts{flex:none;flex-direction:row;padding:10px 16px;border-bottom:1px solid #2b3744}
+ #leccion .tu-parts button{max-width:230px;padding:6px 12px 6px 7px}
+ .tu-main{flex:1;padding:18px 18px 28px}
+ .tu-foot{flex-wrap:wrap}
+ .tu-stage.tab{grid-template-columns:minmax(0,1fr)}.tu-stage.tab .tu-tab svg{max-height:25vh}
+}
+@media(max-width:750px){
+ #leccion{font-size:15px}
+ .tu-head{gap:8px;padding:9px 12px}.tu-head button span{display:none}
+ #leccion .tu-head button{padding:8px 11px;font-size:14px}#leccion h1{font-size:18px}.tu-title small{display:none!important}
+ #leccion .tu-parts button{padding:5px 11px 5px 6px}.tu-parts small{display:none!important}.tu-parts span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .tu-parts i{width:32px;height:32px}.tu-parts i b{width:26px;height:26px}
+ .tu-main{padding:15px 14px 24px;gap:14px}
+ .tu-two,.tu-two.rhythm{grid-template-columns:minmax(0,1fr);gap:16px}
+ .tu-two.rhythm .tu-chord svg{width:105px}
+ .tu-strum{grid-template-columns:repeat(min(var(--n),8),minmax(0,1fr))}
+ .tu-string small{font-size:12px!important}
+ .tu-pair{gap:7px}.tu-pair .tu-card{padding:12px 4px}.tu-pair>span{font-size:22px}
+ .tu-two.rhythm>.tu-card:last-child{order:-1}
+ #leccion.playing :is(.tu-where,h2,.tu-step){display:none}
+ .tu-note{grid-template-columns:44px 1fr 44px;gap:8px}.tu-note strong{font-size:20px}
+ .tu-stage .tu-card{padding:12px 6px}
+ .tu-line span:nth-child(n+6){display:none}
+ #leccion .tu-sum button{grid-template-columns:minmax(0,1fr) 88px}.tu-sum .tu-meter{display:none}
+ .tu-foot{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:10px 12px;min-height:0}
+ .tu-status{order:-1;grid-column:1/-1;min-height:24px;justify-content:center}.tu-status:empty{display:none}.tu-status strong{font-size:24px}
+ #leccion .tu-play{padding-inline:10px;font-size:16px}.tu-foot>.tu-play:only-child,.tu-ask,.tu-answers{grid-column:1/-1}
+ #leccion .tu-next{order:1;max-width:none;overflow:hidden}.tu-speed{order:2;justify-content:space-between}.tu-toggles{order:3}
+ #leccion .tu-toggles button{flex:1;padding:6px;font-size:13px}
+ #leccion .tu-answers button{flex:1;padding:8px;font-size:14px}
+}
+/* Teléfono acostado */
+@media(max-height:510px) and (min-width:560px){
+ .tu-body{display:block;overflow:auto}.tu-main{overflow:visible}.tu-parts{overflow:auto;flex-direction:row}
+ .tu-head,.tu-foot{padding-block:6px;min-height:0}.tu-foot{display:flex;flex-wrap:nowrap}.tu-status{order:0;min-width:80px}
+ .tu-toggles{display:none}.tu-speed{order:0}#leccion .tu-next{order:0}
+ #leccion .tu-play,#leccion .tu-next,#leccion .tu-answers button{min-height:44px}
+}
+@media(prefers-reduced-motion:no-preference){.tu-meter i{transition:width .3s}}

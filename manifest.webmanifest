@@ -1,21 +1,68 @@
 {
-  "name": "Guitarra Diaria",
-  "short_name": "Guitarra",
-  "description": "Escuela de guitarra: práctica diaria, lecciones, canciones con tablatura, metrónomo y afinador.",
+  "name": "Púa · Guitarra y ukelele",
+  "short_name": "Púa",
+  "description": "Aprende guitarra y ukelele a tu ritmo. Mástil interactivo, tablaturas, acordes y ejercicios.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#141413",
-  "theme_color": "#141413",
+  "background_color": "#111421",
+  "theme_color": "#111421",
   "icons": [
-    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "shortcuts": [
-    {"name": "Afinador", "url": "./?ir=afin", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]},
-    {"name": "Canciones", "url": "./?ir=canciones", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]}
+    {
+      "name": "Ukelele",
+      "url": "./?ir=ukelele",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Afinador",
+      "url": "./?ir=afin",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Canciones",
+      "url": "./?ir=canciones",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Mástil",
+      "url": "./?ir=mastil",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }
