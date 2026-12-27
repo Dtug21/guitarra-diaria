@@ -1,9 +1,9 @@
 /* Conecta la escuela con la práctica. El reloj del estudio abona solo reproducción. */
 const Biblioteca=(()=>{
   const {list,esc,current,data,rank,outcomes,art,hint}=Ruta;
-  let filter='',query='',back=false,request='',flow='continuar';
+  let filter='',query='',back=false,request='',flow='detalle',offset=0,focusId='';
   const goal=()=>list().find(a=>a.id===data().goal);
-  const stats=r=>[r.speed? r.speed+' %':'55 %',r.section||'Primera sesión',r.seconds?fdur(r.seconds)+' aprox.':''].filter(Boolean).map(esc).join('  ·  ');
+  const stats=r=>r.leccion?.where?[r.leccion.where,r.leccion.ready+' de '+r.leccion.total+' partes aprendidas'].map(esc).join('  ·  '):[r.speed? r.speed+' %':'55 %',r.section||'Primera sesión',r.seconds?fdur(r.seconds)+' aprox.':''].filter(Boolean).map(esc).join('  ·  ');
   const desc=a=>esc([a.artist,a.version].filter(Boolean).join('  ·  '));
   const action=(a,act,txt,cl='')=>`<button class="gd-b ${cl}" data-open="${esc(a.id)}" data-flow="${act}">${txt}</button>`;
   function hero(home){
@@ -12,7 +12,7 @@ const Biblioteca=(()=>{
     <h2>${esc(a.title)}</h2><p>${desc(a)}</p>
     <div class="gd-strip">${stats(r)}</div>
     ${home||r.last?`<p class="gd-tip">${esc(hint(r))}</p>`:''}
-    <div class="gd-line">${action(a,'continuar',has?'▶  Continuar':'▶  Aprender esta canción','main')}
+    <div class="gd-line">${action(a,'detalle',r.leccion?'Retomar estudio':'Estudio detallado','main')}${action(a,'continuar','Ensayar')}
     ${home&&!has?'<button class="gd-b" data-a="tab:canciones">Elegir otra</button>':action(a,r.last&&r.last.result!=='clean'?'enlace':'concierto',r.last&&r.last.result!=='clean'?'Practicar enlace':'Tocar completa')}</div></div></section>`
   }
   function catalog(){
@@ -23,22 +23,47 @@ const Biblioteca=(()=>{
     const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
     return list().filter(a=>(!filter||String(a.level===2?1:a.level===5?4:a.level)===filter)&&norm(a.title+' '+a.artist+' '+a.version).includes(norm(query.trim()))).sort((a,b)=>a.level-b.level).map(a=>{
       const r=current(a.id);
-      return `<button class="gd-record" data-open="${esc(a.id)}"><span class="gd-cover">${art(a.art)}<span>${rank[a.level]} ${a.level?a.level+'/5':''}</span><b aria-hidden="true">▶</b></span>
+      return `<article class="gd-album"><button class="gd-record" data-flow="detalle" data-open="${esc(a.id)}"><span class="gd-cover">${art(a.art)}<span>${rank[a.level]} ${a.level?a.level+'/5':''}</span><b aria-hidden="true">↗</b></span>
         <strong>${esc(a.title)}</strong><small>${desc(a)}</small>
-        <span class="gd-meta">${r.speed?esc(r.speed)+' % · '+esc(r.section):a.id===data().goal?'Objetivo':'Empezar ensayo'} <i>↗</i></span></button>`
+        <span class="gd-meta">${r.leccion?'Retomar estudio':'Estudiar paso a paso'} <i>→</i></span></button>
+        ${action(a,'continuar',r.speed?'Ensayar · '+esc(r.speed)+' %':'Ensayar','gd-rehearse')}</article>`
     }).join('')||'<p class="sub">No encontré esa versión. Prueba otro nombre o nivel.</p>'
   }
-  function open(id,mode){
-    const a=list().find(x=>x.id===id);if(!a)return;
+  function open(id,mode,forward=false){
+    const a=list().find(x=>x.id===id);if(!a){toast('La versión ya no está en la biblioteca. Elige otra canción.');return}
+    if(P&&back){closePlayer();return}
     if(P)closePlayer();
+    if(!forward){offset=view==='canciones'?window.scrollY:0;focusId=id}
+    if(!['continuar','detalle','concierto','enlace','mesa'].includes(mode))mode='detalle';
     stopSounds();recStop();Met.stop();if(Tn.on)tunerStop();
     request=a.id;flow=mode||'continuar';view='canciones';cTab='est';back=false;
-    pantallaCompleta(true);render();window.scrollTo(0,0)
+    if(!forward&&window===top){
+      const entry={gdStudy:true,id,mode};
+      if(history.state?.gdStudy)history.replaceState(entry,'');
+      else history.pushState(entry,'')
+    }
+    render();window.scrollTo(0,0)
   }
   function params(){
     const q=new URLSearchParams({song:request||data().goal||list()[0].id,mode:request?flow:'detalle'});
-    request='';return q.toString()
+    return q.toString()
   }
+  function leave(fromHistory=false){
+    request='';back=false;cTab='rep';view='canciones';render();
+    const target=[...document.querySelectorAll('.gd-record')].find(x=>x.dataset.open===focusId);
+    target?.focus({preventScroll:true});window.scrollTo(0,offset);
+    if(!fromHistory&&history.state?.gdStudy)history.back()
+  }
+  function resume(){
+    const f=document.querySelector('iframe.studio');
+    if(!back||!f)return false;
+    back=false;f.hidden=false;f.focus();return true
+  }
+  addEventListener('popstate',e=>{
+    if(P||ignorarPop)return;
+    if(e.state?.gdStudy&&view==='canciones'&&cTab==='rep')open(e.state.id,e.state.mode,true);
+    else if(!e.state?.gdStudy&&view==='canciones'&&cTab==='est')leave(true)
+  });
   function report(){
     const songs=list().filter(a=>current(a.id).speed);
     if(!songs.length)return '';
@@ -55,8 +80,9 @@ const Biblioteca=(()=>{
     if(view==='canciones'&&cTab==='rep'){
       app.insertAdjacentHTML('afterbegin',catalog()+'<h3 class="gd-subtitle">Piezas para practicar</h3>');
       $('#gd-search').oninput=e=>{query=e.target.value;$('#gd-list').innerHTML=rows()};
+      $('#gd-filter').value=filter;
       $('#gd-filter').onchange=e=>{filter=e.target.value;$('#gd-list').innerHTML=rows()};
-      if(back&&goal())app.insertAdjacentHTML('afterbegin',action(goal(),'continuar','← Volver al ensayo','main gd-return'));
+
     }
     if(view==='prog'){app.insertAdjacentHTML('afterbegin',report());refreshRec()}
     if(view==='afin'&&goal())app.insertAdjacentHTML('afterbegin',action(goal(),'continuar','← Volver a mi canción','main gd-return'));
@@ -69,6 +95,11 @@ const Biblioteca=(()=>{
     const frame=document.querySelector('iframe.studio');
     if(!frame||e.source!==frame.contentWindow||e.origin!==location.origin)return;
     const m=e.data;
+    if(m?.gdMode&&['detalle','continuar','mesa'].includes(m.gdMode)&&list().some(a=>a.id===m.id)){
+      request=focusId=m.id;flow=m.gdMode;
+      if(history.state?.gdStudy)history.replaceState({gdStudy:true,id:request,mode:flow},'');
+      return
+    }
     if(m?.gdTime>0&&Number.isFinite(m.gdTime)){
       addTime(Math.min(m.gdTime,60));const h=today();h.music=(h.music||0)+Math.min(m.gdTime,60);
       if(h.music>=plan(st.mins)[3][1]*60)h.done.song=true;save();return
@@ -77,11 +108,15 @@ const Biblioteca=(()=>{
       const a=m.gdPractice;if(!goal()||!outcomes[a.result])return;
       st.nb.log.push({id:uid(),t:a.date,what:goal().title+' · '+a.speed+' %',a:'can',notes:[outcomes[a.result],a.part,a.reason,a.note].filter(Boolean).join(' · '),next:hint(current(goal().id)),comf:0,doubts:'',score:null});save();return
     }
-    if(m==='gd-afin'){pantallaCompleta(false);cTab='rep';view='afin';render();return}
-    if(m?.gdLeccion)back=true;
+    if(m==='gd-salir')return leave();
+    if(m==='gd-afin'){request='';cTab='rep';view='afin';render();if(history.state?.gdStudy)history.back();return}
+    if(m?.gdLeccion&&Object.hasOwn(LBY,m.gdLeccion)&&!P){
+      back=true;frame.hidden=true;startLesson(m.gdLeccion);
+      if(!P)resume()
+    }
   }
   window.addEventListener('message',fromStudio);
-  return {mount,params,goal,action,fromLesson:()=>back}
+  return {mount,params,resume,leave,open,goal,action,fromLesson:()=>back}
 })();
 
 const Archivos=(()=>{

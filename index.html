@@ -301,6 +301,7 @@ html,body{overscroll-behavior-y:none}
 <link rel="stylesheet" href="ensayo.css">
 <link rel="stylesheet" href="pua.css">
 <link rel="stylesheet" href="ukelele.css">
+<link rel="stylesheet" href="estudio.css">
 </head>
 <body>
 <div class="shell">
@@ -1105,10 +1106,17 @@ function cancionesHTML(){
   if(cTab==='rep')return repertorioHTML();
   const th=esOscuro()?'dark':'light';
   $('#app').innerHTML=`<iframe class="studio full" src="studio.html?theme=${th}&full=1&${Biblioteca.params()}" title="Estudio de canciones" allow="fullscreen; autoplay; microphone"></iframe>`;
+  const f=$('iframe.studio');
+  f.addEventListener('load',()=>{
+    if(!f.isConnected)return;
+    if(!f.contentDocument?.getElementById('leccion')){
+      Biblioteca.leave();toast('No se pudo abrir el estudio. Vuelve a intentarlo desde la biblioteca.')
+    }
+  });
 }
-// El estudio ocupa toda la pantalla; si el navegador lo permite, también esconde sus barras
-function pantallaCompleta(si){try{const d=document;if(si&&!d.fullscreenElement){const p=d.documentElement.requestFullscreen&&d.documentElement.requestFullscreen({navigationUI:'hide'});if(p)p.catch(()=>{})}else if(!si&&d.fullscreenElement)d.exitFullscreen().catch(()=>{})}catch(e){}}
-addEventListener('message',e=>{const f=document.querySelector('iframe.studio'),les=e.data&&e.data.gdLeccion;if((e.data!=='gd-salir'&&!LBY[les])||!f||e.source!==f.contentWindow)return;pantallaCompleta(false);cTab='rep';render();window.scrollTo(0,0);if(LBY[les])startLesson(les)});
+// La vista ocupa la ventana. El navegador conserva sus controles de navegación.
+
+
 function refTone(f){
   Met.ensure();const o=Met.ctx.createOscillator(),g=Met.ctx.createGain(),t=Met.ctx.currentTime;o.type='triangle';o.frequency.value=f;
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.45,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+3);o.connect(g);g.connect(Met.ctx.destination);o.start(t);o.stop(t+3.1);
@@ -1168,7 +1176,7 @@ function subnav(){
   const S=pestana()==='escuela'?[['tab:ruta','Desde cero',view==='ruta'],['tab:ukelele','Ukelele',false],['tab:mastil','Mástil',view==='mastil'],['tab:escuela','Lecciones',view==='escuela'],['ir:dedos','Gimnasio',view==='practica']]
    :pestana()==='prog'?[['tab:prog','📈 Avance y ajustes',view==='prog'],['tab:eval','📊 Evaluaciones',view==='eval']]
    :view==='afin'||inKit()?[['ir:tools','🥁 Metrónomo, base y acordes',inKit()],['tab:afin','🎯 Afinador',view==='afin']]
-   :view==='canciones'?[['ct:rep','Mi biblioteca',cTab==='rep'],['ct:est','Estudio detallado',cTab==='est']]:null;
+   :null;
   if(S)$('#app').insertAdjacentHTML('afterbegin',`<div class="pills subnav" style="margin-bottom:14px">${S.map(x=>`<button class="pill ${x[2]?'on':''}" data-a="${x[0]}">${x[1]}</button>`).join('')}</div>`);
 }
 let pTab='dedos';const inKit=()=>view==='practica'&&pTab==='tools';
@@ -1186,6 +1194,7 @@ function renderChrome(){
 }
 function limpiarViz(){Object.keys(VZ).forEach(k=>{if(!document.querySelector(`[data-vz="${k}"]`))delete VZ[k]})}
 function render(){
+  if(view==='canciones'&&cTab==='est'&&$('iframe.studio'))return;
   Uke.leave();
   limpiarViz();const sh=$('.shell');
   if(!st.setup){$('#tabs').hidden=true;$('#side').style.display='none';$('#top').hidden=true;sh.style.gridTemplateColumns='1fr';$('#app').innerHTML=setupHTML();$('#impf').onchange=e=>{const f=e.target.files[0];if(f)importData(f)};return}
@@ -1690,7 +1699,7 @@ function closePlayer(desdeAtras){
   if(!P)return;Pua.checkpoint();abonar();recStop();if(PN&&!PN.k.startsWith('libre')){LZ&&LZ.destruir();LZ=null;PN=null;$('#panel').hidden=true;document.body.classList.remove('con-panel')}
   Met.stop();stopSounds();clearInterval(timerIv);$('#player').hidden=true;$('#player').innerHTML='';document.body.style.overflow='';try{wl&&wl.release()}catch(e){}wl=null;P=null;
   if(desdeAtras!==true&&history.state&&history.state.gd){ignorarPop=true;history.back()}
-  render()}
+  if(!Biblioteca.resume())render()}
 // Botón «atrás» de Android / gesto: cierra el cuaderno o la práctica en vez de salir de la app
 addEventListener('popstate',()=>{if(ignorarPop){ignorarPop=false;return}if(PN&&P){cerrarCuaderno();history.pushState({gd:1},'');return}if(P)closePlayer(true)});
 addEventListener('keydown',e=>{
@@ -1874,7 +1883,7 @@ function renderLesson(){
       <p class="sub" style="margin-top:6px">${isEv?`Tu nivel en ${A.n} hoy es ${R.s}%.`:(ok?'Se suma a tu progreso en '+A.n+'.':'Necesitas 70% para aprobarla. Mira los consejos de la derecha.')}</p>
       ${R.prev!=null?`<p class="cap mono" style="margin-top:6px">Antes: ${R.prev}% → ahora: ${R.s}% (${R.s-R.prev>=0?'+':''}${R.s-R.prev})</p>`:''}</div>
     ${Pua.after()}
-    ${Biblioteca.fromLesson()&&Biblioteca.goal()?Biblioteca.action(Biblioteca.goal(),'continuar','Probarlo en mi canción','main gd-return'):''}
+    ${Biblioteca.fromLesson()&&Biblioteca.goal()?Biblioteca.action(Biblioteca.goal(),'continuar','Volver al mismo ejercicio de la canción','main gd-return'):''}
     ${nx&&(!Pua.guided()||isEv)?`<div class="pc" style="--c:${AR[nx.l.a].c}"><p class="cap" style="margin:0">Siguiente lección sugerida</p><h3 style="margin:4px 0">${AR[nx.l.a].e} ${esc(nx.l.n)}</h3><div class="why">${esc(nx.why)}</div><button class="btn" data-a="les:${nx.l.id}">▶ Empezar</button></div>`:''}
      ${L.nb?`<button class="btn cyan" style="margin-bottom:12px" data-a="nbgo:${NBT[L.nb]}">📓 ${NBL[L.nb]}</button>`:''}
      <button class="btn plain" data-a="close">Volver</button></div>
@@ -2000,10 +2009,10 @@ document.addEventListener('click',e=>{
   if(k==='audioexp')return Archivos.audio();
   if(k==='exp')return exportData();
   if(k==='imp'){const i=$('#impf');i.value='';i.click();return}
-  if(k==='tab'){if(view==='ukelele'||x==='ukelele'){Uke.leave();st.uke.home=x==='ukelele';save()}if(x!==view)Pua.clearQuiz();stopSounds();recStop();if(inKit())Met.stop();if(x!=='afin'&&Tn.on)tunerStop();if(x==='canciones'||x==='afin'){Met.stop();if(P)P.running=false}if(x==='canciones'&&cTab==='est')pantallaCompleta(true);view=x;render();window.scrollTo(0,0)}
-  else if(k==='ct'){stopSounds();cTab=x;if(x==='est')pantallaCompleta(true);render();window.scrollTo(0,0)}
-  else if(k==='ir'){stopSounds();recStop();if(Met.on)Met.stop();if(Tn.on)tunerStop();pTab=x;view='practica';render();window.scrollTo(0,0)}
-  else if(k==='ptab'){stopSounds();if(inKit()&&x!=='tools'){Met.stop();if(Tn.on)tunerStop()}pTab=x;render()}
+  if(k==='tab'){if(!['hoy','ruta','mastil','escuela','eval','nb','practica','canciones','afin','prog','ukelele'].includes(x))return toast('Esta sección ya no está disponible.');if(view==='ukelele'||x==='ukelele'){Uke.leave();st.uke.home=x==='ukelele';save()}if(x!==view)Pua.clearQuiz();stopSounds();recStop();if(inKit())Met.stop();if(x!=='afin'&&Tn.on)tunerStop();if(x==='canciones'||x==='afin'){Met.stop();if(P)P.running=false}cTab='rep';view=x;render();window.scrollTo(0,0)}
+  else if(k==='ct'){if(x==='est'&&Biblioteca.goal())Biblioteca.open(Biblioteca.goal().id,'detalle');else Biblioteca.leave(true)}
+  else if(k==='ir'){stopSounds();recStop();if(Met.on)Met.stop();if(Tn.on)tunerStop();pTab=x==='tools'?'tools':'dedos';view='practica';render();window.scrollTo(0,0)}
+  else if(k==='ptab'){stopSounds();if(inKit()&&x!=='tools'){Met.stop();if(Tn.on)tunerStop()}pTab=x==='tools'?'tools':'dedos';render()}
   else if(k==='setup'){const pst=PRESETS[x==='uke'?'p':x];Object.keys(SK).forEach(s=>{const p=pr(s);p.lvl=pst.lv[s]||0;const L=LV[s][p.lvl];p.bpm=L.b?L.b[0]:60});st.study={guided:x!=='i'};if(x==='uke'){st.uke.home=true;view='ukelele'}st.setup=true;save();render()}
   else if(k==='mins'){st.mins=+x;save();render()}
   else if(k==='run'){startRun(plan(st.mins),+x)}
@@ -2068,8 +2077,11 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
 // Accesos directos del ícono instalado: ?ir=afin, ?ir=canciones…
 const ir=new URLSearchParams(location.search).get('ir');if(st.setup&&['hoy','ukelele','mastil','ruta','escuela','eval','nb','canciones','afin','prog'].includes(ir))view=ir;else if(st.setup&&!ir&&st.uke.home)view='ukelele';
 if(history.state&&history.state.gd)history.replaceState(null,'');
+const retomarEstudio=history.state?.gdStudy&&Ruta.list().some(a=>a.id===history.state.id);
 new MutationObserver(changes=>{if(changes.some(x=>[...x.addedNodes].some(n=>n.nodeType===1&&(n.matches('.viz')||n.querySelector('.viz')))))Pua.initVizes()}).observe(document.body,{childList:true,subtree:true});
-save();applyTheme();render();
+save();applyTheme();
+if(retomarEstudio)Biblioteca.open(history.state.id,history.state.mode,true);
+else render();
 </script>
 </body>
 </html>

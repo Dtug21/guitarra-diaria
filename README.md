@@ -30,16 +30,24 @@ El último ejercicio en curso conserva paso, tempo, vueltas y tiempo al pausar, 
 
 El servidor escucha solo en este PC. Ciérralo con Ctrl+C. El progreso local es independiente del de GitHub Pages. Exporta los datos antes de cambiar de origen o dispositivo.
 
-1. En Canciones, elige una versión. Hoy retoma el último ensayo. La portada inicial es una sugerencia.
+1. En Canciones, toca la portada para aprender una versión paso a paso. El botón **Ensayar** abre directamente la práctica. Hoy permite retomar el último ensayo.
 2. En Mi ruta, practica cada parte y marca las que ya salen. La misma marca aparece en Estudio detallado. En Enlaces, elige la aparición exacta y ajusta el primer y último compás.
 3. En Ajustes, reduce la velocidad o retira ayudas. Completa repite la canción en bucle. Concierto hace una sola pasada y pregunta cómo salió. Si te pierdes, usa Marcar dificultad y sigue tocando.
 4. En Progreso compara intentos y grabaciones. El micrófono se activa con permiso. Usa audífonos para reducir el sonido de la guía en el micrófono. Los ataques y la nota aislada son estimaciones orientativas. Los contratiempos también pueden ser intencionales.
 
 ### Lección guiada
 
-**Estudio detallado** abre una lección por canción. Cada parte se aprende en orden: Escucha, Acordes o Notas, Ritmo, Cambios, Completa y Unir (los pasos dependen de si la parte lleva acordes, tablatura o ambos). Cada ejercicio cuenta la entrada, repite unas vueltas, se detiene y pregunta cómo salió: la respuesta ajusta la velocidad de a 5 %. Una parte cuenta como aprendida al salir limpia y completa a 80 % o más. El avance se guarda por canción junto a los datos del ensayo. El tablero anterior sigue en el botón **Tablero**.
+**Estudio detallado · v36**
 
-`tutorial.js` arma la lección con los compases que ya existen en `studio.html` y usa su mismo reloj. `tutorial.css` define la vista.
+1. En **Escucha** identifica el pulso, el compás y el cejillo. Elige una parte de la lista. Cada parte ofrece los pasos que corresponden a su arreglo.
+2. En **Acordes** arma la posición y escucha cuerda por cuerda. En **Ritmo** trabaja la mano derecha. En **Cambios** ensaya el paso entre dos posiciones. En **Notas** recorre la tablatura con las flechas y escucha una nota. Puedes unir el compás al anterior. **Mástil y notas en vivo** muestra las posiciones y las alturas que suenan.
+3. En **Tocar** elige **Desde** y **Hasta** o usa **Practicar por compás** desde Escucha. Empieza lento con **Solo uno**, suma un compás y vuelve a **Toda la parte**. Puedes abrir un ejercicio de apoyo y cerrarlo para retomar la selección. **Ensayar** lleva esa selección al ensayo.
+4. Al terminar la serie, indica cómo salió. La velocidad se ajusta según tu respuesta. Solo se acredita la parte cuando declaras una pasada limpia de toda la parte al 80 % del tempo original o más. El porcentaje de pasos completados de la lista mide además el trabajo de preparación. El tablero avanzado conserva su marca de dominio por separado, también activada con una pasada limpia completa al 100 %.
+5. Usa **Enlazar** para practicar el final de una parte y el comienzo de otra. Prueba **Canción completa** y luego **Concierto** para comprobar si logras seguir sin detenerte.
+
+**Biblioteca** vuelve a las canciones. Guarda por versión el paso, el ejercicio, la nota, los compases, el tempo y la vista del mástil. **Avanzado** abre el tablero. En **Recursos** se consultan las posiciones y los consejos sin abandonar la canción.
+
+`tutorial.js` arma la lección con los compases que ya existen en `studio.html` y usa su mismo reloj. `tutorial.css` define la vista y `estudio.css` unifica los estilos de la biblioteca, la lección, el ensayo y el tablero.
 
 `ruta.js` comparte los metadatos, portadas y estado. `biblioteca.js` conecta la escuela, el historial y los respaldos. `ensayo.js` usa el reloj del estudio. `ensayo.css` define ambas vistas. Para agregar versiones incluidas, mantén la ficha en `ruta.js` y el arreglo en `studio.html`. Las canciones importadas válidas aparecen al volver a la biblioteca.
 
@@ -48,7 +56,7 @@ El servidor escucha solo en este PC. Ciérralo con Ctrl+C. El progreso local es 
 - `index.html`: la app (datos, vistas, audio, afinador, gráficas).
 - `guitarra.js`: motor de sonido compartido: grabaciones reales y, si faltan, una cuerda modelada.
 - `sonidos/`: 375 grabaciones de guitarra acústica (6 cuerdas, 3 intensidades), de [Meta Steel Guitar](https://github.com/facebookincubator/Meta-open-sound), licencia CC0. Recortadas a 7 s y convertidas a AAC 192 kbps. `indice.js` guarda la corrección de afinación y volumen de cada una.
-- `studio.html`: Canciones → Estudio detallado (GuitarLab Studio). Lleva el CSS de Tailwind ya compilado: una clase nueva obliga a recompilarlo.
+- `studio.html`: Canciones → Estudio detallado → Avanzado. Lleva el CSS de Tailwind ya compilado: una clase nueva obliga a recompilarlo.
 - `sw.js` + `manifest.webmanifest`: instalación y uso sin internet.
 - `tests.html` ejecuta las pruebas automáticas. Usa un perfil de navegador de prueba, ya que se sustituyen temporalmente los datos y se restauran al final.
 

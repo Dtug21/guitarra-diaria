@@ -521,7 +521,7 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
  E("st.setup=true;view='canciones';render()");
  const d=w.document;
  ok('Se muestran las trece versiones de la biblioteca',d.querySelectorAll('.gd-record').length===13);
- const open=async()=>{d.querySelector('.gd-record[data-open="saturno-pablo-alboran"]').click();await until(()=>d.querySelector('iframe.studio')?.contentDocument?.querySelector('#ensayo:not([hidden])'));return d.querySelector('iframe.studio').contentDocument};
+ const open=async()=>{d.querySelector('.gd-rehearse[data-open="saturno-pablo-alboran"]').click();await until(()=>d.querySelector('iframe.studio')?.contentDocument?.querySelector('#ensayo:not([hidden])'));return d.querySelector('iframe.studio').contentDocument};
  let f=await open();
  const press=k=>f.querySelector('#ensayo [data-do="'+k+'"]').click();
  press('route');f.querySelector('[data-learn]').click();
@@ -651,12 +651,24 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
  ok('La serie termina sola y pregunta cómo salió',!q('.playing')&&!g.document.querySelector('#leccion').classList.contains('playing')&&all('[data-answer]').length===3);
  tap('[data-answer=ok]');ok('Una serie limpia deja el ritmo aprendido',Object.keys(guardado().leccion.ok).some(x=>x.startsWith('r:')));
  tap('[data-step=parte]');ok('La parte completa empieza lenta',parseInt(q('.tu-foot').textContent.match(/(\d+) %/)[1])<=65);
+ tap('[data-range=one]');
+ ok('El bucle de un compás guarda ambos límites',guardado().leccion.cursor.startBar===0&&guardado().leccion.cursor.endBar===0);
+ tap('[data-range=add]');
+ ok('Se puede extender el bucle sin marcar la parte aprendida',guardado().leccion.cursor.endBar===1&&!guardado().leccion.ready);
+ tap('[data-range=all]');
+ ok('Se recupera la parte completa',q('[data-bound=Hasta]').selectedIndex===q('[data-bound=Hasta]').options.length-1);
  tap('[data-part="0"]');tap('[data-step=notas]');
  const uno=q('.tu-note strong').textContent;tap('[data-tu=next-note]');
  ok('Las flechas recorren nota por nota',!!uno&&/2 de/.test(q('.tu-note small').textContent)&&q('.tu-tab svg')!==null);
+ tap('.tu-livebox summary');await espera(90);
+ ok('La nota y el mástil quedan guardados en la versión actual',all('#tu-live [data-cell]').length===150&&guardado().leccion.cursor.ev===1&&guardado().leccion.cursor.showMap);
  tap('[data-tu=board]');await espera(200);
  ok('El tablero sigue disponible y sin cambios de estado',g.document.querySelector('#leccion').hidden&&g.document.querySelectorAll('#section-list>*').length>5&&g.document.querySelectorAll('.tab-measure-box').length>1&&guardado()?.speed===antes);
+ g.document.querySelector('#pu-more').click();
+ ok('Recursos se abre sobre la misma canción',g.document.querySelector('#pu-resources').open&&!!g.document.querySelector('#tab-practice'));
+ g.document.querySelector('#pu-resources').close();
  g.document.querySelector('.tu-enter').click();
+ ok('Retoma la misma nota con el mapa desplegado',q('.tu-livebox').open&&/2 de/.test(q('.tu-note small').textContent));
  ok('Al volver retoma el mismo paso',!!q('[data-step=notas].on'));
  tap('[data-tu=ensayo]');await espera(200);
  ok('Desde la lección se llega a la vista de ensayo',!g.document.querySelector('#ensayo').hidden&&g.document.querySelector('#leccion').hidden);
@@ -666,6 +678,21 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
   const v=[$app.style.width,$app.style.height];$app.style.width=a+'px';$app.style.height=b+'px';await espera(150);let mal='';
   for(const p of ['0','1'])for(const x of (tap('[data-part="'+p+'"]'),all('[data-step]').map(y=>y.dataset.step))){tap('[data-step='+x+']');const m=q('.tu-main'),f=q('.tu-foot');if(m.scrollWidth>m.clientWidth+1||f.scrollWidth>f.clientWidth+1||f.getBoundingClientRect().bottom>g.innerHeight+1)mal+=p+x+' '}
   ok('Lección '+a+'×'+b+': nada se sale de la pantalla',!mal,mal);[$app.style.width,$app.style.height]=v}
+}
+
+// Un arreglo más corto no puede heredar índices de la canción anterior.
+{
+ const g=w.document.querySelector('iframe.studio').contentWindow,d=g.document;
+ const errors=[],select=d.querySelector('#song-selector');
+ g.addEventListener('error',e=>errors.push(e.message));
+ d.querySelector('#leccion [data-tu=board]').click();
+ const choose=id=>{select.value=id;select.dispatchEvent(new g.Event('change',{bubbles:true}))};
+ d.querySelector('#pu-modes .en-enter:not(.tu-enter)').click();
+ d.querySelector('#ensayo [data-do=whole]').click();
+ d.querySelector('#ensayo [data-do=details]').click();
+ d.querySelector('#leccion [data-tu=board]').click();
+ choose('saturno-pablo-alboran');choose('puente-cerati');
+ ok('Cambiar de versión con una canción completa en cola conserva un tablero válido',!errors.length&&select.value==='puente-cerati'&&d.querySelectorAll('#section-list>*').length>5,errors[0]);
 }
 
 // ---------- instalación ----------

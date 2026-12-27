@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GuitarLab Studio — Motor Base de Aprendizaje</title>
+  <title>Púa · Estudio de canciones</title>
 
   <!-- Google Fonts: Lora (editorial), Poppins (UI), JetBrains Mono (tablaturas & código) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -553,6 +553,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
 <link rel="stylesheet" href="ensayo.css">
   <link rel="stylesheet" href="tutorial.css">
 <link rel="stylesheet" href="pua.css">
+  <link rel="stylesheet" href="estudio.css">
 </head>
 <body class="min-h-screen antialiased selection:bg-[#D77757]/30">
 
@@ -563,16 +564,10 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
       <!-- Brand + Active Song Title -->
       <div class="flex items-center gap-3 min-w-0">
-        <div class="w-10 h-10 rounded-xl flex items-center justify-center bg-accent-soft border border-accent shrink-0">
-          <svg class="w-5 h-5 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 21c-4.5-3.2-8-8.2-8-13a8 8 0 0 1 16 0c0 4.8-3.5 9.8-8 13Z"/>
-            <path d="M9.5 9.5h5"/>
-            <path d="M10.5 13h3"/>
-          </svg>
-        </div>
+        <img src="icons/icon-192.png" alt="" class="pu-iconmark">
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <span class="font-mono text-[10px] uppercase tracking-widest text-accent font-semibold">GuitarLab Studio</span>
+            <span class="font-mono text-[10px] uppercase tracking-widest text-accent font-semibold">Púa · Vista avanzada</span>
             <span id="header-tuning" class="font-mono text-[10px] px-1.5 py-0.5 rounded surface-elevated text-muted">EADGBE</span>
             <span id="header-version" class="font-mono text-[10px] px-1.5 py-0.5 rounded surface-elevated text-muted" title="Versión de la app"></span>
             <span id="header-nivel" class="font-mono text-[10px] px-1.5 py-0.5 rounded surface-elevated text-muted" hidden></span>
@@ -598,7 +593,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
         <button id="btn-open-json" type="button"
           class="px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer bg-accent-soft text-accent border border-accent hover:bg-[var(--accent)] hover:text-[#141413] transition-colors">
           <span class="font-mono">{ }</span>
-          <span class="hidden sm:inline">Adaptar / Nueva Canción (JSON)</span>
+          <span class="hidden sm:inline">Importar o editar</span>
           <span class="sm:hidden">JSON</span>
         </button>
 
@@ -610,13 +605,13 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
           <button id="zoom-mas" type="button" aria-label="Acercar">＋</button>
         </div>
 
-        <button id="btn-telepronter" type="button" aria-pressed="true" title="Con varias partes: todo en una columna que avanza sola" class="px-3 py-2 rounded-xl text-xs font-semibold surface-elevated hover:border-[var(--accent)] cursor-pointer">☰ Telepronter</button>
+        <button id="btn-telepronter" type="button" aria-pressed="true" title="Con varias partes: todo en una columna que avanza sola" class="px-3 py-2 rounded-xl text-xs font-semibold surface-elevated hover:border-[var(--accent)] cursor-pointer">Lectura continua</button>
 
         <button id="btn-partes" type="button" aria-expanded="false" class="px-3 py-2 rounded-xl text-xs font-semibold surface-elevated hover:border-[var(--accent)] cursor-pointer">＋ Partes</button>
 
         <button id="btn-secciones" type="button" aria-expanded="false" aria-controls="panel-secciones" class="px-3 py-2 rounded-xl text-xs font-semibold surface-elevated hover:border-[var(--accent)] cursor-pointer">▦ Secciones</button>
 
-        <button id="btn-salir" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold surface-elevated hover:border-[var(--accent)] cursor-pointer items-center">✕ Salir</button>
+        <button id="btn-salir" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold surface-elevated hover:border-[var(--accent)] cursor-pointer items-center">‹ Biblioteca</button>
 
         <!-- Theme Toggle -->
         <button id="btn-theme" type="button" aria-label="Cambiar tema"
@@ -629,18 +624,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
 
     <!-- Main Section Tabs + Global Progress Bar -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-4 overflow-x-auto">
-      <nav class="flex items-center gap-1 sm:gap-2">
-        <button type="button" data-tab="practice" class="nav-tab px-3.5 py-2.5 text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer border-[var(--accent)] text-[var(--accent)]">
-          1. Práctica Sincronizada
-        </button>
-        <button type="button" data-tab="lab" class="nav-tab px-3.5 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-muted hover:text-[var(--text-main)] transition-colors whitespace-nowrap cursor-pointer">
-          2. Laboratorio de Acordes Especiales
-        </button>
-        <button type="button" data-tab="guide" class="nav-tab px-3.5 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-muted hover:text-[var(--text-main)] transition-colors whitespace-nowrap cursor-pointer">
-          3. Guía de Progreso y Técnica
-        </button>
-      </nav>
-
+      <nav id="pu-modes" aria-label="Cambiar de vista"><button id="pu-more" aria-haspopup="dialog">Recursos</button></nav>
       <div class="hidden md:flex items-center gap-2.5 shrink-0 pb-1">
         <span class="text-[11px] text-muted">Dominio:</span>
         <div class="w-28 h-1.5 rounded-full overflow-hidden" style="background-color: var(--border-color);">
@@ -950,7 +934,9 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
     <!-- ==========================================================
          TAB 2: LABORATORIO DE ACORDES ESPECIALES
          ========================================================== -->
-    <section id="tab-lab" class="hidden space-y-5">
+    <dialog id="pu-resources" aria-labelledby="pu-res-title">
+     <div class="pu-dialog-title"><h2 id="pu-res-title">Recursos de la canción</h2><form method="dialog"><button autofocus>Cerrar</button></form></div>
+     <details id="tab-lab" class="space-y-5"><summary>Acordes de esta canción</summary>
       <div class="card rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div class="space-y-1 max-w-2xl">
           <span class="font-mono text-xs uppercase tracking-wider text-accent">Vocabulario Armónico</span>
@@ -966,12 +952,8 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
       <div id="lab-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
         <!-- Populated dynamically from active song -->
       </div>
-    </section>
-
-    <!-- ==========================================================
-         TAB 3: GUÍA DE PROGRESO Y TÉCNICA
-         ========================================================== -->
-    <section id="tab-guide" class="hidden space-y-5">
+    </details>
+    <details id="tab-guide" class="space-y-5"><summary>Consejos de práctica</summary>
       <div class="card rounded-2xl p-5 sm:p-6 space-y-2">
         <span class="font-mono text-xs uppercase tracking-wider text-accent">Hoja de Ruta y Metodología</span>
         <h2 id="guide-title" class="font-serif text-2xl font-semibold">Plan de Progreso Paso a Paso</h2>
@@ -987,7 +969,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
       <div id="guide-techniques" class="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <!-- Populated dynamically -->
       </div>
-    </section>
+    </details></dialog>
   </main>
 
   <dialog id="dlg-hoja" aria-label="Pegar letra con acordes">
@@ -1606,7 +1588,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
             { key: 'Fmaj7', tag: 'Acorde Ejemplo', steps: ['Dedo 1 en 2ª:1, dedo 2 en 3ª:2, dedo 3 en 4ª:3.', 'Deja vibrar la 1ª cuerda al aire.'], mistake: 'Error común: tocar la 6ª cuerda al aire. Corrección: rasguea desde la 4ª cuerda.' }
           ],
           guide: {
-            title: 'Cómo crear tus propias canciones en GuitarLab Studio',
+            title: 'Cómo crear tus propias canciones en Púa',
             intro: 'Usa el botón "Adaptar / Nueva Canción (JSON)" en la barra superior para copiar esta plantilla, agregar tus acordes y tablaturas, y guardarla en tu navegador.',
             stages: [
               { badge: 'Paso 1', scope: 'Metadatos y Acordes', title: 'Define tu diccionario "chords"', text: 'Cada acorde tiene "orig" y "beg" con sus 6 trastes [6ª..1ª] (-1 muda, 0 al aire) y digitación.' },
@@ -1870,7 +1852,6 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
 
       const state = {
         theme: 'dark',
-        activeTab: 'practice',
         songId: songLibrary[0].id,
         sectionIndex: 0,
         cola: [], colaPos: 0, completa: false,
@@ -3734,6 +3715,15 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
 
       function selectSong(songId) {
         stopPlayback(true);
+        // La cola y sus índices pertenecen al arreglo que acaba de salir.
+        // selectSection vuelve a dibujar antes de preparar el primer compás.
+        state.cola = [];
+        state.colaPos = 0;
+        state.completa = false;
+        state.measureIdx = 0;
+        state.loopStart = state.loopEnd = 0;
+        state.activeEventKey = null;
+        state.activeFretNotes = [];
         state.songId = songId;
         state.sectionIndex = 0;
         renderSongSelector();
@@ -3765,23 +3755,6 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
         document.getElementById('theme-icon').textContent = theme === 'dark' ? '☀️' : '🌙';
         document.getElementById('theme-label').textContent = theme === 'dark' ? 'Claro' : 'Oscuro';
         saveState();
-      }
-
-      function switchTab(tab) {
-        state.activeTab = tab;
-        if (tab !== 'practice' && state.isPlaying) stopPlayback(false);
-        ['practice', 'lab', 'guide'].forEach((t) => {
-          document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
-        });
-        document.querySelectorAll('.nav-tab').forEach((b) => {
-          const active = b.dataset.tab === tab;
-          b.classList.toggle('border-[var(--accent)]', active);
-          b.classList.toggle('text-[var(--accent)]', active);
-          b.classList.toggle('border-transparent', !active);
-          b.classList.toggle('text-muted', !active);
-        });
-        if (tab === 'lab') renderLab();
-        if (tab === 'guide') renderGuide();
       }
 
       /* ---------------------------------------------------------------------
@@ -4208,11 +4181,15 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
           applyTheme(state.theme === 'dark' ? 'light' : 'dark');
         });
 
-        // Main Tabs
-        document.querySelectorAll('.nav-tab').forEach((b) => {
-          b.addEventListener('click', () => switchTab(b.dataset.tab));
-        });
-
+        const resources=document.getElementById('pu-resources');
+        document.getElementById('pu-more').onclick=()=>{
+          stopPlayback(false);
+          const lab=document.getElementById('tab-lab');
+          lab.hidden=!document.getElementById('lab-grid').childElementCount;
+          lab.open=!lab.hidden;
+          document.getElementById('tab-guide').open=lab.hidden;
+          resources.showModal()
+        };
         // Beginner vs Original
         document.getElementById('btn-mode-beg').addEventListener('click', () => setVoicingMode('beg'));
         document.getElementById('btn-mode-orig').addEventListener('click', () => setVoicingMode('orig'));
@@ -4351,7 +4328,8 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
             if (e.key === 'Escape') closeJsonModal();
             return;
           }
-          if (state.activeTab !== 'practice') return;
+          if (document.querySelector('dialog[open]')) return;
+          if (e.code === 'Space' && e.target.closest('button,summary')) return;
           if (e.code === 'Space') {
             e.preventDefault();
             if (state.isPlaying) stopPlayback(false);
@@ -4372,7 +4350,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
         leccion=montarLeccion({state,song:getSong,measures:medidasDe,tramos,queue:armarCola,play:startPlayback,pause:stopPlayback,speed:updateSpeedUI,
           voicing:getChordVoicing,name:nombreDe,svg:renderChordSVG,tab:crearCompas,step:pasos,active:getActiveMeasures,bpm:getEffectiveBpm,
           practices:practicasDe,practiceName:id=>PRACTICAS[id],audio,notify:showToast,setVoice:setVoicingMode,
-          refresh(){renderSectionList();renderAllPracticeViews()},rehearse(){document.querySelector('.en-enter:not(.tu-enter)').click()},
+          refresh(){renderSectionList();renderAllPracticeViews()},selectSection,rehearse(){document.querySelector('.en-enter:not(.tu-enter)').click()},
           sync(o){for(const [k,v] of Object.entries(o))document.getElementById('chk-'+k).checked=v},
           saveMastery(){saveState();updateGlobalProgress()}});
       }

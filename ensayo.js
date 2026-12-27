@@ -55,12 +55,12 @@ function montarEnsayo(api){
     }else if(r.speed){
       selectSection(clamp(r.part,0,song().sections.length-1));
       if(song().sections[s.sectionIndex].type==='hybrid'&&r.target==='chords')s.hybridPlayTarget='chords';
-    }else if(action!=='detalle')queue(seq,true);
+    }else if(action!=='detalle'&&action!=='mesa')queue(seq,true);
     if(api.isTab()&&r.loop&&r.loop[0]>=0&&r.loop[1]>=r.loop[0]&&r.loop[1]<api.active().length){s.loopStart=r.loop[0];s.loopEnd=r.loop[1]}
     const part=items()[at()];s.measureIdx=clamp(r.bar??part.a,part.a,part.b);
     s.step16=0;mode=r.mode==='enlace'&&s.cola.length?'enlace':'libre';restoring=false;
     views();speed();lastSave='';
-    if(action!=='detalle'){
+    if(action!=='detalle'&&action!=='mesa'){
       show();
       if(action==='concierto')concert();
       else if(action==='enlace')linkAt(clamp(r.last?.k??goalAt,0,seq.length-1),r.last?.bar)
@@ -115,6 +115,7 @@ function montarEnsayo(api){
   const btn=document.createElement('button');btn.className='en-enter';btn.textContent='Abrir vista de ensayo';
   $('btn-completa').before(btn);btn.onclick=()=>{mode='libre';show()};
   function show(){
+    send({gdMode:'continuar',id:s.songId});
     pause(false);stage=true;root.hidden=false;document.documentElement.classList.add('en-open');
     s.autoSpeedEnabled=false;live.open=!!current(s.songId).live;sync();lastPaint='';paintHeader();draw(true);persist();$('en-play').focus({preventScroll:true})
   }
@@ -155,9 +156,10 @@ function montarEnsayo(api){
         ${help>=3?`<b>${esc(label(part))}</b>`:part.tab?'<div class="en-tab"></div>':`<div class="en-chord"><b>${esc(display)}</b>${help===0?svg(voicing(bar.chord),'small'):''}</div><div class="en-strum">${help<=1?(bar.strum||'').trim().split(/\s+/).map(g=>'<span>'+esc(g)+'</span>').join(''):''}</div>`}</div>`
       };
       const board=$('en-board');
-      board.innerHTML=count?`<div class="en-count"><small>Prepárate</small>${s.countInRemaining}</div>`:help>=4?`<div class="en-count"><small>${helps[help]}</small>${help===4?'Sigue el pulso':'Toca de memoria'}</div>`:card(t,m,j,true)+card(nxt,n,nj,false);
+      const single=l.length===1&&t.a===t.b&&mode!=='concierto';
+      board.innerHTML=count?`<div class="en-count"><small>Prepárate</small>${s.countInRemaining}</div>`:help>=4?`<div class="en-count"><small>${helps[help]}</small>${help===4?'Sigue el pulso':'Toca de memoria'}</div>`:card(t,m,j,true)+(single?'':card(nxt,n,nj,false));
       if(!count&&help<3)for(const [part,measure,idx,isNow,el] of [[t,m,j,true,'.en-now'],[nxt,n,nj,false,'.en-next']]){
-        if(part?.tab&&measure){
+        if(part?.tab&&measure&&(isNow||!single)){
           const target=board.querySelector(el+' .en-tab'),box=tab(section(part),measure,idx,{actual:isNow,k:isNow?k:k+1,i:part.i},isNow);
           const diagram=box.querySelector('svg');if(diagram)target.appendChild(diagram.cloneNode(true))
         }
@@ -324,8 +326,9 @@ function montarEnsayo(api){
     action(b.dataset.do)
   });
   document.addEventListener('keydown',e=>{
-    if(!stage||pop.open||e.target.closest('button,input,select'))return;
-    if(e.code==='Space'){e.preventDefault();toggle()}if(e.key==='Escape')leave()
+    if(!stage||pop.open||e.target.closest('input,select,textarea'))return;
+    if(e.key==='Escape'){e.preventDefault();if(s.isPlaying)toggle();else action('exit');return}
+    if(e.code==='Space'&&!e.target.closest('button,summary')){e.preventDefault();toggle()}
   },true);
   function clock(){
     const now=performance.now();
@@ -396,7 +399,7 @@ function montarEnsayo(api){
   if(embedded){
     const id=params.get('song');restore(api.library().some(x=>x.id===id)?id:s.songId,params.get('mode'));
     $('song-selector').addEventListener('change',()=>{persist();changingSong=true},true);
-    $('song-selector').addEventListener('change',()=>{changingSong=false;mode='libre';restore(s.songId,'detalle')});
+    $('song-selector').addEventListener('change',()=>{changingSong=false;mode='libre';restore(s.songId,'mesa');send({gdMode:'mesa',id:s.songId})});
     $('btn-salir').addEventListener('click',()=>{pause(false);persist()},true);
     ['click','input','change'].forEach(type=>document.addEventListener(type,()=>{if(!stage)queueMicrotask(persist)}));
     setInterval(()=>{if(s.isPlaying){clock();persist()}},3000)

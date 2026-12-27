@@ -15,12 +15,13 @@ function montarLeccion(api){
     ritmo:['Ritmo','La mano derecha sola'],
     cambios:['Cambios','De un acorde al otro'],
     notas:['Notas','Compás por compás'],
-    parte:['Completa','Toda la parte'],
-    unir:['Unir','Júntala con la anterior']
+    parte:['Tocar','Practica por compases'],
+    unir:['Enlazar','Une las dos partes sin parar']
   };
 
   let open=false,custom=null,snap=null,lec=null;
-  let part=0,step='oir',item=0,ev=0,block=-1,join=false,real=false;   // dónde estoy
+  let part=0,step='oir',item=0,ev=0,join=false,real=false;   // dónde estoy
+  let startBar=0,endBar=0,notice='',showMap=false;
   let laps=0,goal=0,asking=false,painted='',timers=[];
 
   /* ---------- Datos de la canción ---------- */
@@ -71,7 +72,11 @@ function montarLeccion(api){
   function stepsOf(i){
     const out=['oir'];
     if(measures(sec(i),true).length)out.push('notas');
-    if(chordsOf(i).length){out.push('mano','ritmo');if(pairs(i).length)out.push('cambios')}
+    if(chordsOf(i).length){
+      out.push('mano');
+      if(bars(i).some(b=>!b.tab&&voicing(b.ms[0].chord)&&b.ms.some(m=>m.strum?.trim())))out.push('ritmo');
+      if(pairs(i).length)out.push('cambios')
+    }
     out.push('parte');
     if(before(i)>=0)out.push('unir');
     return out;
@@ -86,11 +91,14 @@ function montarLeccion(api){
 
   /* ---------- Avance: vive dentro del ensayo de cada canción ---------- */
   const known=key=>!!lec.ok[key];
-  const best=i=>lec.vel[sec(i).id]||0;
+  const best=i=>clamp(lec.vel[sec(i).id]||0,0,100);
   const doneStep=(i,p)=>p==='parte'?best(i)>=META:itemsOf(i,p).every(x=>known(x.key));
   const progress=i=>{const l=stepsOf(i);return l.filter(p=>doneStep(i,p)).length/l.length};
   function save(){
     lec.part=part;lec.step=step;
+    lec.cursor={item,ev,startBar,endBar,join,real,tempo:s.speedPct,showMap,section:sec()?.id};
+    lec.ready=secs().filter((_,i)=>best(i)>=META).length;
+    lec.total=secs().length;lec.where=last()?'Canción completa':label()+' · '+PASOS[step][0];
     try{put(s.songId,{leccion:lec},true)}catch{notify('No pude guardar tu avance. Revisa el espacio del dispositivo.')}
   }
   function read(){
@@ -98,6 +106,8 @@ function montarLeccion(api){
     lec={ok:{},vel:{},base:55,click:true,guitar:true,...l};
     if(!lec.ok||typeof lec.ok!=='object')lec.ok={};
     if(!lec.vel||typeof lec.vel!=='object')lec.vel={};
+    lec.base=clamp(lec.base,30,100);
+    showMap=lec.cursor?.showMap===true;
   }
   const firstUndone=(i,p)=>Math.max(0,itemsOf(i,p).findIndex(x=>!known(x.key)));
 
@@ -109,11 +119,12 @@ function montarLeccion(api){
     snap={song:s.songId,cola:s.cola.slice()};keys.forEach(k=>snap[k]=s[k]);
     open=true;s.leccion=true;read();
     s.metronomeEnabled=lec.click!==false;s.guitarEnabled=lec.guitar!==false;s.countInEnabled=true;s.autoSpeedEnabled=false;
-    s.voicingMode=lec.voz||s.voicingMode;
+    s.voicingMode=lec.voz==='orig'?'orig':lec.voz==='beg'?'beg':s.voicingMode;
     part=clamp(lec.part??0,0,secs().length);
     if(!last()&&!stepsOf(part).includes(lec.step))lec.step='oir';
     root.hidden=false;document.documentElement.classList.add('tu-open');
-    go(part,lec.step||'oir');
+    go(part,lec.step||'oir',true);
+    send({gdMode:'detalle',id:s.songId});
   }
   function close(){
     if(!open)return;
@@ -128,13 +139,26 @@ function montarLeccion(api){
   function quiet(){timers.forEach(clearTimeout);timers=[];root.querySelectorAll('.tu-sounding').forEach(x=>x.classList.remove('tu-sounding'))}
 
   /* ---------- Moverse por la lección ---------- */
-  function go(i,p){
+  function go(i,p,restore=false){
     quiet();pause(false);asking=false;laps=0;
     part=clamp(i,0,secs().length);
-    if(last()){step='final';custom=null;save();return paint()}
+    notice='';if(last()){step='final';custom=null;save();paint();$('tu-main').scrollTop=0;return}
     step=stepsOf(part).includes(p)?p:'oir';
-    item=firstUndone(part,step);ev=0;block=-1;join=false;real=false;
+    item=firstUndone(part,step);ev=0;join=false;real=false;
     s.speedPct=step==='oir'?100:step==='parte'||step==='unir'?Math.min(100,(best(part)||Math.min(lec.base,65)-5)+5):clamp(lec.base,30,100);
+    const max=Math.max(0,bars(part).length-1);
+    startBar=0;endBar=max;
+    const c=restore&&lec.cursor;
+    if(c&&c.section===sec().id&&step===p){
+      item=clamp(c.item,0,Math.max(0,itemsOf(part,step).length-1));
+      if(step==='notas'){
+        ev=clamp(c.ev,0,Math.max(0,eventsOf(measures(sec(),true)[item]).length-1));
+        join=item>0&&c.join===true
+      }
+      real=step==='cambios'&&c.real===true;
+      startBar=clamp(c.startBar,0,max);endBar=clamp(c.endBar??max,startBar,max);
+      if(Number.isFinite(c.tempo))s.speedPct=clamp(c.tempo,30,100)
+    }
     arm();save();paint();
     $('tu-main').scrollTop=0;
   }
@@ -163,17 +187,30 @@ function montarLeccion(api){
   function range(){
     if(step==='unir')return [...toQueue(bars(before(part)).slice(-2)),...toQueue(bars(part).slice(0,2))];
     const l=bars(part);
-    return toQueue(block>=0?l.slice(block*4,block*4+4):l);
+    return toQueue(step==='parte'?l.slice(startBar,endBar+1):l);
   }
   // En «Notas» la tablatura señala la nota elegida mientras no suena
   function mark(){
     const m=measures(sec(),true)[item],x=eventsOf(m)[ev];
     s.measureIdx=item;s.activeEventKey=x?item+':'+x.k:null;
   }
+  function rangeControls(){
+    const l=bars(part),max=l.length-1;
+    if(max<=0)return '';
+    const select=(id,value)=>'<label>'+id+'<select data-bound="'+id+'">'+l.map((v,i)=>
+      '<option value="'+i+'" '+(i===value?'selected':'')+'>'+esc(v.num)+(v.tab?' · TAB':'')+'</option>').join('')+'</select></label>';
+    return '<div class="tu-range" role="group" aria-label="Seleccionar compases">'+select('Desde',startBar)+select('Hasta',endBar)+
+      '<button data-range="one">Solo uno</button><button data-range="add" '+(endBar===max?'disabled':'')+'>+ 1 compás</button><button data-range="all">Toda la parte</button></div>'
+  }
+  function setRange(a,b){
+    quiet();pause(false);asking=false;laps=0;notice='';
+    startBar=clamp(a,0,bars(part).length-1);endBar=clamp(b,startBar,bars(part).length-1);
+    arm();save();paint()
+  }
   function lapsNeeded(){
     if(step==='oir')return 1;
     if(step==='ritmo'||step==='cambios'||step==='notas')return 4;
-    const t=seconds(step==='unir'?[...bars(before(part)).slice(-2),...bars(part).slice(0,2)]:block>=0?bars(part).slice(block*4,block*4+4):bars(part));
+    const t=seconds(step==='unir'?[...bars(before(part)).slice(-2),...bars(part).slice(0,2)]:bars(part).slice(startBar,endBar+1));
     return t>50?1:t>25?2:3;
   }
 
@@ -183,7 +220,9 @@ function montarLeccion(api){
     quiet();
     if(step==='mano')return spell();
     asking=false;laps=0;goal=lapsNeeded();
-    arm();play();paint();
+    notice='';arm();
+    if(step==='notas'&&join){s.measureIdx=s.loopStart;s.activeEventKey=null}
+    play();paint();$('tu-main').scrollTop=0;
   }
   function stop(){pause(false);if(step==='notas')mark();paint()}
   // Vuelta terminada. Devuelve true cuando la serie se acaba
@@ -196,9 +235,10 @@ function montarLeccion(api){
     paint();return true
   }
   function answer(r){
+    if(!asking)return;
     asking=false;
     if(step==='parte'||step==='unir'){
-      const whole=step==='unir'||block<0;
+      const whole=step==='unir'||(startBar===0&&endBar===bars(part).length-1);
       if(r==='ok'){
         if(step==='unir')lec.ok[itemsOf(part,'unir')[0].key]=1;
         else if(whole){
@@ -207,18 +247,19 @@ function montarLeccion(api){
         }
         s.speedPct=Math.min(100,s.speedPct+5);
       }else if(r==='no')s.speedPct=Math.max(30,s.speedPct-5);
+      notice=r==='no'?'Bajamos el tempo. Repite sin perder el pulso.':r==='again'?'Repite al mismo tempo.':!whole?'Tramo logrado. Amplía la selección para unir el siguiente compás.':'Pasada limpia. Tu próximo intento está listo.';
       save();return paint();
     }
     if(r==='no')s.speedPct=Math.max(30,s.speedPct-10);
     if(r==='ok')return learned();
-    toggle();
+    notice=r==='no'?'Repite más lento.':'Prueba otra vez al mismo tempo.';save();paint();
   }
   function learned(){
     const l=itemsOf(part,step);lec.ok[l[item].key]=1;
     const k=l.findIndex((x,n)=>n>item&&!known(x.key)),any=l.findIndex(x=>!known(x.key));
     if(k>=0||any>=0)pick(k>=0?k:any);else{save();paint()}
   }
-  function pick(k){quiet();pause(false);asking=false;item=k;ev=0;real=false;laps=0;if(!k)join=false;arm();save();paint()}
+  function pick(k){notice='';quiet();pause(false);asking=false;item=k;ev=0;real=false;laps=0;if(!k)join=false;arm();save();paint()}
   // Un acorde, cuerda por cuerda
   function spell(){
     quiet();audio.ensure();
@@ -234,10 +275,10 @@ function montarLeccion(api){
     const x=eventsOf(measures(sec(),true)[item])[ev];if(!x)return;
     audio.ensure();audio.silence();audio.playTabEvent({...x.e,dur:Math.max(1,x.e.dur||1)},.7,s.voicingMode==='beg');
   }
-  function moveNote(d){
+  function moveNote(d){ // conserva la posición incluso al salir del estudio
     const n=eventsOf(measures(sec(),true)[item]).length;if(!n)return;
     if(s.isPlaying)pause(false);
-    asking=false;ev=(ev+d+n)%n;mark();paint();sound();
+    asking=false;ev=(ev+d+n)%n;mark();save();paint();sound();
   }
 
   /* ---------- Explicaciones ---------- */
@@ -308,9 +349,34 @@ function montarLeccion(api){
     return 'Pulso '+(Math.floor(b+.001)+1)+(x??'');
   }
 
+  const easy=()=>chordsOf(part).some(k=>JSON.stringify(voicing(k,'beg')?.frets)!==JSON.stringify(voicing(k,'orig')?.frets));
+  function voiceChoice(){
+    if(last()||!['mano','notas','parte','cambios'].includes(step))return '';
+    const alternative=(step!=='notas'&&easy())||(['parte','notas'].includes(step)&&measures(sec(),true).some(m=>m.events?.some(e=>e.begNotes)));
+    if(!alternative)return '';
+    return '<div class="tu-seg" role="group" aria-label="Digitación">'+['beg','orig'].map((v,i)=>
+      '<button data-voice="'+v+'" aria-pressed="'+(s.voicingMode===v)+'">'+(i?'Original':'Fácil')+'</button>').join('')+'</div>'
+  }
+  function position(){
+    const host=$('tu-live');
+    if(!host||!host.parentElement.open)return;
+    const m=api.active()[s.measureIdx];if(!m)return;
+    let points=[];
+    if(m.events){
+      const evIndex=String(s.activeEventKey||'').split(':');
+      const event=+evIndex[0]===s.measureIdx?m.events[+evIndex[1]]:null;
+      const x=event||m.events[0];
+      if(x&&x.tech!=='rest')points=notesOf(x).map(n=>[6-n.s,+n.f])
+    }else{
+      points=(voicing(m.chord)?.frets||[]).map((f,j)=>[j,f]).filter(p=>p[1]>=0)
+    }
+    const capo=Number(song().capo)||0;
+    Diapason.follow(host,points,{capo});
+    $('tu-tones').textContent=(capo?'Cejillo en '+capo+' · Trastes de TAB relativos al cejillo. ':'')+(points.length?Diapason.caption(points,capo):'Silencio')
+  }
   /* ---------- Pantalla ---------- */
   const root=document.createElement('section');root.id='leccion';root.hidden=true;root.setAttribute('aria-label','Lección guiada');document.body.append(root);
-  root.innerHTML=`<header class="tu-head"><button data-tu="exit" aria-label="Volver a canciones">‹ <span>Biblioteca</span></button><div class="tu-title"><h1 id="tu-title"></h1><small id="tu-artist"></small></div><button data-tu="ensayo">Vista de ensayo</button><button data-tu="board">Tablero</button></header>
+  root.innerHTML=`<header class="tu-head"><div id="tu-art"></div><button data-tu="exit" aria-label="Volver a canciones">‹ <span>Biblioteca</span></button><div class="tu-title"><h1 id="tu-title"></h1><small id="tu-artist"></small></div><button data-tu="ensayo" title="Practica esta selección en la vista de ensayo">Ensayar</button><button data-tu="board" title="Ver el tablero con todas las herramientas">Avanzado</button></header>
   <div class="tu-body"><nav class="tu-parts" id="tu-parts" aria-label="Partes de la canción"></nav><main id="tu-main" class="tu-main"></main></div>
   <footer class="tu-foot" id="tu-foot"></footer>`;
 
@@ -322,20 +388,19 @@ function montarLeccion(api){
     const m=measures(sec(i),true)[k],box=tab(sec(i),m,k,{actual:true,k:0,i},current).querySelector('svg');
     return box?`<div class="tu-tab">${box.outerHTML}</div>`:'';
   }
-  const easy=()=>chordsOf(part).some(k=>JSON.stringify(voicing(k,'beg')?.frets)!==JSON.stringify(voicing(k,'orig')?.frets));
 
   const VIEW={
     oir(){
       const form=song().form||[],n=form.filter(x=>(Array.isArray(x)?x[0]:x)===sec().id).length,l=bars(part),c=chordsOf(part);
       return `<p class="tu-lead">${esc(sec().description||sec().subtitle||'')}</p>
       <dl class="tu-facts"><div><dt>Compás</dt><dd>${esc(sec().meterLabel||l[0]?.ms[0].meter||'4/4')}</dd></div><div><dt>Largo</dt><dd>${l.length} ${l.length===1?'compás':'compases'}</dd></div>${n?`<div><dt>En la canción</dt><dd>${n===1?'Suena una vez':'Suena '+n+' veces'}</dd></div>`:''}${song().capo?`<div><dt>Cejillo</dt><dd>Traste ${song().capo}</dd></div>`:''}${c.length?`<div class="wide"><dt>Acordes</dt><dd>${c.map(k=>esc(name(k))).join(' · ')}</dd></div>`:''}</dl>
-      ${list(['Aprieta <b>Escuchar</b> y deja las manos quietas.','Marca el pulso con el pie y mira cuándo cambia.','Tararéala una vez. Si la tienes en el oído, tus manos sabrán a dónde ir.'])}
-      <section class="tu-now" id="tu-now"></section>`;
+      <section class="tu-now" id="tu-now"></section>
+      ${list(['Primero escucha sin tocar.','Marca el pulso con el pie y mira cuándo cambia.','Tararea la parte antes de intentar tocarla.'])}`;
     },
     mano(){
       const l=itemsOf(part,'mano'),k=l[item].chord,v=voicing(k);
       return chips(l,x=>esc(name(x.chord)))+
-      `<div class="tu-two"><div class="tu-card tu-big">${diagram(k)}${easy()?`<div class="tu-seg" role="group" aria-label="Versión"><button data-voice="beg" class="${s.voicingMode==='beg'?'on':''}">Fácil</button><button data-voice="orig" class="${s.voicingMode==='orig'?'on':''}">Original</button></div>`:''}</div>
+      `<div class="tu-two"><div class="tu-card tu-big">${diagram(k)}</div>
       <div><h3>Pon los dedos en este orden</h3><ul class="tu-fingers">${fingersOf(v).map(x=>`<li><i>${x.d==='P'?'T':x.d}</i><span><b>${DEDO[x.d]}</b>${x.text}</span></li>`).join('')||'<li><span>No hay que pisar ninguna cuerda.</span></li>'}</ul>
       <h3>Revisa cuerda por cuerda</h3><div class="tu-strings">${v.frets.map((f,n)=>`<div class="tu-string${f<0?' muted':''}" data-k="${n}"><b>${ord(6-n)}</b><small>${f<0?'No suena':f===0?'Al aire':'Traste '+f}</small></div>`).join('')}</div></div></div>
       ${tip(chordTip(v))}${v.note?tip(v.note):''}
@@ -358,16 +423,16 @@ function montarLeccion(api){
     },
     notas(){
       const l=itemsOf(part,'notas'),m=l[item].m,es=eventsOf(m),x=es[ev];
-      const card=x?`<div class="tu-note"><button data-tu="prev-note" aria-label="Nota anterior">‹</button><div aria-live="polite"><small>Nota ${ev+1} de ${es.length} · ${beatName(x.e.beat,m)}</small>${notesOf(x.e).map(n=>`<strong>${ord(n.s)} cuerda, ${n.f?'traste '+n.f:'al aire'}</strong>${n.f&&DEDO[n.finger]?`<span><i>${n.finger}</i>${DEDO[n.finger]}</span>`:''}`).join('')}<p>${rightHand(x.e,notesOf(x.e))}${TECH[x.e.tech]?' '+TECH[x.e.tech]:''}</p></div><button data-tu="next-note" aria-label="Nota siguiente">›</button></div>`:'<p class="tu-tip">Este compás es silencio: solo cuenta.</p>';
+      const card=x?`<div class="tu-note tu-static"><button data-tu="prev-note" aria-label="Nota anterior">‹</button><div aria-live="polite"><small>Nota ${ev+1} de ${es.length} · ${beatName(x.e.beat,m)}</small>${notesOf(x.e).map(n=>`<strong>${ord(n.s)} cuerda, ${n.f?'traste '+n.f:'al aire'}</strong>${n.f&&DEDO[n.finger]?`<span><i>${n.finger}</i>${DEDO[n.finger]}</span>`:''}`).join('')}<p>${rightHand(x.e,notesOf(x.e))}${TECH[x.e.tech]?' '+TECH[x.e.tech]:''}</p></div><button data-tu="next-note" aria-label="Nota siguiente">›</button></div>`:'<p class="tu-tip">Este compás es silencio: solo cuenta.</p>';
       return chips(l,p=>'Compás '+(p.m.num??p.k+1))+
-      `<div class="tu-card tu-tabcard"><div id="tu-tab">${tabSvg(part,item)}</div>${card}</div>${tip(m.coachTip)}
+      `<div class="tu-card tu-tabcard"><div id="tu-tab">${tabSvg(part,item)}</div>${card}<div id="tu-current-note"></div>${x?'<button class="tu-hear" data-tu="hear">Escuchar esta nota</button>':''}</div>${tip(m.coachTip)}
       ${item?`<label class="tu-check"><input type="checkbox" data-tu="join" ${join?'checked':''}> Tocarlo unido al compás anterior</label>`:''}
       ${list(['Avanza con las flechas y toca cada nota hasta encontrarla sin buscar.','Aprieta <b>Practicar</b>: el compás se repite lento cuatro veces.','Cuando salga, únelo al compás anterior.'])}`;
     },
     parte(){
-      const n=Math.ceil(bars(part).length/4),b=best(part),les=practices(sec(),song().chords).slice(0,2);
+      const b=best(part),les=embedded?practices(sec(),song().chords).slice(0,2):[];
       return `<div class="tu-goal"><div><span>Tu mejor velocidad limpia</span><b>${b?b+' %':'Todavía nada'}</b></div><div class="tu-meter" role="img" aria-label="${b} por ciento de la velocidad original"><i style="width:${b}%"></i><em style="left:${META}%"></em></div><small>${b>=100?'La tocas a velocidad original.':b>=META?'Parte aprendida. Sigue hasta el 100 % cuando quieras.':`Llega limpio al ${META} % para darla por aprendida.`}</small></div>
-      ${n>1&&bars(part).length>5?`<div class="tu-chips" role="group" aria-label="Elegir tramo"><button data-block="-1" class="${block<0?'on':''}">Toda</button>${Array.from({length:n},(_,k)=>`<button data-block="${k}" class="${k===block?'on':''}">${k*4+1} a ${Math.min(bars(part).length,k*4+4)}</button>`).join('')}</div>`:''}
+      ${rangeControls()}
       <section class="tu-now" id="tu-now"></section>
       ${les.length?`<div class="tu-help"><span>Si algo no sale, estos ejercicios ayudan:</span>${les.map(x=>`<button data-les="${esc(x.les)}">${esc(practiceName(x.les)||'Ejercicio')}</button>`).join('')}</div>`:''}`;
     },
@@ -389,13 +454,18 @@ function montarLeccion(api){
     const box=$('tu-now');if(!box)return;
     const q=s.cola[s.colaPos];if(!q)return;
     const flat=s.cola.flatMap((t,k)=>measures(sec(t.i),t.tab).slice(t.a,t.b+1).map((m,n)=>({t,k,j:t.a+n,m})));
-    const at=Math.max(0,flat.findIndex(x=>x.k===s.colaPos&&x.j===s.measureIdx)),a=flat[at],b=flat[(at+1)%flat.length];
+    const at=Math.max(0,flat.findIndex(x=>x.k===s.colaPos&&x.j===s.measureIdx)),a=flat[at];
+    if(!a)return;
+    const next=flat.slice(at+1).find(x=>a.t.tab||x.t.tab||x.m.chord!==a.m.chord);
+    const bar=x=>'compás '+esc(x.m.num??x.j+1);
     const face=(x,cur)=>x.t.tab?tabSvg(x.t.i,x.j,cur):voicing(x.m.chord)?diagram(x.m.chord,cur?'large':'small'):`<p>${esc(x.m.chord||'Silencio')}</p>`;
     const names=x=>x.t.tab?'Compás '+(x.m.num??x.j+1):esc(name(x.m.chord)||'–');
     const from=Math.max(0,Math.min(at-1,flat.length-8));
     box.innerHTML=`<div class="tu-line" aria-hidden="true">${flat.slice(from,from+8).map((x,k)=>`<span class="${from+k===at?'on':''}${from+k&&flat[from+k-1].t.i!==x.t.i?' edge':''}">${names(x)}</span>`).join('')}</div>
-    <div class="tu-stage${a.t.tab?' tab':''}"><div class="tu-card tu-big now"><small>Ahora${step==='unir'?' · '+esc(label(a.t.i)):''}</small>${face(a,true)}</div><div class="tu-card tu-big"><small>Después${step==='unir'?' · '+esc(label(b.t.i)):''}</small>${face(b,false)}</div></div>
-    ${a.t.tab?(a.m.coachTip?tip(a.m.coachTip):''):`<div class="tu-card">${liveCells(a.m)}</div>`}`;
+    <div class="tu-stage${a.t.tab?' tab':''}"><div class="tu-card tu-big now"><small>Ahora · ${bar(a)}${step==='unir'?' · '+esc(label(a.t.i)):''}</small>${face(a,true)}</div>
+    ${next?`<div class="tu-card tu-big"><small>${a.t.tab?'Después':'Próximo cambio'} · ${bar(next)}${step==='unir'?' · '+esc(label(next.t.i)):''}</small>${face(next,false)}</div>`:
+    a.t.tab?'':`<div class="tu-card tu-hand"><small>Mano derecha · ${bar(a)}</small>${liveCells(a.m)}<p>↓ Baja · ↑ Sube · X Apaga las cuerdas</p></div>`}</div>
+    ${a.t.tab?(a.m.coachTip?tip(a.m.coachTip):''):next?`<div class="tu-card">${liveCells(a.m)}</div>`:''}`;
   }
 
   function paintParts(){
@@ -410,18 +480,32 @@ function montarLeccion(api){
     if(!open)return;
     painted='';root.classList.toggle('playing',s.isPlaying);
     const meta=Ruta.list().find(a=>a.id===s.songId);
+    if($('tu-art').dataset.id!==s.songId){
+      $('tu-art').innerHTML=Ruta.art(meta?.art||0);$('tu-art').dataset.id=s.songId
+    }
     $('tu-title').textContent=meta?.title||song().title;$('tu-artist').textContent=[meta?.artist||song().artist,meta?.version].filter(Boolean).join(' · ');
     paintParts();
     const main=$('tu-main'),keep=main.scrollTop;
     if(last())main.innerHTML=`<h2>Canción completa</h2>${VIEW.final()}`;
     else{
       const l=stepsOf(part);
-      main.innerHTML=`<p class="tu-where">Parte ${part+1} de ${secs().length}</p><h2>${esc(label())}</h2>
+      main.innerHTML=`<div class="tu-heading"><div><p class="tu-where">PARTE ${part+1} DE ${secs().length} · PASO ${l.indexOf(step)+1} DE ${l.length}</p><h2>${esc(label())}</h2></div>
+      ${step==='oir'?'<button data-tu="focus">Practicar por compás →</button>':voiceChoice()}</div>
       <div class="tu-steps" role="group" aria-label="Pasos">${l.map((p,k)=>`<button data-step="${p}" class="${p===step?'on':''}${doneStep(part,p)?' ok':''}" ${p===step?'aria-current="step"':''}><i>${doneStep(part,p)?'✓':k+1}</i>${PASOS[p][0]}</button>`).join('')}</div>
-      <h3 class="tu-step">${PASOS[step][1]}</h3>${VIEW[step]()}`;
+      <h3 class="tu-step">${PASOS[step][1]}${step!=='oir'&&song().capo?'<span class="tu-capo">Cejillo · traste '+esc(song().capo)+'</span>':''}</h3>
+      ${notice?'<p class="tu-notice" role="status">'+esc(notice)+'</p>':''}
+      ${VIEW[step]()}
+      ${step==='oir'?'':'<details class="tu-livebox" '+(showMap?'open':'')+'><summary>Mástil y notas en vivo</summary><div id="tu-live"></div><p id="tu-tones"></p></details>'}`;
+      const details=main.querySelector('.tu-livebox');
+      if(details)details.ontoggle=()=>{if(!details.isConnected)return;showMap=details.open;position();save()};
     }
     main.scrollTop=keep;
     const on=main.querySelector('.tu-steps .on');if(on)on.parentNode.scrollLeft=on.offsetLeft-60;
+    const chip=main.querySelector('.tu-chips .on');
+    if(chip){
+      const row=chip.parentNode;
+      row.scrollLeft+=chip.getBoundingClientRect().left-row.getBoundingClientRect().left-(row.clientWidth-chip.offsetWidth)/2
+    }
     paintBar();tick(true);
   }
   function paintBar(){
@@ -431,7 +515,7 @@ function montarLeccion(api){
       f.innerHTML=`<p class="tu-ask" role="status"><b>¿Cómo salió?</b><small>${step==='parte'?'Limpia: subes 5 %. Me perdí: bajas 5 %.':'Sé honesto: repetir lento también es avanzar.'}</small></p><div class="tu-answers"><button data-answer="no">Me perdí</button><button data-answer="again">Casi, otra vez</button><button class="main" data-answer="ok">Salió limpia</button></div>`;
       f.querySelector('.main').focus({preventScroll:true});return
     }
-    const l=stepsOf(part),k=l.indexOf(step),p=s.isPlaying,verb=step==='oir'?'Escuchar':step==='mano'?'Oír el acorde':'Practicar',done=doneStep(part,step);
+    const l=stepsOf(part),k=l.indexOf(step),p=s.isPlaying,verb=step==='oir'?'Escuchar':step==='mano'?'Oír acorde':'Practicar',done=doneStep(part,step);
     const nextName=k<l.length-1?PASOS[l[k+1]][0]:part+1<secs().length?label(part+1):'Canción completa';
     f.innerHTML=`<button class="tu-play" data-tu="play" aria-pressed="${p}">${p?'❚❚ Pausar':'▶ '+verb}</button>
     <div class="tu-status" id="tu-status" role="status"></div>
@@ -454,7 +538,11 @@ function montarLeccion(api){
     const m=api.active()[s.measureIdx];if(!m)return;
     const key=[s.colaPos,s.measureIdx,s.activeEventKey].join('|');
     if(force===true||key!==painted){
-      painted=key;now();
+      painted=key;now();position();
+      if(step==='notas'&&s.isPlaying&&$('tu-current-note')){
+        const current=m.events?.[Number(s.activeEventKey?.split(':')[1])];
+        $('tu-current-note').textContent=s.isCountingIn?'Prepara la mano':!current||current.tech==='rest'?'Silencio':notesOf(current).map(n=>ord(n.s)+' cuerda · '+(n.f?'traste '+n.f:'al aire')).join(' / ')
+      }
       if(step==='notas'&&s.isPlaying)$('tu-tab').innerHTML=tabSvg(part,s.measureIdx);
       if(step==='cambios')root.querySelectorAll('[data-side]').forEach(x=>x.classList.toggle('now',s.isPlaying&&+x.dataset.side===s.measureIdx));
     }
@@ -473,12 +561,17 @@ function montarLeccion(api){
     if(d.part!==undefined){const i=+d.part;return go(i,i<secs().length?(stepsOf(i).find(p=>!doneStep(i,p))||'parte'):'final')}
     if(d.step)return go(part,d.step);
     if(d.item!==undefined)return pick(+d.item);
-    if(d.block!==undefined){pause(false);asking=false;block=+d.block;arm();return paint()}
+    if(d.range){
+      if(d.range==='all')return setRange(0,bars(part).length-1);
+      return setRange(startBar,d.range==='one'?startBar:endBar+1)
+    }
+    if(d.tu==='hear'){quiet();pause(false);mark();paint();return sound()}
+    if(d.tu==='focus'){go(part,'parte');return setRange(0,0)}
     if(d.answer)return answer(d.answer);
-    if(d.voice){s.voicingMode=lec.voz=d.voice;save();quiet();return paint()}
-    if(d.real!==undefined){pause(false);asking=false;real=d.real==='1';arm();return paint()}
+    if(d.voice){pause(false);s.voicingMode=lec.voz=d.voice;ev=0;asking=false;arm();save();quiet();return paint()}
+    if(d.real!==undefined){pause(false);asking=false;real=d.real==='1';arm();save();return paint()}
     if(d.speed){s.speedPct=clamp(s.speedPct+ +d.speed,30,100);if(step!=='oir'&&step!=='parte'&&step!=='unir')lec.base=s.speedPct;save();return paintBar()}
-    if(d.les){close();return send({gdLeccion:d.les})}
+    if(d.les){quiet();pause(false);save();return send({gdLeccion:d.les})}
     switch(d.tu){
       case 'play':toggle();break;
       case 'next':next();break;
@@ -487,23 +580,43 @@ function montarLeccion(api){
       case 'next-note':moveNote(1);root.querySelector('[data-tu="next-note"]').focus({preventScroll:true});break;
       case 'click':s.metronomeEnabled=lec.click=!s.metronomeEnabled;save();paintBar();break;
       case 'guitar':s.guitarEnabled=lec.guitar=!s.guitarEnabled;if(!s.guitarEnabled)audio.silence();save();paintBar();break;
-      case 'board':close();break;
-      case 'ensayo':close();api.rehearse();break;
+      case 'board':{
+        const dest=part;
+        close();
+        if(dest<secs().length&&dest!==s.sectionIndex)api.selectSection(dest);
+        send({gdMode:'mesa',id:s.songId});
+        break
+      }
+      case 'ensayo':{
+        const sequence=last()?(song().form||secs().map(x=>x.id)).flatMap(tramos):step==='notas'?s.cola.slice():range();
+        const tempo=last()||step==='oir'?snap.speedPct:s.speedPct,voice=s.voicingMode,all=last();
+        close();if(sequence.length)queue(sequence,all);api.setVoice(voice);s.speedPct=tempo;speed();api.rehearse();break
+      }
       case 'whole':close();queue((song().form||secs().map(x=>x.id)).flatMap(tramos),true);api.rehearse();break;
       case 'exit':close();if(embedded)$('btn-salir').click();break;
     }
   });
-  root.addEventListener('change',e=>{if(e.target.dataset.tu==='join'){pause(false);asking=false;join=e.target.checked;arm();paint()}});
+  root.addEventListener('change',e=>{
+    const t=e.target;
+    if(t.dataset.bound){
+      const from=t.dataset.bound==='Desde',n=+t.value;
+      setRange(from?n:Math.min(n,startBar),from?Math.max(n,endBar):n);
+      root.querySelector('[data-bound="'+t.dataset.bound+'"]')?.focus({preventScroll:true})
+    }
+    if(t.dataset.tu==='join'){pause(false);asking=false;join=t.checked;arm();save();paint()}
+  });
   document.addEventListener('keydown',e=>{
     if(!open||e.ctrlKey||e.metaKey||e.altKey)return;
-    if(e.code==='Space'&&!e.target.closest?.('button,input')){e.preventDefault();if(!asking&&!last())toggle()}
+    if(e.target.closest?.('input,select,textarea'))return;
+    if(e.key==='Escape'){e.preventDefault();if(s.isPlaying)stop();else root.querySelector(embedded?'[data-tu=exit]':'[data-tu=board]').click();return}
+    if(e.code==='Space'&&!e.target.closest?.('button,input,summary')){e.preventDefault();if(!asking&&!last())toggle()}
     else if(step==='notas'&&!asking&&(e.code==='ArrowRight'||e.code==='ArrowLeft')){e.preventDefault();moveNote(e.code==='ArrowRight'?1:-1)}
   });
   // Entradas: el tablero y la vista de ensayo
-  const enter=document.createElement('button');enter.className='en-enter tu-enter';enter.type='button';enter.textContent='Lección guiada';enter.onclick=show;
-  const entradas=document.createElement('div');entradas.className='tu-entradas';$('btn-completa').before(entradas);
-  entradas.append(document.querySelector('.en-enter'),enter,$('btn-completa'));
-  document.addEventListener('click',e=>{if(embedded&&e.target.closest?.('#ensayo [data-do="details"]'))show()});
+  const enter=document.createElement('button');enter.className='en-enter tu-enter';enter.type='button';enter.textContent='Estudio detallado';enter.onclick=show;
+  const entradas=$('pu-modes'),rehearse=document.querySelector('.en-enter');
+  rehearse.textContent='Ensayar';entradas.prepend(enter,rehearse);
+  document.addEventListener('click',e=>{if(e.target.closest?.('#ensayo [data-do="details"]'))show()});
   if(!embedded)root.querySelector('[data-tu="exit"]').hidden=true;
   if(embedded&&params.get('mode')==='detalle'&&s.songId!=='plantilla-base-vacia')show();
 
