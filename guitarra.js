@@ -4,7 +4,7 @@
 (function (raiz) {
   'use strict';
   // Número de versión que se muestra en la app. Debe ser igual a VERSION de sw.js
-  raiz.APP_VERSION = 'gd-v41';
+  raiz.APP_VERSION = 'gd-v42';
 
   // Ruido repetible: la misma nota suena igual cada vez
   function azar(semilla) {
@@ -225,6 +225,11 @@
         largo = src.buffer.duration;
         g.gain.value = vel;
         f.frequency.value = o.suave ? 1800 : 2600 + Math.min(1, vel * 2.5) * 5200;
+      }
+      if(o.bend){
+        const rate=src.playbackRate;
+        rate.setValueAtTime(rate.value,t);
+        rate.exponentialRampToValueAtTime(rate.value*Math.pow(2,o.bend/12),t+Math.min(.33,dur*.65));
       }
       src.connect(f); f.connect(g); g.connect(grabacion ? real : modelada);
       const voz = { src, g, desde: t, hasta: t + largo, real: !!grabacion };

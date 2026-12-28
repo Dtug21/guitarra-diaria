@@ -3,7 +3,14 @@ const Ruta = (()=>{
   const key='gd-ensayo-1', aux=['guitarlab_state_v2','guitarlab_custom_songs_v2','guitarlab_letras','guitarlab_vista','guitarlab_zoom','guitarlab_telepronter','guitarlab_anclado'];
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function read(k,def){try{return JSON.parse(localStorage.getItem(k))??def}catch{return def}}
-  const data=()=>{const d=read(key,{});return {goal:typeof d.goal==='string'?d.goal:'',songs:d.songs&&typeof d.songs==='object'&&!Array.isArray(d.songs)?d.songs:{}}};
+  // Respetar los enlaces guardados sin borrar el historial de cada edición.
+  const redirects=new Map([
+    ['puente-cerati-christianvib','puente-cerati'],['puente-cerati-solo-dam','puente-cerati'],
+    ['muchacha-ojos-de-papel-video','muchacha-ojos-de-papel'],['durazno-sangrando','durazno-sangrando-dam'],
+    ['deja-volar','volar-jara']
+  ]);
+  const songId=id=>redirects.get(id)||id;
+  const data=()=>{const d=read(key,{});return {goal:typeof d.goal==='string'?songId(d.goal):'',songs:d.songs&&typeof d.songs==='object'&&!Array.isArray(d.songs)?d.songs:{}}};
   const current=(id=data().goal)=>data().songs['s:'+id]||{};
   function put(id,patch,focus=false){
     const d=data(),k='s:'+id;if(focus)d.goal=id;
@@ -27,7 +34,7 @@ const Ruta = (()=>{
    ['durazno-sangrando-dam','Durazno sangrando','Invisible','D.A.M',4,7]
   ].concat(Canciones.catalog).map(([id,title,artist,version,level,art])=>({id,title,artist,version,level,art}));
   function list(){
-    const all=new Map(albums.map(a=>[a.id,a])), custom=read(aux[1],[]);
+    const all=new Map(albums.filter(a=>songId(a.id)===a.id).map(a=>[a.id,a])), custom=read(aux[1],[]);
     if(Array.isArray(custom))for(const s of custom)if(s&&typeof s.id==='string'&&s.title&&s.sections?.length)
       all.set(s.id,{id:s.id,title:String(s.title),artist:String(s.artist||'Mi canción'),version:'Personal',level:0,art:9});
     return [...all.values()]
@@ -65,5 +72,5 @@ const Ruta = (()=>{
     const bridge=[4,8].includes(i)?`<path d="M0 225L480 198M95 274V100M367 263V83" stroke="${land}" stroke-width="8"/><path d="M0 205Q72 174 95 100Q222 303 367 83Q401 163 480 178" fill="none" stroke="${land}" stroke-width="5"/>`:'';
     return `<svg class="gd-art" aria-hidden="true" viewBox="0 0 480 320" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${sky}"/><stop offset=".73" stop-color="${glow}"/></linearGradient></defs><rect width="480" height="320" fill="url(#${id})"/>${stars(i)}${shape}${ridges}${bridge}</svg>`
   }
-  return {key,aux,read,esc,data,current,put,list,rank,outcomes,helps,hint,art};
+  return {songId,key,aux,read,esc,data,current,put,list,rank,outcomes,helps,hint,art};
 })();

@@ -1687,6 +1687,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
             dur: duration,
             vel,
             cuerda: s,
+            bend: tech === "bend" ? 2 : 0,
             suave: soft,
             corta: tech === 'staccato'
           });
@@ -1694,6 +1695,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
 
         playTabEvent(ev, beatSec, isBeginnerMode) {
           if (ev.tech === 'rest') return;
+          if (ev.mutedStrings) this.playMutedStrum(ev.mutedStrings);
           const notes = (isBeginnerMode && ev.begNotes) ? ev.begNotes : (ev.notes || []);
           if (!notes.length) return;
 
@@ -1702,11 +1704,11 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
           const durSec = Math.max(0.18, ev.dur * beatSec * 1.15);
 
           if (ev.tech === 'arpeggio' || notes.length > 1) {
-            // Sort low string (6) to high string (1) with authentic 25ms micro-offset
-            const ordered = [...notes].sort((a, b) => b.s - a.s);
+            const ordered = [...notes].sort((a, b) => ev.pick === 'U' ? a.s - b.s : b.s - a.s);
+            const spread = ev.pick ? Math.min(.015, ev.dur * beatSec * .45 / Math.max(1,notes.length-1)) : .025;
             ordered.forEach((n, idx) => {
               this.playNote(n.s, n.f, {
-                startTime: baseTime + idx * 0.025,
+                startTime: baseTime + idx * spread,
                 duration: Math.max(durSec, 1.45),
                 volume: 0.16,
                 tech: ev.tech === 'hammer-on-target' ? ev.tech : 'let-ring'
@@ -1746,10 +1748,10 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
         }
 
         // Rasgueo con las cuerdas tapadas («chuck»)
-        playMutedStrum() {
+        playMutedStrum(strings = [6, 5, 4, 3, 2, 1]) {
           this.ensure();
           const now = this.ctx.currentTime;
-          [6, 5, 4, 3, 2, 1].forEach((s, i) => {
+          strings.forEach((s, i) => {
             this.guitar.tocar({ freq: STRING_BASE_FREQ[s] * 2, t: now + i * 0.006, dur: 0.12, vel: 0.22, cuerda: s, apagada: true });
           });
         }
@@ -1831,7 +1833,8 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
 
       DEFAULT_SONG_LIBRARY.push(...Canciones.build());
       for (const [id,,,,level] of Canciones.catalog) DIFICULTAD[id] = level;
-      let songLibrary = [...DEFAULT_SONG_LIBRARY];
+      const includedSongs = () => DEFAULT_SONG_LIBRARY.filter(s => Ruta.songId(s.id) === s.id);
+      let songLibrary = includedSongs();
 
       function loadCustomSongs() {
         try {
@@ -1993,7 +1996,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
       }
 
       function isTabActive() {
-        if(leccion?.custom)return false;
+        if(leccion?.custom)return !!leccion.custom[0]?.events;
         const sec = getSection();
         return sec.type === 'tab' || (sec.type === 'hybrid' && state.hybridPlayTarget === 'tab');
       }
@@ -2013,7 +2016,8 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
 
       function getEffectiveBpm() {
         const sec = getSection();
-        return Math.max(30, Math.round((sec.baseBpm * state.speedPct) / 100));
+        const tempo = sec.baseBpm * state.speedPct / 100;
+        return Math.max(30, state.speedPct === 100 ? tempo : Math.round(tempo));
       }
 
       // Con «Anclar arriba», Am7 suena como A7sus4 y C como Cadd9 (solo en las canciones que lo permiten)
@@ -2455,8 +2459,9 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
                 svg += `<line x1="${x - 12}" y1="${y1}" x2="${x - 12}" y2="${y2}" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="2 2" />`;
               }
 
-              // Draw each fret pill on its string
-              notes.forEach((n) => {
+              // Una cuerda apagada se marca con una cruz.
+              const marks = (ev.mutedStrings || []).map(s => ({s, f:'×'}));
+              [...notes, ...marks].forEach((n) => {
                 const y = pT + (n.s - 1) * strGap;
                 const pillW = n.f >= 10 ? 19 : 15;
                 svg += `<rect class="tab-note-pill" x="${x - pillW / 2}" y="${y - 7}" width="${pillW}" height="14" rx="4" fill="${isActiveEv ? 'var(--accent)' : 'var(--bg-card)'}" stroke="${isActiveEv ? 'var(--accent)' : 'var(--border-strong)'}" stroke-width="1.1" />`;
@@ -2890,11 +2895,12 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
 
         const wrap = document.getElementById('master-beats');
         wrap.innerHTML = '';
-        const curBeat = pulsoActual();
-        for (let b = 0; b < m.beats; b++) {
+        const curBeat = pulsoActual() + (m.beatOffset || 0);
+        const beats = m.barBeats || m.beats;
+        for (let b = 0; b < beats; b++) {
           const d = document.createElement('span');
           const lit = state.isPlaying && (
-            (state.isCountingIn && (m.beats - state.countInRemaining) === b) ||
+            (state.isCountingIn && (beats - state.countInRemaining) === b) ||
             (!state.isCountingIn && curBeat === b)
           );
           d.className = `beat-dot ${b === 0 ? 'accent-beat' : ''} ${lit ? 'active' : ''}`;
@@ -3475,7 +3481,8 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
 
         if (state.countInEnabled) {
           state.isCountingIn = true;
-          state.countInRemaining = list[state.measureIdx].beats || 4;
+          const first = list[state.measureIdx];
+          state.countInRemaining = (first.barBeats || first.beats || 4) + 1;
         } else {
           state.isCountingIn = false;
         }
@@ -3506,17 +3513,14 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
         const pasoMs = beatMs / sub;
 
         // Count-in phase (quarter-note ticks)
+        // Mantener el número visible hasta el siguiente clic, incluso si se redibuja la lección.
+        if (state.isCountingIn && --state.countInRemaining === 0) state.isCountingIn = false;
         if (state.isCountingIn) {
-          const isAccent = state.countInRemaining === m.beats;
+          const isAccent = state.countInRemaining === (m.barBeats || m.beats);
           if (state.metronomeEnabled) audio.playClick(isAccent, true);
           ensayo?.draw();leccion?.tick();
           updatePlayStatusUI();
           renderMasterBeats();
-          state.countInRemaining--;
-          if (state.countInRemaining <= 0) {
-            state.isCountingIn = false;
-            state.step16 = 0;
-          }
           schedule(beatMs);
           return;
         }
@@ -4315,7 +4319,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
         });
         document.getElementById('btn-json-reset-custom').addEventListener('click', () => {
           try { localStorage.removeItem(STORE_CUSTOM_SONGS); } catch (e) {}
-          songLibrary = [...DEFAULT_SONG_LIBRARY];
+          songLibrary = includedSongs();
           closeJsonModal();
           selectSong(songLibrary[0].id);
           showToast('Biblioteca restaurada a valores de fábrica');

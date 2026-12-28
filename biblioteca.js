@@ -13,11 +13,11 @@ const Biblioteca=(()=>{
     <div class="gd-strip">${stats(r)}</div>
     ${home||r.last?`<p class="gd-tip">${esc(hint(r))}</p>`:''}
     <div class="gd-line">${action(a,'detalle',r.leccion?'Retomar estudio':'Estudio detallado','main')}${action(a,'continuar','Ensayar')}
-    ${home&&!has?'<button class="gd-b" data-a="tab:canciones">Elegir otra</button>':action(a,r.last&&r.last.result!=='clean'?'enlace':'concierto',r.last&&r.last.result!=='clean'?'Practicar enlace':a.id==='deja-volar'?'Tocar el estudio':'Tocar completa')}</div></div></section>`
+    ${home&&!has?'<button class="gd-b" data-a="tab:canciones">Elegir otra</button>':action(a,r.last&&r.last.result!=='clean'?'enlace':'concierto',r.last&&r.last.result!=='clean'?'Practicar enlace':'Tocar completa')}</div></div></section>`
   }
   function catalog(){
     return hero(false)+`<div class="gd-tools"><h3>Tu biblioteca</h3><input id="gd-search" type="search" placeholder="Buscar canción o artista" aria-label="Buscar canción o artista" value="${esc(query)}">
-    <select id="gd-filter" aria-label="Filtrar la biblioteca">${[['','Todos los niveles'],['new','8 arreglos nuevos'],['1','Fáciles'],['3','Intermedias'],['4','Difíciles'],['0','Personales']].map(([id,n])=>`<option value="${id}" ${filter===id?'selected':''}>${n}</option>`).join('')}</select></div><div class="gd-grid" id="gd-list">${rows()}</div>`
+    <select id="gd-filter" aria-label="Filtrar la biblioteca">${[['','Todos los niveles'],['new','7 canciones nuevas'],['1','Fáciles'],['3','Intermedias'],['4','Difíciles'],['0','Personales']].map(([id,n])=>`<option value="${id}" ${filter===id?'selected':''}>${n}</option>`).join('')}</select></div><div class="gd-grid" id="gd-list">${rows()}</div>`
   }
   // Las referencias externas no tienen compases ni progreso en Ruta.
   const references=[
@@ -75,6 +75,7 @@ const Biblioteca=(()=>{
     return refs+songs||'<p class="sub">No encontré esa versión. Prueba otro nombre o nivel.</p>'
   }
   function open(id,mode,forward=false){
+    id=Ruta.songId(id);
     const a=list().find(x=>x.id===id);if(!a){toast('La versión ya no está en la biblioteca. Elige otra canción.');return}
     if(P&&back){closePlayer();return}
     if(P)closePlayer();

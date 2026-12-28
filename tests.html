@@ -34,25 +34,31 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
   ok('La app abre sin errores',!!E('typeof render==="function"'));
 
   const additions=E('Canciones.build()');
-  ok('Los ocho arreglos conservan los compases de estudio',additions.map(s=>s.sections.at(-1)).map(t=>(t.tabMeasures||t.chordMeasures).at(-1).num).join()==='60,27,44,62,126,115,20,58');
+  ok('Los siete arreglos conservan los compases de estudio',additions.map(s=>s.sections.at(-1)).map(t=>(t.tabMeasures||t.chordMeasures).at(-1).num).join()==='113,27,44,62,126,115,58');
   for(const song of additions){
     const parts=new Map(song.sections.map(t=>[t.id,t]));
     ok(song.title+' · forma y secciones',parts.size===song.sections.length&&song.form.every(id=>parts.has(id))&&song.sections.every(t=>song.form.includes(t.id)));
     ok(song.title+' · compases reproducibles',song.sections.every(t=>(t.tabMeasures||t.chordMeasures).every(m=>
       Number.isInteger(m.beats)&&m.beats>0&&(m.events?
-        m.events.every(e=>Number.isInteger(e.beat*(m.sub||4))&&e.dur>0&&e.beat+e.dur<=m.beats+.00001&&(e.tech==='rest'||e.notes.length)&&e.notes.every(n=>n.s>=1&&n.s<=6&&n.f>=0)):
+        m.events.every(e=>Number.isInteger(e.beat*(m.sub||4))&&e.dur>0&&e.beat+e.dur<=m.beats+.00001&&(e.tech==='rest'||e.mutedStrings?.length||e.notes.length)&&e.notes.every(n=>n.s>=1&&n.s<=6&&n.f>=0)):
         (m.beats*(m.sub||4))%m.strum.split(' ').length===0&&(m.chord==='Silencio'?m.strum==='·':song.chords[m.chord]?.orig.frets.length===6)
       ))));
   }
   const luchin=additions.find(s=>s.id==='luchin').sections.flatMap(s=>s.tabMeasures);
   ok('Luchín · cambio de compás en las dos salidas',luchin[21].beats===4&&luchin[25].beats===4&&luchin[26].beats===3);
-  const jara=additions.find(s=>s.id==='volar-jara'),aznar=additions.find(s=>s.id==='deja-volar');
+  const jara=additions.find(s=>s.id==='volar-jara');
   const sequence=jara.form.flatMap(id=>{
     const section=jara.sections.find(t=>t.id===id);
     return [...new Set((section.tabMeasures||section.chordMeasures).map(m=>m.num))];
   });
   ok('Jara · 6/8 y casillas de repetición',sequence.length===161&&sequence.at(-1)===58&&sequence[sequence.indexOf(57)+1]===1&&sequence.filter(n=>n===5).length===4&&sequence.filter(n=>n===48).length===2&&jara.sections.every(s=>s.meterLabel==='6/8'&&(s.tabMeasures||s.chordMeasures).every(m=>m.sub===3)));
-  ok('Aznar · las posiciones de las séptimas se cuentan desde el cejillo',aznar.capo===2&&aznar.chords.G7.orig.frets.join()==='-1,8,10,8,10,8'&&aznar.chords.Bm.orig.frets.join()==='-1,0,2,2,1,0');
+  const hojas=additions[2].sections.flatMap(t=>t.tabMeasures);
+  ok('Hojas · 44 compases, 170 pulsos y una pausa',hojas.length===44&&hojas.every((m,k)=>m.num===k+1&&m.beats===([7,24].includes(m.num)?1:4))&&hojas[34].events[0].tech==='rest');
+  ok('Hojas · apagados con y sin bajo y punteo integrado',hojas[36].events.some(e=>e.mutedStrings?.length===4&&e.notes.length===2)&&hojas[37].events.filter(e=>e.tech==='mute').length===2&&additions[2].sections.find(t=>t.lead).lead[0].events[0].notes[0].f===10);
+  const nube=additions[0].sections.flatMap(t=>t.chordMeasures);
+  ok('Nubecita · recorrido del videoclip',nube.reduce((a,m)=>a+m.beats,0)===452&&nube.at(-1).chord==='C'&&nube.every(m=>m.sub===3));
+  const luna=additions[4].sections.flatMap(t=>t.chordMeasures);
+  ok('Luna · pausas y cierre ligado',luna.filter(m=>m.chord==='Silencio').length===28&&luna.at(-1).strum==='·'&&luna.reduce((a,m)=>a+m.beats,0)===504);
   ok('Ukelele · se conservan los dos apagados y la pausa del rasgueo',E("Uke.course.find(l=>l.id==='take-on-me').steps.slice(0,4).map(x=>x.hits).join('')")==='↓↑X↑·↑X↑');
   // ---------- datos ----------
   ok('124 lecciones, ids únicos',E('LES.length===124&&new Set(LES.map(l=>l.id)).size===124'),E('LES.length'));
@@ -191,26 +197,24 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
   sel.value='muchacha-ojos-de-papel';sel.dispatchEvent(new w.Event('change'));await espera(300);d.getElementById('btn-play').click();await espera(6000);
   ok('Muchacha (introducción en tablatura) se reproduce sin errores',!falloSonido,falloSonido);d.getElementById('btn-play').click();
 
-  // ---------- dos versiones de Muchacha y orden de la lista ----------
+  // ---------- Muchacha y orden de la lista ----------
   { const nombres=[...sel.options].map(o=>o.textContent),ids=[...sel.options].map(o=>o.value);
     ok('La plantilla queda al final de la lista',ids[ids.length-1]==='plantilla-base-vacia',ids.join());
     const resto=nombres.slice(0,-1);ok('Las canciones van ordenadas por nombre',resto.join('|')===[...resto].sort((a,b)=>a.localeCompare(b,'es')).join('|'),resto.join(' | '));
     const marca=d.getElementById('header-nivel'),niv=id=>{sel.value=id;sel.dispatchEvent(new w.Event('change'));return marca.hidden?'':marca.textContent};
     ok('Cada canción muestra su dificultad',ids.slice(0,-1).every(id=>/^Dificultad [●○]{5} /.test(niv(id)))&&resto.every(n=>/ — [1-5]\/5$/.test(n))&&niv('plantilla-base-vacia')===''&&niv('saturno-pablo-alboran').endsWith('●●○○○ Fácil'),resto.join(' | '));
     const lee=async id=>{sel.value=id;sel.dispatchEvent(new w.Event('change'));await espera(300);d.getElementById('btn-open-json').click();await espera(150);const c=JSON.parse(d.getElementById('json-editor').value);d.getElementById('btn-close-json').click();return c};
-    const lib=await lee('muchacha-ojos-de-papel'),vid=await lee('muchacha-ojos-de-papel-video'),base={6:40,5:45,4:50,3:55,2:59,1:64};
+    const lib=await lee('muchacha-ojos-de-papel'),base={6:40,5:45,4:50,3:55,2:59,1:64};
     const midi=m=>m.events.map(e=>e.notes.map(n=>base[n.s]+n.f).sort((a,b)=>a-b).join('+')).join(' ');
     const intro=lib.sections[0].tabMeasures,libroMidi=['50 52 59 50 51 59','50 59 48 55+59','48+52+55+59 47 45 43',null,'64 67 48 45 47 67','45 46 50 45+50'];
     const dif=libroMidi.map((x,i)=>x&&midi(intro[i])!==x?(i+1)+': '+midi(intro[i]):null).filter(Boolean);
     ok('Muchacha cancionero: la introducción tiene las notas de la partitura',intro.length===8&&!dif.length&&midi(intro[3]).split(' ').every(x=>x==='43+50+55+59+62+67'),dif.join(' | ')+' / '+midi(intro[3]));
     ok('Muchacha cancionero: cada compás de la introducción suma 2 tiempos',intro.every(m=>m.beats===2&&m.events.reduce((s,e)=>s+e.dur,0)===2));
-    ok('Muchacha video: conserva su introducción en 4/4',vid.sections[0].tabMeasures.length===5&&vid.sections.length===5);
-    sel.value='muchacha-ojos-de-papel-video';sel.dispatchEvent(new w.Event('change'));await espera(300);d.getElementById('btn-play').click();await espera(4000);
-    ok('Muchacha video se reproduce sin errores',!falloSonido,falloSonido);d.getElementById('btn-play').click();
+    ok('El selector conserva una canción por título',ids.length===17&&ids.every(id=>E('Ruta').songId(id)===id));
   }
 
   // ---------- Durazno sangrando ----------
-  for(const idD of ['durazno-sangrando','durazno-sangrando-dam']){ sel.value=idD;sel.dispatchEvent(new w.Event('change'));await espera(300);d.getElementById('btn-open-json').click();await espera(150);const nom=idD.endsWith('dam')?'Durazno D.A.M':'Durazno Ordonez',s=JSON.parse(d.getElementById('json-editor').value);d.getElementById('btn-close-json').click();
+  for(const idD of ['durazno-sangrando-dam']){ sel.value=idD;sel.dispatchEvent(new w.Event('change'));await espera(300);d.getElementById('btn-open-json').click();await espera(150);const nom=idD.endsWith('dam')?'Durazno D.A.M':'Durazno Ordonez',s=JSON.parse(d.getElementById('json-editor').value);d.getElementById('btn-close-json').click();
     const ch=s.sections.flatMap(x=>x.chordMeasures||[]),tb=s.sections.flatMap(x=>x.tabMeasures||[]);
     ok(nom+': todos los acordes usados tienen diagrama',ch.every(m=>s.chords[m.chord]));
     ok(nom+': el rasgueo calza en cada compás',ch.every(m=>(m.beats*(m.sub||4))%m.strum.split(' ').length===0));
@@ -243,7 +247,7 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
     const elegir=async id=>{sel.value=id;sel.dispatchEvent(new w.Event('change'));await espera(300)};
     const json=async()=>{d.getElementById('btn-open-json').click();await espera(150);const c=JSON.parse(d.getElementById('json-editor').value);d.getElementById('btn-close-json').click();return c};
     let mal=[];
-    for(const id of ['saturno-pablo-alboran','muchacha-ojos-de-papel','muchacha-ojos-de-papel-video','cantata-puentes-amarillos','durazno-sangrando','durazno-sangrando-dam','barro-tal-vez','puente-cerati','puente-cerati-christianvib','puente-cerati-solo-dam','la-noche-eterna','oracion-del-remanso','crimen-cerati']){await elegir(id);const c=await json(),ids=c.sections.map(x=>x.id),usa=(c.form||[]).map(f=>Array.isArray(f)?f[0]:f);
+    for(const id of ['saturno-pablo-alboran','muchacha-ojos-de-papel','cantata-puentes-amarillos','durazno-sangrando-dam','barro-tal-vez','puente-cerati','la-noche-eterna','oracion-del-remanso','crimen-cerati']){await elegir(id);const c=await json(),ids=c.sections.map(x=>x.id),usa=(c.form||[]).map(f=>Array.isArray(f)?f[0]:f);
       if(usa.some(x=>!ids.includes(x))||ids.some(x=>!usa.includes(x)))mal.push(id)}
     ok('Cada canción completa usa todas sus partes',!mal.length,mal.join());
     await elegir('saturno-pablo-alboran');
@@ -292,7 +296,7 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
   { const antes=[$app.style.width,$app.style.height];
     for(const [an,al] of [[1480,924],[924,1480]]){ $app.style.width=an+'px';$app.style.height=al+'px';
       w=await cargar('studio.html?full=1&t='+an);const d=w.document,sel=d.getElementById('song-selector');
-      sel.value='durazno-sangrando';sel.dispatchEvent(new w.Event('change'));await espera(300);
+      sel.value='durazno-sangrando-dam';sel.dispatchEvent(new w.Event('change'));await espera(300);
       [...d.querySelectorAll('button')].find(b=>/Canción completa/.test(b.textContent)).click();await espera(600);
       const caja=d.getElementById('tab-workspace').getBoundingClientRect(),m=d.querySelector('#fretboard-svg-wrap svg').getBoundingClientRect(),tb=d.querySelector('#tab-workspace>:nth-child(3)').getBoundingClientRect();
       ok('Pantalla completa '+an+'×'+al+': el mástil se ve entero y la tablatura debajo',m.height>80&&m.top>=caja.top&&m.bottom<=caja.bottom+1&&tb.top>=m.bottom&&tb.height>=160,[caja.top,caja.bottom,m.top,m.bottom,tb.top,tb.height].map(Math.round).join()) }
@@ -432,40 +436,24 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
     ok('Puente: las otras canciones siguen sin cejillo',!/Cejillo/.test(d.getElementById('header-tuning').textContent)&&d.getElementById('btn-anclar').hidden&&!d.querySelector('#fretboard-svg-wrap .cejillo-mastil'));
   }
 
-  // ---------- Puente, segunda versión (tresillos) ----------
-  { w=await cargar('studio.html?puente2=1');await espera(600);const d=w.document,sel=d.getElementById('song-selector');sel.value='puente-cerati-christianvib';sel.dispatchEvent(new w.Event('change'));await espera(300);
-    d.getElementById('btn-open-json').click();await espera(150);const s=JSON.parse(d.getElementById('json-editor').value);d.getElementById('btn-close-json').click();
-    let seg=0;for(const e of s.form){const [id,a,b]=Array.isArray(e)?e:[e],x=s.sections.find(y=>y.id===id);seg+=(x.tabMeasures||x.chordMeasures.filter(m=>a===undefined||(m.num>=a&&m.num<=b))).reduce((n,m)=>n+m.beats,0)*60/x.baseBpm}
-    ok('Puente 2: completa, dura como la grabación (4:02)',Math.abs(seg-242)<5,seg.toFixed(1));
-    ok('Puente 2: compases, acordes y rasgueos completos',s.sections.every(x=>(x.tabMeasures||[]).every(m=>Math.abs(m.events.reduce((n,e)=>n+e.dur,0)-m.beats)<1e-6&&m.events.every(e=>Math.abs(e.beat*m.sub-Math.round(e.beat*m.sub))<1e-6))&&(x.chordMeasures||[]).every(m=>s.chords[m.chord]&&(m.beats*(m.sub||4))%m.strum.split(' ').length===0)));
-    ok('Puente: las tres versiones están y se distinguen',[...sel.options].filter(o=>/^Puente · /.test(o.textContent)).length===3);
-    { sel.value='puente-cerati-solo-dam';sel.dispatchEvent(new w.Event('change'));await espera(300);d.getElementById('btn-open-json').click();await espera(150);const s=JSON.parse(d.getElementById('json-editor').value);d.getElementById('btn-close-json').click();
-      let seg=0;for(const e of s.form){const [id,a,b]=Array.isArray(e)?e:[e],x=s.sections.find(y=>y.id===id);seg+=(x.tabMeasures||x.chordMeasures.filter(m=>a===undefined||(m.num>=a&&m.num<=b))).reduce((n,m)=>n+m.beats,0)*60/x.baseBpm}
-      ok('Puente solo D.A.M: completa, dura como la grabación (4:02)',Math.abs(seg-242)<5,seg.toFixed(1));
-      ok('Puente solo D.A.M: compases, acordes y rasgueos completos',s.sections.every(x=>(x.tabMeasures||[]).every(m=>Math.abs(m.events.reduce((n,e)=>n+e.dur,0)-m.beats)<1e-6)&&(x.chordMeasures||[]).every(m=>s.chords[m.chord]&&(m.beats*(m.sub||4))%m.strum.split(' ').length===0)));
-      ok('Puente solo D.A.M: estribillo de quinta en Original y abierto en Fácil',s.chords.D5.orig.frets.join()==='5,5,7,-1,-1,-1'&&s.chords.D5.beg.label==='D');
-      sel.value='puente-cerati-christianvib';sel.dispatchEvent(new w.Event('change'));await espera(300); }
+  // ---------- Lista sin duplicados ----------
+  { const d=w.document,sel=d.getElementById('song-selector');
+    ok('Puente conserva un solo recorrido',[...sel.options].filter(o=>/^Puente · /.test(o.textContent)).length===1);
     { sel.value='la-noche-eterna';sel.dispatchEvent(new w.Event('change'));await espera(300);d.getElementById('btn-open-json').click();await espera(150);const s=JSON.parse(d.getElementById('json-editor').value);d.getElementById('btn-close-json').click();
       let seg=0;for(const e of s.form){const x=s.sections.find(y=>y.id===e);seg+=x.chordMeasures.reduce((n,m)=>n+m.beats,0)*60/x.baseBpm}
       ok('La noche eterna: completa, dura como la grabación (5:28)',Math.abs(seg-328)<5,seg.toFixed(1));
       ok('La noche eterna: acordes y rasgueos completos, con versión sin cejilla',s.sections.every(x=>x.chordMeasures.every(m=>s.chords[m.chord]&&(m.beats*(m.sub||4))%m.strum.split(' ').length===0))&&s.chords['C#m'].beg.frets[1]===-1&&/Dificultad ●●○○○/.test(d.body.textContent));
-      sel.value='puente-cerati-christianvib';sel.dispatchEvent(new w.Event('change'));await espera(300); }
+    }
     { sel.value='oracion-del-remanso';sel.dispatchEvent(new w.Event('change'));await espera(300);d.getElementById('btn-open-json').click();await espera(150);const s=JSON.parse(d.getElementById('json-editor').value);d.getElementById('btn-close-json').click();
       let seg=0;for(const e of s.form){const x=s.sections.find(y=>y.id===e);seg+=x.chordMeasures.reduce((n,m)=>n+m.beats,0)*60/x.baseBpm}
       ok('Oración del remanso: completa, dura como la grabación de Nahuel (5:11)',Math.abs(seg-311)<5,seg.toFixed(1));
       ok('Oración del remanso: acordes completos, F con versión sin cejilla',s.sections.every(x=>x.chordMeasures.every(m=>s.chords[m.chord]))&&s.chords.F.beg.frets[0]===-1&&/Dificultad ●●○○○/.test(d.body.textContent));
-      sel.value='puente-cerati-christianvib';sel.dispatchEvent(new w.Event('change'));await espera(300); }
+    }
     { sel.value='crimen-cerati';sel.dispatchEvent(new w.Event('change'));await espera(300);d.getElementById('btn-open-json').click();await espera(150);const s=JSON.parse(d.getElementById('json-editor').value);d.getElementById('btn-close-json').click();
       let seg=0;for(const e of s.form){const x=s.sections.find(y=>y.id===e);seg+=x.chordMeasures.reduce((n,m)=>n+m.beats,0)*60/x.baseBpm}
       ok('Crimen: completa, dura como la grabación (3:48)',Math.abs(seg-228)<5,seg.toFixed(1));
       ok('Crimen: acordes completos, cejillas con versión fácil',s.sections.every(x=>x.chordMeasures.every(m=>s.chords[m.chord]))&&s.chords['G#m7'].beg.frets[0]===-1&&/Dificultad ●●●○○/.test(d.body.textContent));
-      sel.value='puente-cerati-christianvib';sel.dispatchEvent(new w.Event('change'));await espera(300); }
-    // Suenan las 24 notas del arpegio, de a tres por pulso
-    d.getElementById('chk-countin').checked&&d.getElementById('chk-countin').click();d.querySelector('[data-speed="100"]').click();
-    const vistos=new Set(),t0=Date.now();d.getElementById('btn-play').click();
-    while(Date.now()-t0<9000&&vistos.size<24){for(const g of d.querySelectorAll('.tab-event-group'))if(g.querySelector('.tab-note-pill[fill="var(--accent)"]'))vistos.add(g.dataset.midx+':'+g.dataset.evidx);await espera(40)}
-    const dur=(Date.now()-t0)/1000;d.getElementById('btn-play').click();
-    ok('Puente 2: tocan las 24 notas en dos compases (6,4 s)',vistos.size===24&&dur>5&&dur<8,vistos.size+' en '+dur.toFixed(1));
+    }
   }
 
   // ---------- telepronter: tab y acordes en una sola columna ----------
@@ -544,10 +532,10 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
  w=await cargar('index.html?ensayo=1');
  E("st.setup=true;view='canciones';render()");
  const d=w.document;
- ok('Se muestran las veintiuna versiones de la biblioteca',d.querySelectorAll('.gd-record').length===21);
+ ok('Se muestran las dieciséis canciones sin portadas duplicadas',d.querySelectorAll('.gd-record').length===16&&new Set([...d.querySelectorAll('.gd-record strong')].map(el=>el.textContent)).size===16);
  const filter=d.querySelector('#gd-filter');
  filter.value='new';filter.dispatchEvent(new w.Event('change'));
- ok('El filtro reúne los ocho arreglos y los dos accesos al ukelele',d.querySelectorAll('.gd-record').length===8&&d.querySelectorAll('.gd-album [data-a^="tab:ukelele:"]').length===2);
+ ok('El filtro reúne los siete arreglos y los dos accesos al ukelele',d.querySelectorAll('.gd-record').length===7&&d.querySelectorAll('.gd-album [data-a^="tab:ukelele:"]').length===2);
  filter.value='';filter.dispatchEvent(new w.Event('change'));
  const refs=()=>[...d.querySelectorAll('.gd-refs a')];
  ok('Siete fichas con enlaces distintos de tutorial, ukelele y referencia',d.querySelectorAll('.gd-refs li').length===7&&new Set(refs().map(a=>a.href)).size===20&&!d.querySelector('.gd-refs [data-open]'));
@@ -750,6 +738,29 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
  ok('Cambiar de versión con una canción completa en cola conserva un tablero válido',!errors.length&&select.value==='puente-cerati'&&d.querySelectorAll('#section-list>*').length>5,errors[0]);
 }
 
+// Los cambios dentro del compás no deben acortar la cuenta de entrada.
+{
+ const v=[$app.style.width,$app.style.height];
+ $app.style.width='1366px';$app.style.height='704px';
+ w=await cargar('studio.html?full=1&mode=detalle&song=luna');
+ await espera(400);
+ const d=w.document,m=d.querySelector('#tu-main');
+ ok('Luna · ejercicio y guía caben a zoom normal',m.clientHeight>0&&m.scrollHeight<=m.clientHeight+1&&m.scrollWidth<=m.clientWidth+1);
+ ok('Luna · la primera fila abarca el compás entero',m.querySelectorAll('.tu-full-bar [data-cell]').length===16);
+ d.querySelector('[data-tu=play]').click();
+ await espera(120);
+ ok('Luna · cuenta desde el primer pulso del 4/4',d.querySelector('#tu-status strong')?.textContent==='1');
+ d.querySelector('[data-tu=play]').click();
+ [$app.style.width,$app.style.height]=v;
+ w=await cargar('studio.html?full=1&mode=detalle&song=todas-las-hojas');
+ await espera(350);
+ w.document.querySelector('[data-part="8"]').click();
+ w.document.querySelector('[data-step="punteo"]').click();
+ ok('Punteo · se leen el traste 10 y la indicación para estirar',w.document.querySelector('#tu-lead-tab svg')?.textContent.includes('↑ 1 tono10'));
+ w.document.querySelector('[data-step="notas"]').click();
+ w.document.querySelector('.tu-chips [data-item="3"]').click();
+ ok('Compás 38 · dos apagados de cinco y cuatro cuerdas',w.document.querySelectorAll('#tu-tab svg text').length>9&&w.document.querySelector('#tu-tab svg').textContent.split('×').length===10);
+}
 // ---------- folclore ----------
   {
     w=await cargar('index.html?t=folk');

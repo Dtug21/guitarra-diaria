@@ -30,11 +30,11 @@ function montarEnsayo(api){
     return seq.slice(l.k,r.k+1).map((t,i)=>({...t,a:i? t.a:l.j,b:l.k+i===r.k&&end?.k===r.k?end.j-1:t.b}));
   }
   function seconds(){
-    return Math.round(seq.reduce((v,t)=>v+bars(t).slice(t.a,t.b+1).reduce((x,m)=>x+(m.beats||4),0)*60/Math.max(30,Math.round(section(t).baseBpm*s.speedPct/100)),0))
+    return Math.round(seq.reduce((v,t)=>v+bars(t).slice(t.a,t.b+1).reduce((x,m)=>x+(m.beats||4),0)*60/Math.max(30,s.speedPct===100?section(t).baseBpm:Math.round(section(t).baseBpm*s.speedPct/100)),0))
   }
   function persist(){
     if(changingSong||restoring||s.leccion||!embedded||!seq.length||!meta())return;
-    const snap={speed:s.speedPct,queue:s.cola.map(({i,tab,a,b})=>({i,tab,a,b})),pos:at(),bar:s.measureIdx,part:s.sectionIndex,section:label(items()[at()]),target:s.hybridPlayTarget,loop:[s.loopStart,s.loopEnd],whole:s.completa,voice:s.voicingMode,click:s.metronomeEnabled,guitar:s.guitarEnabled,count:s.countInEnabled,help,stage,mode,from,to,goalAt,seconds:seconds()};
+    const snap={revision:song().revision,speed:s.speedPct,queue:s.cola.map(({i,tab,a,b})=>({i,tab,a,b})),pos:at(),bar:s.measureIdx,part:s.sectionIndex,section:label(items()[at()]),target:s.hybridPlayTarget,loop:[s.loopStart,s.loopEnd],whole:s.completa,voice:s.voicingMode,click:s.metronomeEnabled,guitar:s.guitarEnabled,count:s.countInEnabled,help,stage,mode,from,to,goalAt,seconds:seconds()};
     const stamp=s.songId+JSON.stringify(snap);if(lastSave===stamp)return;
     try{put(s.songId,snap,true);lastSave=stamp}catch{if(!warning){warning=true;notify('No pude guardar el ensayo. Revisa el espacio del dispositivo.')}}
   }
@@ -49,15 +49,15 @@ function montarEnsayo(api){
     s.metronomeEnabled=r.click!==false;s.guitarEnabled=r.guitar!==false;s.countInEnabled=r.count!==false;
     s.autoSpeedEnabled=false;
     sync();api.setVoice(r.voice==='orig'?'orig':'beg');
-    const q=r.queue;
+    const q=r.revision===song().revision?r.queue:null;
     if(Array.isArray(q)&&q.length&&q.length<1000&&q.every(t=>t&&section(t)&&typeof t.tab==='boolean'&&Number.isInteger(t.a)&&Number.isInteger(t.b)&&t.a>=0&&t.b>=t.a&&t.b<bars(t).length)){
       queue(q,!!r.whole);load(clamp(r.pos,0,q.length-1));
-    }else if(r.speed){
+    }else if(r.speed&&r.revision===song().revision){
       selectSection(clamp(r.part,0,song().sections.length-1));
       if(song().sections[s.sectionIndex].type==='hybrid'&&r.target==='chords')s.hybridPlayTarget='chords';
     }else if(action!=='detalle'&&action!=='mesa')queue(seq,true);
-    if(api.isTab()&&r.loop&&r.loop[0]>=0&&r.loop[1]>=r.loop[0]&&r.loop[1]<api.active().length){s.loopStart=r.loop[0];s.loopEnd=r.loop[1]}
-    const part=items()[at()];s.measureIdx=clamp(r.bar??part.a,part.a,part.b);
+    if(r.revision===song().revision&&api.isTab()&&r.loop&&r.loop[0]>=0&&r.loop[1]>=r.loop[0]&&r.loop[1]<api.active().length){s.loopStart=r.loop[0];s.loopEnd=r.loop[1]}
+    const part=items()[at()];s.measureIdx=clamp(r.revision===song().revision?r.bar??part.a:part.a,part.a,part.b);
     s.step16=0;mode=r.mode==='enlace'&&s.cola.length?'enlace':'libre';restoring=false;
     views();speed();lastSave='';
     if(action!=='detalle'&&action!=='mesa'){
@@ -97,9 +97,10 @@ function montarEnsayo(api){
   function drawMap(t,m){
     live.hidden=help>=3;if(live.hidden||!live.open)return;
     const capo=Number(song().capo)||0, lang=[0,1,2].includes(notation)?notation:0;
-    let notes=[],shape=[],v;
+    let notes=[],shape=[],v,muted=false;
     if(t.tab){
       const ev=(m.events||[]).filter(e=>e.beat<=s.step16/step(m)+.001).at(-1);
+      muted=ev?.tech==='mute';
       const ns=s.voicingMode==='beg'&&ev?.begNotes?ev.begNotes:ev?.notes;
       if(ev?.tech!=='rest')notes=(ns||[]).map(n=>[6-n.s,+n.f])
     }else{
@@ -108,7 +109,7 @@ function montarEnsayo(api){
       notes=shape
     }
     Diapason.follow($('en-position-map'),notes,{capo,lang,shape});
-    $('en-pitches').textContent=(capo?'Cejillo '+capo+' · Trastes de TAB relativos al cejillo. ':'')+(t.tab?(Diapason.caption(notes,capo,lang)||'Silencio'):'Posición de '+name(m.chord)+' · T = traste · D = dedo');
+    $('en-pitches').textContent=(capo?'Cejillo '+capo+' · Trastes de TAB relativos al cejillo. ':'')+(t.tab?(Diapason.caption(notes,capo,lang)||(muted?'Apagado':'Silencio')):'Posición de '+name(m.chord)+' · T = traste · D = dedo');
     $('en-frets').innerHTML=v?Diapason.strip(v.frets,lang,capo,v.fingers):''
   }
   live.ontoggle=()=>{if(!stage)return;try{put(s.songId,{live:live.open})}catch{notify('No se guardó la vista del mástil.')}draw(true)};
@@ -168,13 +169,13 @@ function montarEnsayo(api){
       $('en-hint').textContent=help>=3?'':j===t.b&&nxt&&nxt!==t?'Prepara la entrada · '+label(nxt):mode==='concierto'?'Si te pierdes, vuelve a entrar sin detener el pulso.':t.tab?(m.coachTip||'Escucha primero y luego toca con la guía.'):'Mantén la mano derecha en movimiento.';
       const rec=practices(sec,song().chords)[0];
       $('en-practice').innerHTML=(!p&&mode!=='concierto'&&rec&&embedded)?`<button data-drill="${esc(rec.les)}">Ejercicio · ${esc(window.PRACTICAS[rec.les]||rec.why)}</button><button data-do="section">Aislar parte</button>`:'';
-      $('en-beat').innerHTML=Array.from({length:m.beats||4},(_,b)=>`<i>${b+1+(m.beatOffset||0)}</i>`).join('');
+      $('en-beat').innerHTML=Array.from({length:m.barBeats||m.beats||4},(_,b)=>`<i>${b+1+(m.barBeats?0:m.beatOffset||0)}</i>`).join('');
       $('en-beat').hidden=help===5&&!count;
       const nBars=l.reduce((a,x)=>a+x.b-x.a+1,0),done=l.slice(0,k).reduce((a,x)=>a+x.b-x.a+1,0)+j-t.a;
       $('en-track').firstChild.style.width=(done+1)*100/nBars+'%';
       persist()
     }
-    Array.from($('en-beat').children).forEach((el,b)=>el.classList.toggle('on',p&&(count?(m.beats-s.countInRemaining):beat)===b));
+    Array.from($('en-beat').children).forEach((el,b)=>el.classList.toggle('on',p&&(count?((m.barBeats||m.beats)-s.countInRemaining):beat+(m.barBeats?m.beatOffset||0:0))===b));
     strum();
   }
   function strum(){
@@ -398,7 +399,7 @@ function montarEnsayo(api){
   $('en-mic').hidden=!embedded;
   if(!embedded)root.querySelector('[data-do="exit"]').textContent='‹ Estudio';
   if(embedded){
-    const id=params.get('song');restore(api.library().some(x=>x.id===id)?id:s.songId,params.get('mode'));
+    const id=Ruta.songId(params.get('song'));restore(api.library().some(x=>x.id===id)?id:s.songId,params.get('mode'));
     $('song-selector').addEventListener('change',()=>{persist();changingSong=true},true);
     $('song-selector').addEventListener('change',()=>{changingSong=false;mode='libre';restore(s.songId,'mesa');send({gdMode:'mesa',id:s.songId})});
     $('btn-salir').addEventListener('click',()=>{pause(false);persist()},true);

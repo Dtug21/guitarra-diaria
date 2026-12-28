@@ -2,14 +2,13 @@
    El catálogo también se usa en la portada. Solo el estudio expande los compases. */
 const Canciones=(()=>{
   const catalog=[
-    ['nubecita','Nubecita','Wuicho Kun','Rasgueo · Tutorial',2,1],
+    ['nubecita','Nubecita','Wuicho Kun','Rasgueo · 113 compases',3,1],
     ['luchin','Luchín','Víctor Jara','Arpegio · Cejillo 1',4,2],
-    ['todas-las-hojas','Todas las hojas son del viento','Pescado Rabioso','Acompañamiento',3,5],
+    ['todas-las-hojas','Todas las hojas son del viento','Pescado Rabioso','TAB acústica · 44 compases',4,5],
     ['a-primera-vista','A primera vista','Pedro Aznar','Arpegio guiado',4,4],
-    ['luna','Luna','Zoé','MTV Unplugged · Base',2,0],
+    ['luna','Luna','Zoé','MTV Unplugged · Acústica',2,0],
     ['take-on-me','Take On Me','a-ha','Unplugged · Cejillo 2',4,3],
-    ['deja-volar','Deja la vida volar','Pedro Aznar','Estudio parcial · Cejillo 2',4,7],
-    ['volar-jara','Deja la vida volar','Víctor Jara','Cachimbo · Cejillo 7',4,2]
+    ['volar-jara','Deja la vida volar','Víctor Jara','Cachimbo · Cejillo 7',4,2],
   ];
   // Desde la sexta cuerda a la primera. El guion indica un dedo libre.
   const shapes={
@@ -37,11 +36,17 @@ const Canciones=(()=>{
     const events=[],slots=grid.split(' ');
     slots.forEach((token,i)=>{
       if(token==='-'&&i)return;
-      const notes=Array.from(token.matchAll(/([1-6])(\d)/g),m=>({s:+m[1],f:+m[2]}));
+      const notes=Array.from(token.matchAll(/([1-6])(?:\[(\d+)\]|(\d))/g),m=>({s:+m[1],f:+(m[2]??m[3])}));
       const tech=token==='-'||token==='r'?'rest':token.includes('h')?'hammer-on-target':token.includes('/')?'slide':'let-ring';
       let end=i+1;
       while(slots[end]==='-')end++;
-      events.push({beat:i/sub,dur:(end-i)/sub,notes,tech});
+      const event={beat:i/sub,dur:(end-i)/sub,notes,tech};
+      if(token[0]==='↓'||token[0]==='↑')event.pick=token[0]==='↓'?'D':'U';
+      // X4 apaga de la primera a la cuarta. Puede coincidir con bajos que sí suenan.
+      const mute=token.match(/X([1-6])$/);
+      if(mute&&!notes.length)event.tech="mute";
+      if(mute)event.mutedStrings=Array.from({length:+mute[1]},(_,j)=>j+1);
+      events.push(event);
     });
     return events;
   }
@@ -70,14 +75,15 @@ const Canciones=(()=>{
       const ms=bars.flatMap(bar=>{
         const n=num++;
         const parts=typeof bar==='string'?[[bar,options.beats||4,pattern]]:bar;
-        const meter=options.meter||parts.reduce((sum,p)=>sum+p[1],0)+'/4';
+        const barBeats=parts.reduce((sum,p)=>sum+p[1],0);
+        const meter=options.meter||barBeats+'/4';
         let offset=0;
         return parts.map(([chord,beats,strum='↓'])=>{
           if(strum!=='·'&&!chords[chord])chords[chord]=voicing(chord,options.shapes);
           const beatOffset=offset;
           offset+=beats;
           const rest=strum==='·'&&!chords[chord];
-          return {num:n,meter,beats,sub:options.sub||4,beatOffset,chord:rest?'Silencio':chord,strum,
+          return {num:n,meter,beats,barBeats,sub:options.sub||4,beatOffset,chord:rest?'Silencio':chord,strum,
             cue:rest&&chord!=='Silencio'?chord:undefined,coachTip:tip};
         });
       });
@@ -93,24 +99,11 @@ const Canciones=(()=>{
     }
     function finish(form){
       const stages=sections.map((s,i)=>({badge:'Paso '+(i+1),scope:s.measureRangeLabel,title:s.name,text:s.description}));
-      return {id,title:id==='volar-jara'||id==='deja-volar'?title+' · '+artist:title,artist,studyNote:intro,partial:index===6,tuning:'EADGBE',capo,chords,sections,transitions:{},specialChords:[],
+      return {id,title,artist,studyNote:intro,revision:[0,2,4].includes(index)?42:undefined,tuning:'EADGBE',capo,chords,sections,transitions:{},specialChords:[],
         form:form||sections.map(s=>s.id),guide:{title:'Cómo tocar '+title,intro,stages,
           techniques:[{title:'Manos y pulso',bullets}]}};
     }
     return {tab,rhythm,labels,finish};
-  }
-
-  function nube(){
-    const a=arrange(0,120,0,'Acompañamiento del tutorial de Wuicho Kun. El tempo y el reparto de los golpes son orientativos. Practica el contraste entre estrofa, coro y pasaje suave.',
-      ['Ensaya el apagado del minuto 0:25 sobre Do. X es un golpe seco.','En el coro, levanta la palma y conserva el movimiento.','Adorno opcional de 3:44. En Do, pisa la cuarta cuerda en el segundo traste con el medio después de pulsarla al aire.']);
-    const muted='↓ · X ↑ X ↑ ↓ ·',loop=repeat(4,['Am','F','C','C']);
-    const verse=a.rhythm('Estrofa · con apagados','Cuenta cuatro pulsos en Do. En el compás siguiente cambia a Fa en el tercer pulso y vuelve a Do al empezar la frase.',
-      repeat(4,['C',[['C',2,'↓ · X ↑'],['F',2,'X ↑ ↓ ·']]]),muted);
-    const pre=a.rhythm('Antes del coro','Desde 1:41, mantén el golpe seco. Quédate dos compases en Do al final de cada vuelta.',loop,muted);
-    const chorus=a.rhythm('Coro · abierto','Desde 2:16, deja sonar las cuerdas. Adelanta la mano izquierda al cambio de La menor a Fa.',loop);
-    const hum=a.rhythm('Tarareo','Mantén la vuelta de cuatro compases durante el tarareo de 2:50. Baja la intensidad al final.',loop.slice(0,4));
-    const soft=a.rhythm('Pasaje suave','Desde 3:00, da un solo golpe largo por compás. Cuenta en voz baja hasta volver al coro abierto.',loop,'↓');
-    return a.finish([verse,pre,chorus,hum,soft,chorus]);
   }
 
   function luchin(){
@@ -137,30 +130,6 @@ const Canciones=(()=>{
     [20,21].forEach(n=>a.labels(n,[[0,'F#sus4']]));
     const pair=[verse,end,verse,end];
     return a.finish([intro,...pair,inter,again,...pair,inter,close]);
-  }
-
-  function hojas(){
-    const a=arrange(2,80,0,'Base de los 44 compases de la captura. El descenso y el cierre se estudian en tablatura. La estrofa y el estribillo tienen rasgueos simplificados. En el solo se toca la base de la guitarra acústica.',
-      ['La primera postura del vídeo de D.A.M. se ve en 1:23. En Em7/D* toca solo las cuatro primeras cuerdas (xx0430).','Practica el descenso Sol, Fa sostenido, Fa, Mi sin apretar las cuerdas agudas.','En el solo de 11:06 del vídeo, sigue los acordes de la base.']);
-    const cd=[['C',2,'↓ · ↓ ↑'],['D',2,'↓ · ↓ ↑']],gg=[['G',3,'↓ · ↓ ↑ ↓ ·'],['G7',1,'↓ ↑']];
-    const turn=[['G',1],['G6',1],['G7',1],['C',1]],cut=[['C',2,'↓ · ↓ X'],['D',2,'↓ ↑ X ↑']];
-    for(const i of [1,2]){
-      a.rhythm('Estrofa '+i,'Alterna las dos posturas de cuatro cuerdas. Mantén el pulgar sobre la cuarta.',repeat(2,['Em7/D*','Dm7']),'↓ · ↓ ↑ ↓ · ↓ ↑');
-      a.tab('Bajo descendente '+i,'Toca Sol y sostén el acorde. Baja por la sexta cuerda del tercer traste al segundo, al primero y al aire. El compás de enlace dura un solo pulso.',
-        ['132330405263 - - - - - - - 132330405263 - - - 62 - - -',
-         '61 - - - 102030425260 - - - - - - - - - 425260 -','425260 - - -'],'4/4 · 1/4');
-      const start=i===1?5:22;
-      a.labels(start,[[0,'G'],[3,'G/F#']]);
-      a.labels(start+1,[[0,'G/F'],[1,'Em']]);
-      a.rhythm('Estribillo '+i,'Reparte Do y Re en mitades. Cambia a Sol séptima en el cuarto pulso.',[cd,gg,cd,gg,cd,'G','Fmaj7','G','Fmaj7','G']);
-    }
-    a.rhythm('Solo · acompañamiento','Cuenta un compás en silencio. En los cortes con X, detén las cuerdas sin perder el pulso.',
-      [[['Silencio',4,'·']],cd,turn,cut,turn,cd,turn,cd]);
-    a.tab('Cierre en la guitarra acústica','En Sol alterna el bajo y las cuerdas agudas. Deja la primera al aire, añade el índice en el primer traste y termina con la quinta cuerda en el cuarto traste.',
-      ['30405263 - - - 132330 - 132330 - 102030405263 - - - 112030405263 - 112030405263 -','1020304254 - - - - - - - - - - - - - - -']);
-    a.labels(43,[[0,'G'],[2,'G6'],[3,'G7']]);
-    a.labels(44,[[0,'C#m7♭5']]);
-    return a.finish();
   }
 
   function vista(){
@@ -203,22 +172,25 @@ const Canciones=(()=>{
   }
 
   function luna(){
-    const a=arrange(4,120,0,'Guitarra acústica de la captura MTV Unplugged. Base a corcheas con la entrada de Fa simplificada. Los huecos de esta pista se cuentan en silencio para practicar la reentrada. La versión de ukelele está en su curso.',
-      ['Desliza la figura de Fa mayor séptima dos trastes para tocar Sol sexta. La primera sigue al aire.','Cuenta las pausas en grupos de cuatro compases. Mantén el metrónomo encendido.']);
-    const g='G6 alto',loop=['Fmaj7',g,'Am',g],chorus=['Fmaj7',g],strum='↓ ↑ ↓ ↑ ↓ ↑ ↓ ↑';
+    const a=arrange(4,120,0,'Guitarra acústica de la captura MTV Unplugged. Se conservan los 126 compases, las pausas y el Sol ligado del final. Los grupos de rasgueos se regularizaron donde la imagen no permite leer todos los ataques.',
+      ['Desliza la postura de Fa dos trastes para llegar a Sol sexta. Mantén la primera al aire.','Cuenta las pausas en grupos de cuatro compases. Deja el clic encendido para volver a tiempo.']);
+    const g='G6 alto',strum='↓ · ↓ ↑ ↓ ↑ · ↑ ↓ · ↓ ↑ ↓ ↑ · ↑';
+    // La primera negra de la vuelta se toca antes del cambio a Fa.
+    const pickup=[['Am',1,'↓ · · ·'],['Fmaj7',3,strum.split(' ').slice(4).join(' ')]];
+    const loop=[pickup,g,'Am',g],chorus=[pickup,'Fmaj7',g,g];
     const pause=(name,n,tip,remaining=0)=>a.rhythm(name,tip,Array.from({length:n},(_,i)=>{
       const left=remaining+n-i;
-      return [[left===1?'Entra en Fa →':'Faltan '+left,4,'·']];
+      return [[left===1?'Entra en La menor →':'Faltan '+left,4,'·']];
     }));
-    a.rhythm('Introducción','Toca las cuatro cuerdas agudas en Fa y Sol. Añade la quinta en La menor.',repeat(4,loop),strum);
-    a.rhythm('Estrofa','Conserva la alternancia de la muñeca, incluso en el cambio de posición.',repeat(4,loop),strum);
-    a.rhythm('Precoro','Cuenta cuatro vueltas y prepárate para el primer descanso.',repeat(4,loop),strum);
-    pause('Pausa corta',4,'Cuenta cuatro compases de cuatro pulsos antes de volver a Fa.');
-    a.rhythm('Coro','Alterna Fa y Sol sin volver a La menor.',repeat(8,chorus),strum);
+    a.rhythm('Introducción','Toca La menor en el primer pulso y cambia a Fa en el segundo. En Fa y Sol usa las cuatro cuerdas agudas.',repeat(4,loop),strum);
+    a.rhythm('Estrofa','Mantén la muñeca en movimiento entre los grupos de golpes.',repeat(4,loop),strum);
+    a.rhythm('Precoro','Cuenta cuatro vueltas y prepárate para la pausa.',repeat(4,loop),strum);
+    pause('Pausa corta',4,'Cuenta cuatro compases antes de volver a La menor.');
+    a.rhythm('Coro','Abre con un pulso de La menor, pasa a Fa y toca dos compases de Sol. Repite cuatro veces.',repeat(4,chorus),strum);
     pause('Pausa instrumental',8,'Cuenta ocho compases. La guitarra sigue en silencio durante el precoro siguiente.',16);
-    pause('Segundo precoro · espera',16,'Cuenta cuatro grupos de cuatro compases y vuelve a entrar en Fa.');
-    a.rhythm('Regreso del coro','Entra en Fa después del silencio largo. Acentúa el primer golpe de cada grupo.',repeat(12,chorus),strum);
-    a.rhythm('Final','Recupera La menor y mantén el último Sol durante dos compases. El compás 126 prolonga el anterior sin un ataque nuevo.',[...repeat(2,loop),[[g,4]],[[g,4,'·']]],strum);
+    pause('Segundo precoro · espera',16,'Cuenta cuatro grupos de cuatro compases y vuelve a entrar en La menor.');
+    a.rhythm('Regreso del coro','Retoma el gesto del primer coro y repítelo seis veces.',repeat(6,chorus),strum);
+    a.rhythm('Final','Vuelve a La menor. Mantén el último Sol durante dos compases sin volver a pulsarlo.',[...repeat(2,loop),[[g,4]],[[g,4,'·']]],strum);
     return a.finish();
   }
 
@@ -287,29 +259,8 @@ const Canciones=(()=>{
     return a.finish();
   }
 
-  // Los acordes del PDF de Aznar llevan trastes absolutos. La tablatura de Púa
-  // utiliza posiciones relativas al cejillo y el motor suma esos dos trastes.
-  function volar(){
-    const a=arrange(6,80,2,'Estudio parcial de la versión de Pedro Aznar con cejillo en el segundo traste. Se muestran posiciones relativas al cejillo. En el coro se conserva el salto a las séptimas agudas. El PDF advierte que pueden faltar acordes del coro. Los tiempos son de práctica y se muestran en cuatro pulsos. La partitura de Víctor Jara usa otro arreglo.',
-      ['En la introducción alterna el pulgar en la quinta con el índice en la tercera. Deja vibrar la cuerda al aire.','Estudia por separado las posiciones de séptima del coro. Elige una velocidad que te permita llegar al siguiente bajo.']);
-    const ost='54 55 57 30 - 55 54 30 - 55 57 30 - 55 54 30';
-    a.tab('Introducción','Espera medio pulso antes del primer bajo. Repite la figura sin apagar la tercera cuerda.',
-      ['- - 57 30 - 55 54 30 - 55 57 30 - 55 54 30',ost,ost,ost]);
-    a.tab('Entrada de la voz','Al subir al traste nueve pasa de la tercera cuerda al aire a la segunda.',
-      [ost,ost,'54 55 57 20 47 56 20 47 59 20 47 56 20 47 53 30','42 55 30 44 57 - 30 55 54 - 30 55 57 30 - -']);
-    const aznar={Bm:shapes.Am,A:['355433','134211'],'G#7♭5':['2x221x','2-341-'],
-      'C#7':['x24242','-13141'],D7:['x35353','-13141'],G7:[[-1,8,10,8,10,8],'-13141'],
-      'F#7':['x79797','-13141'],B7:shapes.A7,Bm7:['x02010','--2-1-'],'F#m':shapes.Em};
-    const pair=(x,y)=>[[x,2],[y,2]];
-    a.rhythm('Coro · aproximación','Usa golpes largos. Practica primero los cambios de séptimas y luego une las dos vueltas.',
-      repeat(2,['Bm','A',pair('G#7♭5','C#7'),[['D7',1],['C#7',1],['G7',1],['F#7',1]]]),'↓',{shapes:aznar});
-    a.rhythm('Respuesta','Haz dos pulsos por postura y deja sonar el último Fa sostenido menor.',
-      [pair('B7','A'),pair('G#7♭5','F#m'),pair('Bm7','A'),pair('G#7♭5','F#m')],'↓',{shapes:aznar});
-    return a.finish();
-  }
-
   function volarJara(){
-    const a=arrange(7,67,7,'Acompañamiento de guitarra de la partitura de Víctor Jara, páginas 75 y 76. Cejillo en 7. Los nombres indican el acorde que se oye y los diagramas muestran la postura desde el cejillo. La quena, la voz y el bombo quedan fuera de la guía.',
+    const a=arrange(6,67,7,'Acompañamiento de guitarra de la partitura de Víctor Jara, páginas 75 y 76. Cejillo en 7. Los nombres indican el acorde que se oye y los diagramas muestran la postura desde el cejillo. La quena, la voz y el bombo quedan fuera de la guía.',
       ['El original indica negra a 100. Marca dos pulsos grandes por compás a unos 67 BPM y divide cada uno en tres.','Em suena con postura de La menor. Para Bm usa Mi menor. El rasgueo del compás 9 se mantiene donde la partitura da solo el cifrado.','Sigue las dos casillas de cada repetición. Tras el primer cierre vuelve al inicio y en la segunda vuelta deja sonar el Mi menor final.']);
     const f='F#m/B',e='Em',b='Bm';
     const full='↓ ↑ ↓ X ↓ ↑';
@@ -336,6 +287,95 @@ const Canciones=(()=>{
     const cycle=[opening,arp,arpEnd,arp,cue,verse,ending,verse,link,refrain,chorusEnd,refrain,reply];
     return a.finish([...cycle,back,...cycle,last]);
   }
-  const build=()=>[nube(),luchin(),hojas(),vista(),luna(),takeOnMe(),volar(),volarJara()];
+  function hojasAcustica(){
+    const a=arrange(2,80,0,'Acompañamiento de guitarra acústica en los 44 compases de la captura. Las flechas, los tresillos y la duración de algunos ataques son orientativos. Para practicar el punteo del tutorial, abre Solo y elige Punteo.',
+      ['Toca solo las cuerdas con número. Las cruces indican un roce apagado.','En los compases 7 y 24 cuenta un solo pulso.','Al llegar al 35 deja pasar cuatro pulsos antes de entrar en Do.']);
+    // Cada grupo separado por una barra vertical corresponde a una negra.
+    const bar=line=>line.split('|').map(group=>{
+      const hits=group.trim().split(' ');
+      return hits.map(hit=>[hit,...Array(4/hits.length-1).fill('-')].join(' ')).join(' ');
+    }).join(' ');
+    const verse=shape=>bar('↓'+shape+'|↓'+shape+' ↑'+shape+'|↓'+shape+'|↑'+shape+' ↑'+shape+' - -');
+    const cd=bar('↓1021304253|↑1021304253|↓12233240|↑12233240');
+    const g7=bar('↓30405263 ↑132330|↑132330 ↓30405263|↑30 - ↓30405263 -|↓112030405263 - ↑112030405263 ↑112330405263');
+    const low=bar('↓30405263 ↑132330|↓30405263 ↑30405263|↓30405263 - ↑30405263 ↑30405263|↑132330 ↓30405263');
+    const maj=bar('↓1021324361 - - ↑10213243|↓1021324361 -|↓1021324361 ↑10213243|↓1021324361 ↑2132');
+    const g=bar('↓132330405263 - - ↑132330|↓132330405263 -|↓132330405263 ↑132330|↓132330405263 ↑132330');
+    const end=bar('↓132330405263 - - ↑132330|↓132330405263|-|-');
+    for(const i of [1,2]){
+      const n=i===1?1:18;
+      a.tab('Estrofa '+i,'Deja la cuarta al aire en las dos posturas. En el último pulso junta las dos subidas.',
+        repeat(2,[verse('10233440'),verse('11213240')]));
+      a.tab('Bajo descendente '+i,'Mantén las agudas mientras bajas por la sexta. El último compás dura un solo pulso.',[
+        '↓132330405263 - - - 5363 - ↓132330405263 - - 62 - -',
+        '61 - - ↓102030425260 - - - - - - - 425260','425260 - -'
+      ],'4/4 · 1/4',3);
+      a.tab('Estribillo '+i,'Separa las cuatro cuerdas graves de Sol de la respuesta en las agudas. Cambia de Do a Re en el tercer pulso.',[cd,g7,cd,g7,cd,low]);
+      a.tab('Salida del estribillo '+i,'En Fa mayor séptima suelta la primera cuerda. Deja sonar el último Sol.',[maj,g,maj,end]);
+      for(let k=0;k<4;k++)a.labels(n+k,[[0,k%2?'Dm7':'Em7/D*']]);
+      a.labels(n+4,[[0,'G'],[3,'G/F#']]);
+      a.labels(n+5,[[0,'G/F'],[1,'Em']]);
+      for(const j of [7,9,11])a.labels(n+j,[[0,'C'],[2,'D']]);
+      for(const j of [8,10])a.labels(n+j,[[0,'G'],[3,'G7']]);
+      for(const j of [12,13,14,15,16])a.labels(n+j,[[0,j%2?'Fmaj7':'G']]);
+    }
+    const stop=bar('↓1021304253|↑1021304253 - - X5|↓12233240 ↑12233240|X4 - ↓12233240 ↑12233240');
+    // Doce subdivisiones para combinar el corte de semicorchea con el tresillo.
+    const turn=['↓30405263','↑132330','↓102030405263','↓112030405263'].flatMap((hit,i)=>{
+      const beat=Array(12).fill('-');beat[0]=hit;
+      if(i===1)beat[9]='5263X4';
+      if(i===2)beat[8]='↓30405263';
+      if(i===3)beat[6]='↑1021304253';
+      return beat;
+    }).join(' ');
+    const expand=grid=>grid.split(' ').map(t=>t+' - -').join(' ');
+    a.tab('Solo · acompañamiento','Espera cuatro pulsos en el 35. En las cruces apoya la palma sobre las cuerdas indicadas y roza con la púa.',
+      [expand(bar('r|-|-|-')),expand(cd),turn,expand(stop),turn,expand(cd),turn,expand(cd)],'4/4',12);
+    for(const j of [36,38,40,42])a.labels(j,[[0,'C'],[2,'D']]);
+    for(const j of [37,39,41])a.labels(j,[[0,'G'],[2,'G6'],[3,'G7'],[3.5,'C']]);
+    a.tab('Cierre','Pasa la primera cuerda del aire al primer traste. En el acorde final evita la sexta y deja vibrar las otras cinco.',
+      [bar('↓30405263 ↑132330|↑132330 ↓102030405263|-|↓112030405263 ↑112030405263'),bar('↓1020304254|-|-|-')]);
+    a.labels(43,[[0,'G'],[1.5,'G6'],[3,'G7']]);
+    a.labels(44,[[0,'C#m7♭5']]);
+    const song=a.finish();
+    const solo=song.sections.find(x=>x.tabMeasures[0].num===35);
+    // El ejercicio de punteo en 12:42–12:54 no alarga el acompañamiento.
+    const phrase=[
+      '1[10] - - - 1[10] - 1[10] - 2[12] - 2[10] - 2[12] - - -',
+      '2[10] - - - 2[10] - 28 - 39 - 28 - - - 39 -',
+      '28 - 37 - 39 - 28 - 47 - 49 - 37 - 47 -',
+      '45 - - - - - - - - - - - - - - -'
+    ];
+    solo.lead=phrase.map((grid,i)=>{
+      const events=decode(grid,4);
+      for(const e of events.slice(0,[2,1,0,0][i])){
+        e.tech='bend';e.chordLabel='↑ 1 tono';
+      }
+      return {num:36+i,beats:4,sub:4,meter:'4/4',events,coachTip:i<2?
+        'Tutorial 12:42 · Estira un tono desde el traste 10 hasta que suene como el 12. Ritmo adaptado para practicar.':
+        'Tutorial 12:50 · Alterna la segunda y la tercera cuerda. Termina en el traste 5 de la cuarta.'};
+    });
+    return song;
+  }
+
+  function nubeVideo(){
+    const a=arrange(0,123.33,0,'Acompañamiento ajustado al videoclip de 3:51. Empieza hacia 0:02 y termina con el Do de 3:40. Se omiten los sonidos ambientales. El rasgueo es una guía en subdivisión ternaria.',
+      ['Cuenta cuatro pulsos y divide cada uno en tres. La subida cae en la última casilla.','Los tiempos de cada parte corresponden al videoclip. Para ver la técnica de apagado abre el tutorial en 0:25.']);
+    const muted='↓ · · X · ↑ ↓ · · X · ↑',open='↓ · ↑ ↓ · ↑ ↓ · ↑ ↓ · ↑';
+    const loop=repeat(4,['Am','F','C','C']),verse=['C',[['C',2,'↓ · · X · ↑'],['F',2,'↓ · ↑ · ↑ ·']]];
+    const rhythm=(name,tip,bars,pattern)=>a.rhythm(name,tip,bars,pattern,{sub:3});
+    rhythm('Introducción','0:02 · Alterna Do con un paso breve por Fa al final de cada dos compases.',repeat(4,verse),muted);
+    rhythm('Estrofa','0:17 · Conserva el gesto de la introducción. Quédate en Do dos compases más para entrar en La menor.',[...repeat(4,verse),'C','C'],muted);
+    rhythm('Antes del coro','0:37 · La menor, Fa y dos compases de Do. Repite cuatro veces y abre la mano al final.',loop,muted);
+    rhythm('Coro abierto','1:08 · Deja vibrar los acordes. Mantén las subidas ligeras.',loop,open);
+    rhythm('Tarareo','1:39 · Haz tres vueltas y baja la intensidad al final de la tercera.',loop.slice(0,12),open);
+    rhythm('Pasaje suave','2:02 · Da un golpe por compás. Cuenta hasta cuatro incluso cuando el sonido se apague.',loop,'↓');
+    rhythm('Regreso del coro','2:33 · Recupera las subidas y prepara Fa antes de terminar La menor.',loop,open);
+    rhythm('Últimas vueltas','3:05 · Repite tres veces y prepara el regreso a Do.',loop.slice(0,12),open);
+    rhythm('Salida','3:28 · Recupera el gesto del inicio durante tres vueltas.',repeat(3,verse),muted);
+    rhythm('Último Do','3:40 · Toca una vez y deja que el acorde se apague.',['C'],'↓');
+    return a.finish();
+  }
+  const build=()=>[nubeVideo(),luchin(),hojasAcustica(),vista(),luna(),takeOnMe(),volarJara()];
   return {catalog,build};
 })();

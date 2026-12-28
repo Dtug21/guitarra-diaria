@@ -14,6 +14,7 @@ function montarLeccion(api){
     mano:['Acordes','Arma los acordes'],
     ritmo:['Ritmo','La mano derecha sola'],
     cambios:['Cambios','De un acorde al otro'],
+    punteo:['Punteo','Punteo del tutorial'],
     notas:['Notas','Compás por compás'],
     parte:['Tocar','Practica por compases'],
     unir:['Enlazar','Une las dos partes sin parar']
@@ -63,7 +64,7 @@ function montarLeccion(api){
     for(let k=1;k<l.length;k++)if(l[k]!==l[k-1])out.push({a:l[k-1],b:l[k]});
     return uniq(out,p=>p.a+'>'+p.b).sort((a,b)=>b.veces-a.veces);
   }
-  const eventsOf=m=>(m.events||[]).map((e,k)=>({e,k})).filter(x=>x.e.tech!=='rest'&&notesOf(x.e).length);
+  const eventsOf=m=>(m.events||[]).map((e,k)=>({e,k})).filter(x=>x.e.tech==='mute'||x.e.tech!=='rest'&&notesOf(x.e).length);
   const notesOf=e=>s.voicingMode==='beg'&&e.begNotes?e.begNotes:e.notes||[];
   // La parte que suena justo antes en la canción
   function before(i){
@@ -73,6 +74,7 @@ function montarLeccion(api){
   }
   function stepsOf(i){
     const out=['oir'];
+    if(sec(i).lead)out.push('punteo');
     if(measures(sec(i),true).length)out.push('notas');
     if(chordsOf(i).length){
       out.push('mano');
@@ -87,6 +89,7 @@ function montarLeccion(api){
     if(p==='mano')return chordsOf(i).map(k=>({key:'m:'+k,chord:k}));
     if(p==='ritmo')return patterns(i).map(x=>({...x,key:'r:'+x.beats+'|'+x.strum}));
     if(p==='cambios')return pairs(i).map(x=>({...x,key:'c:'+x.a+'>'+x.b}));
+    if(p==='punteo')return [{key:'solo:'+sec(i).id}];
     if(p==='notas')return measures(sec(i),true).map((m,k)=>({m,k,key:'n:'+sec(i).id+':'+k}));
     return [{key:p[0]+':'+sec(i).id}];
   }
@@ -97,7 +100,7 @@ function montarLeccion(api){
   const doneStep=(i,p)=>p==='parte'?best(i)>=META:itemsOf(i,p).every(x=>known(x.key));
   const progress=i=>{const l=stepsOf(i);return l.filter(p=>doneStep(i,p)).length/l.length};
   function save(){
-    lec.part=part;lec.step=step;
+    lec.revision=song().revision;lec.part=part;lec.step=step;
     lec.cursor={item,ev,startBar,endBar,join,real,tempo:s.speedPct,showMap,section:sec()?.id};
     lec.ready=secs().filter((_,i)=>best(i)>=META).length;
     lec.total=secs().length;lec.where=last()?fullTitle():label()+' · '+PASOS[step][0];
@@ -122,6 +125,19 @@ function montarLeccion(api){
     open=true;s.leccion=true;read();
     s.metronomeEnabled=lec.click!==false;s.guitarEnabled=lec.guitar!==false;s.countInEnabled=true;s.autoSpeedEnabled=false;
     s.voicingMode=lec.voz==='orig'?'orig':lec.voz==='beg'?'beg':s.voicingMode;
+    if(lec.revision!==song().revision){
+      // Reubicar las partes conocidas sin adjudicar logros a secciones nuevas.
+      const indices={nubecita:[1,2,3,4,5,10],'todas-las-hojas':[0,1,2,4,5,6,8,9,10]}[s.songId];
+      if(indices&&Number.isInteger(lec.part)){
+        lec.part=indices[lec.part]??0;
+        const old=lec.vel;lec.vel={};
+        for(let i=0;i<indices.length-1;i++){
+          const pct=old[s.songId+'-'+(i+1)];
+          if(pct)lec.vel[s.songId+'-'+(indices[i]+1)]=pct;
+        }
+      }
+      lec.cursor=null;
+    }
     part=clamp(lec.part??0,0,secs().length);
     if(!last()&&!stepsOf(part).includes(lec.step))lec.step='oir';
     root.hidden=false;document.documentElement.classList.add('tu-open');
@@ -174,6 +190,9 @@ function montarLeccion(api){
   function arm(){
     custom=null;s.cola=[];s.completa=false;s.sectionIndex=part;s.step16=0;s.measureIdx=0;s.loopCount=0;s.activeEventKey=null;s.activeFretNotes=[];
     const x=itemsOf(part,step)[item];
+    if(step==='punteo'){
+      custom=sec().lead;s.loopStart=0;s.loopEnd=custom.length-1;return
+    }
     if(step==='mano'){custom=[{num:1,chord:x.chord,beats:4,strum:'↓'}];return}
     if(step==='ritmo'){custom=[{num:1,chord:x.chord,beats:x.beats,sub:x.sub,strum:x.strum}];return}
     if(step==='cambios'){
@@ -211,7 +230,7 @@ function montarLeccion(api){
   }
   function lapsNeeded(){
     if(step==='oir')return 1;
-    if(step==='ritmo'||step==='cambios'||step==='notas')return 4;
+    if(step==='ritmo'||step==='cambios'||step==='notas'||step==='punteo')return 4;
     const t=seconds(step==='unir'?[...bars(before(part)).slice(-2),...bars(part).slice(0,2)]:bars(part).slice(startBar,endBar+1));
     return t>50?1:t>25?2:3;
   }
@@ -337,6 +356,8 @@ function montarLeccion(api){
   const usesPick=x=>(x.tabMeasures||[]).some(m=>(m.events||[]).some(e=>e.pick));
   const RIGHT={6:'pulgar',5:'pulgar',4:'pulgar',3:'índice',2:'medio',1:'anular'};
   function rightHand(e,n){
+    if(e.mutedStrings)return 'Apaga de la primera a la '+ord(e.mutedStrings.length)+' cuerda con la palma.'+(n.length?' Toca también los bajos indicados.':'');
+    if(e.tech==='bend')return 'Estira un tono sin cambiar de traste.';
     if(e.tech==='hammer-on-target')return 'Deja caer el dedo sobre el traste para que la cuerda suene sin volver a pulsarla.';
     if(e.tech==='pull-off-target')return 'No la pulses: suena al soltar el dedo anterior.';
     if(e.tech==='tie')return 'No la vuelvas a tocar: sigue sonando la anterior.';
@@ -364,18 +385,19 @@ function montarLeccion(api){
     const host=$('tu-live');
     if(!host||!host.parentElement.open)return;
     const m=api.active()[s.measureIdx];if(!m)return;
-    let points=[];
+    let points=[],muted=false;
     if(m.events){
       const evIndex=String(s.activeEventKey||'').split(':');
       const event=+evIndex[0]===s.measureIdx?m.events[+evIndex[1]]:null;
       const x=event||m.events[0];
+      muted=x?.tech==='mute';
       if(x&&x.tech!=='rest')points=notesOf(x).map(n=>[6-n.s,+n.f])
     }else{
       points=(voicing(m.chord)?.frets||[]).map((f,j)=>[j,f]).filter(p=>p[1]>=0)
     }
     const capo=Number(song().capo)||0;
     Diapason.follow(host,points,{capo});
-    $('tu-tones').textContent=(capo?'Cejillo en '+capo+' · Trastes de TAB relativos al cejillo. ':'')+(points.length?Diapason.caption(points,capo):'Silencio')
+    $('tu-tones').textContent=(capo?'Cejillo en '+capo+' · Trastes de TAB relativos al cejillo. ':'')+(points.length?Diapason.caption(points,capo):muted?'Apagado':'Silencio')
   }
   /* ---------- Pantalla ---------- */
   const root=document.createElement('section');root.id='leccion';root.hidden=true;root.setAttribute('aria-label','Lección guiada');document.body.append(root);
@@ -393,6 +415,10 @@ function montarLeccion(api){
   }
 
   const VIEW={
+    punteo(){
+      return '<div class="tu-card" id="tu-lead-tab"></div>'+tip('Frase del tutorial de D.A.M. en 12:42–12:54. El ritmo se adaptó al pulso de la canción. En la pasada completa suena el acompañamiento.')+
+        list(['En las marcas ↑ 1 tono, estira desde el traste 10 hasta que suene como el 12.','Toca el descenso y termina en el traste 5 de la cuarta cuerda.','Para ensayar los cortes y el regreso al cierre, elige Notas.']);
+    },
     oir(){
       const form=song().form||[],n=form.filter(x=>(Array.isArray(x)?x[0]:x)===sec().id).length,l=bars(part),c=chordsOf(part);
       return `<p class="tu-lead">${esc(sec().description||sec().subtitle||'')}</p>
@@ -461,7 +487,12 @@ function montarLeccion(api){
     const at=Math.max(0,flat.findIndex(x=>x.k===s.colaPos&&x.j===s.measureIdx)),a=flat[at];
     if(!a)return;
     const next=flat.slice(at+1).find(x=>a.t.tab||x.t.tab||x.m.chord!==a.m.chord);
-    const bar=x=>'compás '+esc(x.m.num??x.j+1);
+    const bar=x=>'compás '+esc(x.m.num??x.j+1)+(x.m.beatOffset?' · pulso '+(1+x.m.beatOffset):'');
+    const hand=()=>{
+      if(!a.m.barBeats||a.m.beats===a.m.barBeats)return liveCells(a.m);
+      const ms=measures(sec(a.t.i),false).filter(m=>m.num===a.m.num);
+      return '<div class="tu-full-bar">'+cells(pattern({ms}))+'</div>';
+    };
     const face=(x,cur)=>x.t.tab?tabSvg(x.t.i,x.j,cur):voicing(x.m.chord)?diagram(x.m.chord,cur?'large':'small'):`<p>${esc(x.m.cue||x.m.chord||'Silencio')}</p>`;
     const names=x=>x.t.tab?'Compás '+(x.m.num??x.j+1):esc(x.m.cue||name(x.m.chord)||'–');
     const from=Math.max(0,Math.min(at-1,flat.length-8));
@@ -469,7 +500,7 @@ function montarLeccion(api){
     <div class="tu-stage${a.t.tab?' tab':''}"><div class="tu-card tu-big now"><small>Ahora · ${bar(a)}${step==='unir'?' · '+esc(label(a.t.i)):''}</small>${face(a,true)}</div>
     ${next?`<div class="tu-card tu-big"><small>${a.t.tab?'Después':'Próximo cambio'} · ${bar(next)}${step==='unir'?' · '+esc(label(next.t.i)):''}</small>${face(next,false)}</div>`:
     a.t.tab?'':`<div class="tu-card tu-hand"><small>Mano derecha · ${bar(a)}</small>${liveCells(a.m)}<p>↓ Baja · ↑ Sube · X Apaga las cuerdas</p></div>`}</div>
-    ${a.t.tab?(a.m.coachTip?tip(a.m.coachTip):''):next?`<div class="tu-card">${liveCells(a.m)}</div>`:''}`;
+    ${a.t.tab?(a.m.coachTip?tip(a.m.coachTip):''):next?`<div class="tu-card">${hand()}</div>`:''}`;
   }
 
   function paintParts(){
@@ -479,6 +510,22 @@ function montarLeccion(api){
     }).join('')+`<button data-part="${secs().length}" class="${last()?'on':''}"><i style="--p:0%"><b>★</b></i><span>${fullTitle()}<small>De principio a fin</small></span></button>`;
     const on=$('tu-parts').querySelector('.on');
     if(on){const n=$('tu-parts');n.scrollLeft=on.offsetLeft-(n.clientWidth-on.offsetWidth)/2;n.scrollTop=on.offsetTop-(n.clientHeight-on.offsetHeight)/2}
+  }
+  // En escritorio el ejercicio y las indicaciones comparten la misma fila.
+  // En pantallas estrechas el ejercicio aparece antes de la ayuda.
+  function layoutLesson(main){
+    const exercise=document.createElement('div'),guide=document.createElement('div');
+    exercise.className='tu-exercise';
+    guide.className='tu-guide';
+    for(const node of [...main.children]){
+      if(node.matches('.tu-heading,.tu-steps,.tu-notice'))continue;
+      const isGuide=node.matches('.tu-step,.tu-lead,.tu-facts,.tu-do,.tu-livebox,.tu-tip,.tu-help,.tu-goal,.tu-actions,.tu-check');
+      (isGuide?guide:exercise).append(node);
+    }
+    const body=document.createElement('div');
+    body.className='tu-lesson';
+    body.append(exercise,guide);
+    main.append(body);
   }
   function paint(){
     if(!open)return;
@@ -500,6 +547,7 @@ function montarLeccion(api){
       ${notice?'<p class="tu-notice" role="status">'+esc(notice)+'</p>':''}
       ${VIEW[step]()}
       ${step==='oir'?'':'<details class="tu-livebox" '+(showMap?'open':'')+'><summary>Mástil y notas en vivo</summary><div id="tu-live"></div><p id="tu-tones"></p></details>'}`;
+      layoutLesson(main);
       const details=main.querySelector('#tu-live')?.parentElement;
       if(details)details.ontoggle=()=>{if(!details.isConnected)return;showMap=details.open;position();save()};
     }
@@ -531,7 +579,7 @@ function montarLeccion(api){
   }
   function status(){
     const el=$('tu-status');if(!el)return;
-    const m=api.active()[s.measureIdx],n=m?.beats||4,b=s.isPlaying&&!s.isCountingIn?Math.floor(s.step16/api.step(m)):-1;
+    const m=api.active()[s.measureIdx],n=m?.barBeats||m?.beats||4,b=s.isPlaying&&!s.isCountingIn?Math.floor(s.step16/api.step(m))+(m?.barBeats?m.beatOffset||0:0):-1;
     el.innerHTML=!s.isPlaying?(step==='mano'?'':`<span>${step==='oir'?'Suena una vez':lapsNeeded()===1?'1 vuelta lenta':lapsNeeded()+' vueltas seguidas'}</span>`):
       s.isCountingIn?`<strong>${n-s.countInRemaining+1}</strong><span>Prepárate</span>`:
       `<div class="tu-pulse">${Array.from({length:n},(_,k)=>`<i class="${k===b?'on':''}"></i>`).join('')}</div><span>${goal>1?`Vuelta ${Math.min(goal,laps+1)} de ${goal}`:'Sigue el pulso'}</span>`;
@@ -543,16 +591,22 @@ function montarLeccion(api){
     const key=[s.colaPos,s.measureIdx,s.activeEventKey].join('|');
     if(force===true||key!==painted){
       painted=key;now();position();
+      if(step==='punteo'&&$('tu-lead-tab')){
+        const box=tab(sec(),m,s.measureIdx,{actual:true,k:0,i:part},true);
+        $('tu-lead-tab').innerHTML='<small>Frase · '+(s.measureIdx+1)+' de '+custom.length+'</small><div class="tu-tab">'+box.querySelector('svg').outerHTML+'</div>'+tip(m.coachTip);
+      }
       if(step==='notas'&&s.isPlaying&&$('tu-current-note')){
         const current=m.events?.[Number(s.activeEventKey?.split(':')[1])];
-        $('tu-current-note').textContent=s.isCountingIn?'Prepara la mano':!current||current.tech==='rest'?'Silencio':notesOf(current).map(n=>ord(n.s)+' cuerda · '+(n.f?'traste '+n.f:'al aire')).join(' / ')
+        $('tu-current-note').textContent=s.isCountingIn?'Prepara la mano':!current||current.tech==='rest'?'Silencio':current.tech==='mute'?'× Apagado':notesOf(current).map(n=>ord(n.s)+' cuerda · '+(n.f?'traste '+n.f:'al aire')).join(' / ')
       }
       if(step==='notas'&&s.isPlaying)$('tu-tab').innerHTML=tabSvg(part,s.measureIdx);
       if(step==='cambios')root.querySelectorAll('[data-side]').forEach(x=>x.classList.toggle('now',s.isPlaying&&+x.dataset.side===s.measureIdx));
     }
     const on=s.isPlaying&&!s.isCountingIn;
     root.querySelectorAll('.tu-strum').forEach(g=>{
-      const l=g.children,k=on?Math.floor(s.step16*l.length/(api.step(m)*(m.beats||4))):-1;
+      const full=g.parentElement.classList.contains('tu-full-bar');
+      const pos=s.step16/api.step(m)+(full?m.beatOffset||0:0);
+      const l=g.children,k=on?Math.floor(pos*l.length/(full?m.barBeats:m.beats||4)):-1;
       for(let i=0;i<l.length;i++)l[i].classList.toggle('on',i===k);
     });
     if(force===true||s.isCountingIn||s.step16%api.step(m)===0)status();

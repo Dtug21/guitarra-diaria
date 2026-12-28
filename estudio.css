@@ -173,3 +173,60 @@ html[data-theme] :is(#leccion,#ensayo){
  #ensayo.playing #en-hint{display:none}
  #ensayo.playing #en-mark{min-height:32px;padding:4px 10px;margin:auto}
 }
+
+/* Estudio guiado. El ancho disponible determina si la ayuda cabe al costado. */
+.tu-lesson,.tu-exercise,.tu-guide{display:contents}
+#leccion .tu-main :is(.tu-exercise,.tu-guide)>*{flex-shrink:0}
+#leccion .tu-note strong{display:inline-block;margin-inline:5px;font-size:clamp(16px,1.3vw,21px)}
+@media(min-width:1001px) and (min-height:511px){
+ #leccion{--lesson-width:1800px;--space:clamp(10px,1.6dvh,20px)}
+ #leccion :is(.tu-head,.tu-foot){padding-inline:max(18px,calc((100vw - var(--lesson-width))/2 + 18px))}
+ #leccion .tu-body{width:min(100%,var(--lesson-width));grid-template-columns:clamp(205px,17vw,290px) minmax(0,1fr)}
+ #leccion .tu-main{gap:var(--space);padding:var(--space) 18px}
+ #leccion .tu-parts{padding-block:var(--space)}
+ #leccion .tu-parts button{gap:9px;padding-block:clamp(4px,1dvh,12px)}
+ #leccion .tu-lesson{display:grid;align-items:start;grid-template-columns:minmax(0,1fr) clamp(245px,23vw,390px);gap:clamp(14px,1.5vw,28px)}
+ #leccion :is(.tu-exercise,.tu-guide){display:flex;flex-direction:column;gap:var(--space)}
+ #leccion .tu-guide{overflow-wrap:anywhere}
+ #leccion .tu-guide .tu-step{margin:0}
+ #leccion .tu-guide .tu-facts{display:grid;grid-template-columns:auto 1fr;gap:10px 16px}
+ #leccion .tu-facts .wide{grid-column:1/-1}
+ #leccion .tu-facts>div:nth-child(3):not(:has(+div:not(.wide))){grid-column:1/-1}
+ #leccion .tu-now{gap:var(--space)}
+ #leccion .tu-line span{font-size:clamp(12px,.95vw,15px)}
+ #leccion .tu-stage:not(:has(>:nth-child(2))){grid-template-columns:1fr}
+ #leccion .tu-now .tu-stage .tu-chord svg{width:clamp(112px,min(14vw,22dvh),245px)}
+ #leccion .tu-two{grid-template-columns:minmax(135px,30%) minmax(0,1fr);gap:var(--space)}
+ #leccion .tu-two .tu-chord svg{max-width:100%}
+ #leccion .tu-chord{max-width:100%}
+ #leccion .tu-pair,#leccion .tu-tabcard{max-width:none}
+ #leccion .tu-sum{max-width:none;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #leccion.playing .tu-lesson:not(:has(details[open])){grid-template-columns:1fr}
+ #leccion.playing .tu-guide:not(:has(details[open])){order:2}
+ #leccion .tu-guide:has(#tu-live) .tu-livebox[open]{overflow:auto}
+ #leccion .tu-strum{gap:clamp(2px,.3vw,6px)}
+ #leccion .tu-tip{max-width:none}
+}
+@media(min-width:1001px) and (max-height:850px) and (min-height:511px){
+ #leccion{--space:10px}
+ #leccion :is(.tu-head,.tu-foot){padding-block:6px;min-height:0}
+ #leccion .tu-heading h2{font-size:26px}
+ #leccion .tu-parts{gap:2px}
+ #leccion .tu-parts button{padding:4px 6px;font-size:14px}
+ #leccion .tu-card,#leccion .tu-guide .tu-facts{padding:10px}
+ #leccion .tu-now .tu-stage .tu-chord svg{width:clamp(94px,17dvh,145px)}
+ #leccion .tu-chord figcaption{font-size:29px}
+ #leccion .tu-big{gap:5px}
+ #leccion .tu-strum div{padding-block:3px}
+ #leccion .tu-guide :is(.tu-lead,.tu-do li,.tu-facts dd){font-size:14px;line-height:1.4}
+ #leccion .tu-guide summary{padding-block:9px}
+ #leccion .tu-note{padding-block:6px}
+ #leccion .tu-tab svg{max-height:26dvh}
+}
+@media(min-width:1001px) and (min-height:511px) and (max-height:715px){
+ #leccion{--space:7px}
+ #leccion .tu-guide .tu-facts{gap:5px 12px}
+ #leccion .tu-parts small{display:none}
+ #leccion .tu-now .tu-stage .tu-chord svg{width:15dvh}
+ #leccion .tu-where{display:none}
+}
