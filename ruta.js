@@ -25,7 +25,7 @@ const Ruta = (()=>{
    ['puente-cerati-solo-dam','Puente','Gustavo Cerati','Solo D.A.M',4,4],
    ['muchacha-ojos-de-papel','Muchacha (ojos de papel)','Almendra','Cancionero',4,5],
    ['durazno-sangrando-dam','Durazno sangrando','Invisible','D.A.M',4,7]
-  ].map(([id,title,artist,version,level,art])=>({id,title,artist,version,level,art}));
+  ].concat(Canciones.catalog).map(([id,title,artist,version,level,art])=>({id,title,artist,version,level,art}));
   function list(){
     const all=new Map(albums.map(a=>[a.id,a])), custom=read(aux[1],[]);
     if(Array.isArray(custom))for(const s of custom)if(s&&typeof s.id==='string'&&s.title&&s.sections?.length)

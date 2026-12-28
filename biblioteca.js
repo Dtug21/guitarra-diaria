@@ -13,21 +13,66 @@ const Biblioteca=(()=>{
     <div class="gd-strip">${stats(r)}</div>
     ${home||r.last?`<p class="gd-tip">${esc(hint(r))}</p>`:''}
     <div class="gd-line">${action(a,'detalle',r.leccion?'Retomar estudio':'Estudio detallado','main')}${action(a,'continuar','Ensayar')}
-    ${home&&!has?'<button class="gd-b" data-a="tab:canciones">Elegir otra</button>':action(a,r.last&&r.last.result!=='clean'?'enlace':'concierto',r.last&&r.last.result!=='clean'?'Practicar enlace':'Tocar completa')}</div></div></section>`
+    ${home&&!has?'<button class="gd-b" data-a="tab:canciones">Elegir otra</button>':action(a,r.last&&r.last.result!=='clean'?'enlace':'concierto',r.last&&r.last.result!=='clean'?'Practicar enlace':a.id==='deja-volar'?'Tocar el estudio':'Tocar completa')}</div></div></section>`
   }
   function catalog(){
     return hero(false)+`<div class="gd-tools"><h3>Tu biblioteca</h3><input id="gd-search" type="search" placeholder="Buscar canción o artista" aria-label="Buscar canción o artista" value="${esc(query)}">
-    <select id="gd-filter" aria-label="Filtrar por nivel">${[['','Todos los niveles'],['1','Fáciles'],['3','Intermedias'],['4','Difíciles'],['0','Personales']].map(([id,n])=>`<option value="${id}" ${filter===id?'selected':''}>${n}</option>`).join('')}</select></div><div class="gd-grid" id="gd-list">${rows()}</div>`
+    <select id="gd-filter" aria-label="Filtrar la biblioteca">${[['','Todos los niveles'],['new','8 arreglos nuevos'],['1','Fáciles'],['3','Intermedias'],['4','Difíciles'],['0','Personales']].map(([id,n])=>`<option value="${id}" ${filter===id?'selected':''}>${n}</option>`).join('')}</select></div><div class="gd-grid" id="gd-list">${rows()}</div>`
+  }
+  // Las referencias externas no tienen compases ni progreso en Ruta.
+  const references=[
+    {title:'Nubecita',artist:'Wuicho Kun',video:'UPbTubQqv4g',tutorial:'c3Q8JI1H3_s',teacher:'Wuicho Kun'},
+    {title:'Take On Me',artist:'a-ha',version:'MTV Unplugged · Summer Solstice',
+      uke:'FLIpAChjsNg',ukeInfo:'Tutorial de Flor Ansaldo',
+      video:'hyPudrPNSuQ',tutorial:'wNDTpU2k8kI',teacher:'EpicGuitarInstruction',note:'Guitarra acústica · En inglés'},
+    {title:'Luna',artist:'Zoé',version:'MTV Unplugged',
+      uke:'QsNeeag5YPo',ukeInfo:'Tutorial de Ukuleleria',
+      video:'6W4L2O-JQ-w',tutorial:'pTKa_LxG0Ec',teacher:'Jorge Benavides',note:'Versión Unplugged · Acordes y ritmo'},
+    {title:'A primera vista',artist:'Pedro Aznar',
+      uke:'z2av2nIi1nw',ukeInfo:'Tutorial de Hernán Miranda',
+      video:'zPZAYgzyJTw',tutorial:'YyIRm4Dh04o',teacher:'D.A.M',note:'Versión de Pedro Aznar · Acordes y arpegio'},
+    {title:'Deja la vida volar',artist:'Mercedes Sosa y Pedro Aznar',
+      uke:'Nbma8CDuEkM',ukeInfo:'Interpretación de Fatima & Ukepop',
+      video:'16HXNIyMOmo',tutorial:'szgHcdkQDS4',teacher:'Profe Janomarin',note:'El arreglo puede diferir del dúo.'},
+    {title:'Luchín',artist:'Víctor Jara',version:'Audio oficial',
+      uke:'VdrbK1k5F-I',ukeInfo:'Versión simplificada de marcealicia',
+      video:'EHcnR9J9-rk',tutorial:'mzMVf0F60dQ',teacher:'Entre Guitarras'},
+    {title:'Todas las hojas son del viento',artist:'Luis Alberto Spinetta',
+      uke:'SHCjKpf0G-A',ukeInfo:'Tutorial de Alejo Ukelele',
+      video:'b-u-bchAnW4',tutorial:'O6ILuZG-F9k',teacher:'D.A.M',note:'Acordes, rasgueo y punteo'}
+  ];
+  function referenceRows(matches){
+    const found=references.filter(a=>matches(a.title,a.artist,a.version,a.teacher,a.ukeInfo,a.uke?"ukelele":""));
+    if(!found.length)return '';
+    const link=(id,label,title)=>`<a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener noreferrer" aria-label="${label} de ${esc(title)} en YouTube">${label}<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a>`;
+    return `<details class="gd-refs" ${query.trim()?'open':''}>
+      <summary>Tutoriales de YouTube (${found.length})</summary>
+      <p>Practica a tu ritmo con o sin archivo. Los tutoriales se abren en YouTube. Abre un disco para aprender por partes.</p>
+      <ol>${found.map(a=>`<li>
+        <strong>${esc(a.title)}</strong><small>${desc(a)}</small>
+        <small>${a.video?'Guitarra':'Tutorial'} · ${esc(a.teacher)}${a.note?' · '+esc(a.note):''}</small>
+        ${a.uke?`<small>Ukelele · ${esc(a.ukeInfo)}</small>`:''}
+        <div>${link(a.tutorial,a.video?'Guitarra':'Tutorial',a.title)}${a.uke?link(a.uke,'Ukelele',a.title):''}${a.video?link(a.video,'Referencia',a.title):''}</div>
+        <button data-practice="${a.tutorial}" aria-label="Practicar ${esc(a.title)}">Practicar</button>
+      </li>`).join('')}</ol></details>`
   }
   function rows(){
     const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-    return list().filter(a=>(!filter||String(a.level===2?1:a.level===5?4:a.level)===filter)&&norm(a.title+' '+a.artist+' '+a.version).includes(norm(query.trim()))).sort((a,b)=>a.level-b.level).map(a=>{
+    const term=norm(query.trim());
+    const matches=(...fields)=>norm(fields.join(' ')).includes(term);
+    const refs=filter?'':referenceRows(matches);
+    const recent=new Set(Canciones.catalog.map(([id])=>id));
+    const uke=new Set(Uke.course.filter(x=>recent.has(x.id)).map(x=>x.id));
+    const included=a=>filter==='new'?recent.has(a.id):!filter||String(a.level===2?1:a.level===5?4:a.level)===filter;
+    const songs=list().filter(a=>included(a)&&matches(a.title,a.artist,a.version,uke.has(a.id)?'ukelele':'')).sort((a,b)=>a.level-b.level).map(a=>{
       const r=current(a.id);
       return `<article class="gd-album"><button class="gd-record" data-flow="detalle" data-open="${esc(a.id)}"><span class="gd-cover">${art(a.art)}<span>${rank[a.level]} ${a.level?a.level+'/5':''}</span><b aria-hidden="true">↗</b></span>
         <strong>${esc(a.title)}</strong><small>${desc(a)}</small>
         <span class="gd-meta">${r.leccion?'Retomar estudio':'Estudiar paso a paso'} <i>→</i></span></button>
+        ${uke.has(a.id)?`<button class="gd-b gd-rehearse" data-a="tab:ukelele:${a.id}">Tocar en ukelele</button>`:''}
         ${action(a,'continuar',r.speed?'Ensayar · '+esc(r.speed)+' %':'Ensayar','gd-rehearse')}</article>`
-    }).join('')||'<p class="sub">No encontré esa versión. Prueba otro nombre o nivel.</p>'
+    }).join('')
+    return refs+songs||'<p class="sub">No encontré esa versión. Prueba otro nombre o nivel.</p>'
   }
   function open(id,mode,forward=false){
     const a=list().find(x=>x.id===id);if(!a){toast('La versión ya no está en la biblioteca. Elige otra canción.');return}
@@ -120,13 +165,13 @@ const Biblioteca=(()=>{
 })();
 
 const Archivos=(()=>{
-  const keys=[Ruta.key,...Ruta.aux];
+  const keys=[Ruta.key,...Ruta.aux,'gd-practica-local'];
   const pack=()=>Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)]).filter(x=>x[1]!=null));
   function restore(v){
     if(!v)return;
     const pairs=Object.entries(v).filter(([k,s])=>keys.includes(k)&&typeof s==='string');
     for(const [k,s] of pairs){
-      if([Ruta.key,...Ruta.aux.slice(0,3)].includes(k)){
+      if([Ruta.key,'gd-practica-local',...Ruta.aux.slice(0,3)].includes(k)){
         const obj=JSON.parse(s);
         if(!obj||typeof obj!=='object'||k===Ruta.aux[1]&&/[<>]/.test(JSON.stringify(obj).replaceAll('->','')))throw Error('Formato de estudio');
         if(k===Ruta.key)for(const song of Object.values(obj.songs||{})){

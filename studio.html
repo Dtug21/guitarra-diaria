@@ -1090,6 +1090,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
        ============================================================ -->
   <script src="sonidos/indice.js"></script>
 <script src="guitarra.js"></script>
+<script src="canciones.js"></script>
 <script src="ruta.js"></script>
 <script src="diapason.js"></script>
 <script src="ensayo.js"></script>
@@ -1708,7 +1709,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
                 startTime: baseTime + idx * 0.025,
                 duration: Math.max(durSec, 1.45),
                 volume: 0.16,
-                tech: 'let-ring'
+                tech: ev.tech === 'hammer-on-target' ? ev.tech : 'let-ring'
               });
             });
           } else {
@@ -1828,6 +1829,8 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
         'cantata-puentes-amarillos': 5
       };
 
+      DEFAULT_SONG_LIBRARY.push(...Canciones.build());
+      for (const [id,,,,level] of Canciones.catalog) DIFICULTAD[id] = level;
       let songLibrary = [...DEFAULT_SONG_LIBRARY];
 
       function loadCustomSongs() {
@@ -2224,7 +2227,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
         } else if (notes.length === 1) {
           const n = notes[0];
           const pitch = getNoteName(n.s, n.f);
-          const fTxt = n.finger > 0 ? `Dedo ${n.finger}` : 'Al aire';
+          const fTxt = n.f === 0 ? 'Al aire' : n.finger > 0 ? `Dedo ${n.finger}` : 'Digitación libre';
           infoEl.textContent = `Cuerda ${n.s} · Traste ${n.f}${cejillo() ? ' desde el cejillo (' + (n.f + cejillo()) + ' real)' : ''} (${pitch}) · ${fTxt}`;
         } else {
           const desc = notes.map(n => `${n.s}ª · ${getNoteName(n.s,n.f)}`).join(' ');
@@ -2652,7 +2655,9 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
         renderPracticas(sec);
 
         const helper = document.getElementById('mode-helper');
-        if (state.voicingMode === 'beg') {
+        if (getSong().studyNote) {
+          helper.textContent = sec.subtitle;
+        } else if (state.voicingMode === 'beg') {
           helper.textContent = sec.type === 'tab'
             ? 'Pull-offs opcionales + acordes de cierre fáciles'
             : 'Acordes adaptados sin cejillas extremas';
@@ -2839,7 +2844,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
           const pairKey = `${cur.chord}->${next.chord}`;
 
           tag.textContent = `C.${cur.num}: ${curName} → ${nextName}`;
-          const tip = (song.transitions && song.transitions[pairKey])
+          const tip = cur.coachTip || (song.transitions && song.transitions[pairKey])
             || (String(next.meter || '').includes(' de ')
               ? `Cambio dentro del compás: ${nextName} dura ${next.beats} ${next.beats === 1 ? 'tiempo' : 'tiempos'}. Prepara la mano antes.`
               : next.beats === 2
@@ -3522,7 +3527,7 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
 
         // 1. Metronome click on quarter beats
         if (isQuarterBeat && state.metronomeEnabled) {
-          audio.playClick(curBeatInt === 0, false);
+          audio.playClick(curBeatInt === 0 && !m.beatOffset, false);
         }
 
         // 2. Audio & Visual Sync
@@ -3560,10 +3565,10 @@ html.con-letra.con-letra #fretboard-svg-wrap svg{min-width:0!important;width:100
           if (state.guitarEnabled && m.chord) {
             const v = getChordVoicing(m.chord);
             const g = (m.strum || '↓').trim().split(/\s+/);
-            const total = (m.beats || 4) * 4;
+            const total = (m.beats || 4) * sub;
             const cada = total % g.length === 0 ? total / g.length : total;
             const golpe = state.step16 % cada === 0 ? g[state.step16 / cada] : null;
-            const suena = beatSec * (cada / 4) * 3;
+            const suena = beatSec * (cada / sub) * 3;
             if (golpe === 'X') audio.playMutedStrum();
             else if (golpe === '↓' && v) audio.strumChordFrets(v.frets, 'strum', state.step16 === 0 ? 0.14 : 0.1, suena);
             else if (golpe === '↑' && v) audio.strumChordFrets(v.frets, 'up', 0.08, suena);

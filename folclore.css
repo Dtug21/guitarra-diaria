@@ -1,0 +1,110 @@
+/* Taller de acompañamiento */
+.fl-entry,.folk button,.folk select{font:600 14px/1.25 var(--font);color:var(--ink);background:var(--surface2);padding:10px 14px;min-height:44px;border:1px solid var(--line);border-radius:12px;cursor:pointer;min-width:0;width:auto}
+.fl-entry{width:100%;text-align:left;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;padding:15px 18px;font-size:17px;background:linear-gradient(120deg,#21343e,#282844);color:#fff}
+.fl-entry small{display:block;font-size:13px;font-weight:400;color:#cfdae1;margin-top:4px}
+.fl-entry>span:last-child{color:#ffb07b;font-size:24px}
+.folk{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(270px,1fr);align-items:start;gap:16px;--peach:#ffb07b;--sea:#99e6d3}
+.folk :is(button,select):focus-visible,.fl-entry:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.folk button:hover{border-color:var(--accent)}
+.fl-choice,.fl-tabs,.fl-transport,.fl-chord,.fl-settings,.fl-title,.fl-key,.fl-rating{display:flex;align-items:center;gap:8px}
+.fl-choice,.fl-key,.fl-title,.fl-chord{justify-content:space-between}
+.fl-choice{grid-column:1/-1;flex-wrap:wrap}
+.folk .fl-tabs [aria-pressed=true],.folk .fl-go,.folk .fl-rating button:first-child{color:#28190f;background:var(--peach);border-color:transparent}
+.fl-stage,.fl-guide{border-radius:20px;min-width:0;border:1px solid var(--line);padding:clamp(14px,2vw,24px)}
+.fl-stage{background:linear-gradient(140deg,#233643 0,#1a2032 56%,#201f34);color:#fff;color-scheme:dark;--ink:#fff;--line:#404b60;--surface2:#252f42}
+.fl-title>div{flex:1;min-width:0}
+.fl-title small,.fl-guide>small{display:block;letter-spacing:.11em;font-size:11px;font-weight:700;text-transform:uppercase;color:var(--sea)}
+.folk .fl-lesson{display:block;width:100%;max-width:100%;font:700 clamp(22px,2.4vw,32px)/1.3 var(--serif,Georgia);border:0;background:transparent;padding:3px 0}
+.fl-lesson option{background:#1e2637;font:16px system-ui}
+.fl-title strong{font-size:22px;color:var(--peach);font-variant-numeric:tabular-nums}
+.fl-meta,.fl-key,.fl-next,.fl-settings label{font-size:13px;color:#c4cedd}
+.fl-chord{border-block:1px solid var(--line);margin:18px 0;padding:12px 0;flex-wrap:wrap}
+.fl-chord code{font-size:14px}
+.fl-grid{display:grid;grid-template-columns:repeat(var(--steps),minmax(0,1fr));gap:6px}
+.fl-grid button{border:1px solid #485469;background:#29354a;display:grid;justify-items:center;gap:6px;position:relative;padding:12px 0;min-width:0}
+.fl-grid .accent:before{content:'';position:absolute;inset:0 15% auto;height:4px;border-radius:3px;background:var(--peach)}
+.fl-grid button b{font:600 clamp(23px,3.2vw,40px)/1.15 system-ui}
+.fl-grid small{font-size:14px;color:#c1cad8}
+.fl-grid .pulse small:before{content:'•';margin-right:2px;color:var(--sea)}
+.fl-grid button span{font-size:12px}
+.fl-grid button.active{background:var(--sea);color:#12222a;border-color:var(--sea)}
+.fl-grid button.active small,.fl-grid button.active small:before{color:inherit}
+.fl-key{margin-top:8px;font-size:12px}
+.fl-key span:first-child{color:var(--sea)}
+.fl-state{text-align:center;color:var(--sea);font-size:14px;margin:18px 0 10px;font-weight:600}
+.fl-transport .fl-go{flex:1}
+.fl-transport button:not(.fl-go){font-size:20px;line-height:1;min-width:44px}
+.fl-bpm{font-size:14px;min-width:68px;text-align:center}
+.fl-settings,.fl-rating{margin-top:12px;flex-wrap:wrap}
+.fl-settings select,.fl-rating button{flex:auto;font-size:13px;padding-inline:8px}
+.fl-settings label{display:flex;align-items:center;gap:4px;min-height:40px}
+.fl-settings input{width:18px;height:18px;accent-color:var(--peach)}
+.fl-guide{background:var(--surface)}
+.fl-guide>small{color:var(--accent)}
+.fl-guide h3{font:700 23px/1.25 var(--serif,Georgia);margin:8px 0}
+.fl-guide p{font-size:14px;line-height:1.55;margin:8px 0 14px}
+.fl-detail{color:var(--ink);background:var(--surface2);padding:12px;border-radius:12px}
+.fl-guide details{border-top:1px solid var(--line)}
+.fl-guide summary{color:var(--ink);margin:0;padding:12px 0;font-size:14px;font-weight:600;cursor:pointer}
+.fl-guide .fl-note{color:var(--muted);font-size:12px;margin-bottom:0}
+@media(max-width:1080px){.folk{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:620px){
+ .folk,.fl-choice,.fl-tabs,.fl-transport,.fl-settings{gap:6px}
+ .fl-choice button,.folk .fl-instrument{font-size:13px;padding-inline:9px}
+ .fl-stage{padding:12px}
+ .fl-grid{gap:3px}
+ .fl-grid button{border-radius:8px;gap:4px}
+ .fl-grid button span{font-size:11px}
+ .fl-grid[style="--steps:8"] button span{font-size:10px}
+ .fl-chord{margin:10px 0;font-size:14px;padding:8px 0}
+ .fl-next{font-size:11px}
+ .fl-meta{font-size:12px}
+ .fl-settings select{font-size:12px;padding-inline:4px}
+ .fl-settings label{font-size:12px}
+ .fl-state{margin-top:10px}
+}
+@media(max-width:385px){
+ .fl-choice button,.folk .fl-instrument{font-size:12px;padding-inline:6px}
+ .fl-grid button b{font-size:21px}
+ .fl-settings{gap:4px}
+ .fl-settings input{margin:0}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .fl-stage{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(235px,1fr);column-gap:14px;padding:10px}
+ .fl-title,.fl-meta,.fl-grid,.fl-key{grid-column:1}
+ .fl-chord,.fl-state,.fl-transport,.fl-settings,.fl-rating{grid-column:2;margin:0}
+ .fl-chord{grid-row:1;border-top:0}
+ .fl-state{grid-row:2}
+ .fl-transport{grid-row:3}
+ .fl-settings{grid-row:4/6}
+ .fl-grid{gap:3px}
+ .fl-grid button span{font-size:10px}
+ .fl-rating{grid-row:6}
+}
+@media(max-height:740px){
+ .shell:has(.folk) .top{position:static}
+ .shell:has(.folk) .subnav{flex-wrap:nowrap;overflow:auto;scrollbar-width:thin}
+ .shell:has(.folk) .subnav button{flex:none}
+ .fl-chord{margin:8px 0;padding:6px 0}
+ .fl-state{margin:8px 0}
+}
+@media(max-width:385px){
+ .fl-settings .fl-mode{width:44%}
+ .fl-settings .fl-change{width:28%}
+ .fl-settings input{width:16px;height:16px}
+ .fl-title>div{max-width:calc(100% - 48px)}
+ .folk .fl-lesson{font-family:var(--font);font-size:18px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .fl-grid{grid-row:3}
+ .fl-key{grid-row:4}
+ .fl-title{grid-row:1}
+ .fl-meta{grid-row:2}
+ .fl-settings{grid-row:4/6;margin:0}
+ .fl-chord{margin:0}
+ .fl-stage .fl-settings :is(select,label){min-height:36px;font-size:12px;padding:5px}
+ .fl-settings{gap:4px}
+ .fl-settings input{margin:0}
+ .fl-grid button{padding:7px 0}
+ .fl-grid button b{font-size:22px}
+}

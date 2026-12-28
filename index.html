@@ -302,6 +302,7 @@ html,body{overscroll-behavior-y:none}
 <link rel="stylesheet" href="pua.css">
 <link rel="stylesheet" href="ukelele.css">
 <link rel="stylesheet" href="estudio.css">
+<link rel="stylesheet" href="folclore.css">
 </head>
 <body>
 <div class="shell">
@@ -317,8 +318,11 @@ html,body{overscroll-behavior-y:none}
 <script src="pua.js"></script>
 <script src="ukelele.js"></script>
 <script src="guitarra.js"></script>
+<script src="canciones.js"></script>
 <script src="ruta.js"></script>
 <script src="biblioteca.js"></script>
+<script src="practica-local.js"></script>
+<script src="folclore.js"></script>
 <script>
 'use strict';
 /* ============ DATOS BASE ============ */
@@ -696,6 +700,7 @@ let st=load();
 function fill(){st.prog=st.prog||{};st.hist=st.hist||{};st.song=st.song||'';if(![10,20,30].includes(st.mins))st.mins=20;
   Pua.normalize(st);
   Uke.normalize(st);
+  Folclore.normalize(st);
   if(st.gym!==8){ // convierte el progreso del gimnasio antiguo (27 niveles)
     const viejos=[0,5,10,19,21,22,23,26],conv=l=>{const i=viejos.findIndex(v=>v>=(l|0));return i<0?7:i};
     if(st.prog.dedos)st.prog.dedos.lvl=conv(st.prog.dedos.lvl);(st.tests||[]).forEach(t=>t.lv=conv(t.lv));st.gym=8}
@@ -1170,10 +1175,10 @@ let view='hoy',escF='all';
 const navGlyph=i=>'<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8" fill="none"><path d="'+["M3 11 12 3l9 8v10h-6v-7H9v7H3Z","M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14","M9 18V6l12-3v12M9 18a3 3 0 1 1-3-3h3m12 0a3 3 0 1 1-3-3h3","M6 3h14v18H6zM3 7h5m-5 5h5m-5 5h5m3-10h5","M4 20V10m8 10V4m8 16v-7"][i]+'"/></svg>';
 const TABS=[['hoy','🎸','Hoy'],['escuela','📚','Aprender'],['canciones','🎼','Canciones'],['nb','📓','Cuaderno'],['prog','📈','Progreso']];
 // pantallas que viven dentro de otra pestaña
-const pestana=()=>['mastil','ruta'].includes(view)?'escuela':view==='eval'?'prog':view==='practica'?(pTab==='dedos'?'escuela':''):view;
+const pestana=()=>['mastil','ruta','folclore'].includes(view)?'escuela':view==='eval'?'prog':view==='practica'?(pTab==='dedos'?'escuela':''):view;
 let cTab='rep';
 function subnav(){
-  const S=pestana()==='escuela'?[['tab:ruta','Desde cero',view==='ruta'],['tab:ukelele','Ukelele',false],['tab:mastil','Mástil',view==='mastil'],['tab:escuela','Lecciones',view==='escuela'],['ir:dedos','Gimnasio',view==='practica']]
+  const S=pestana()==='escuela'?[['tab:ruta','Desde cero',view==='ruta'],['tab:folclore','Folclore',view==='folclore'],['tab:ukelele','Ukelele',false],['tab:mastil','Mástil',view==='mastil'],['tab:escuela','Lecciones',view==='escuela'],['ir:dedos','Gimnasio',view==='practica']]
    :pestana()==='prog'?[['tab:prog','📈 Avance y ajustes',view==='prog'],['tab:eval','📊 Evaluaciones',view==='eval']]
    :view==='afin'||inKit()?[['ir:tools','🥁 Metrónomo, base y acordes',inKit()],['tab:afin','🎯 Afinador',view==='afin']]
    :null;
@@ -1181,7 +1186,7 @@ function subnav(){
 }
 let pTab='dedos';const inKit=()=>view==='practica'&&pTab==='tools';
 function practicaHTML(){(pTab==='tools'?toolsHTML:dedosHTML)()}
-const TITLES={ukelele:['Ukelele','Aprende a tocar con cuatro cuerdas'],ruta:['Desde cero','Tu primera pieza en doce pasos'],mastil:['Mástil','Notas, posiciones y acordes'],canciones:['Canciones','Tablatura, mástil en vivo, acordes y bucles por sección'],afin:['Afinador','Toca una cuerda y lleva la aguja al centro'],practica:['Práctica','Gimnasio de dedos, metrónomo, acordes y escalas'],nb:['Cuaderno','Bitácora, pendientes, ideas musicales y tus canciones'],hoy:['Tu práctica de hoy',''],escuela:['Aprender','Lecciones de básico a avanzado por habilidad'],eval:['Evaluaciones','Puntos fuertes, débiles y cómo mejorar'],dedos:['Gimnasio de dedos','De lo más fácil a lo más difícil, con test por nivel'],tools:['Metrónomo y base','Batería y bajo, acordes y escalas'],prog:['Progreso','Tu avance y ajustes']};
+const TITLES={folclore:['Rasgueos y arpegios','Taller de folclore latinoamericano'],ukelele:['Ukelele','Aprende a tocar con cuatro cuerdas'],ruta:['Desde cero','Tu primera pieza en doce pasos'],mastil:['Mástil','Notas, posiciones y acordes'],canciones:['Canciones','Tablatura, mástil en vivo, acordes y bucles por sección'],afin:['Afinador','Toca una cuerda y lleva la aguja al centro'],practica:['Práctica','Gimnasio de dedos, metrónomo, acordes y escalas'],nb:['Cuaderno','Bitácora, pendientes, ideas musicales y tus canciones'],hoy:['Tu práctica de hoy',''],escuela:['Aprender','Lecciones de básico a avanzado por habilidad'],eval:['Evaluaciones','Puntos fuertes, débiles y cómo mejorar'],dedos:['Gimnasio de dedos','De lo más fácil a lo más difícil, con test por nivel'],tools:['Metrónomo y base','Batería y bajo, acordes y escalas'],prog:['Progreso','Tu avance y ajustes']};
 function renderChrome(){
   const tot=LES.length,dn=LES.filter(l=>passed(l.id)).length,sk=streak();
   $('#side').innerHTML=`${Pua.brand()}
@@ -1195,11 +1200,12 @@ function renderChrome(){
 function limpiarViz(){Object.keys(VZ).forEach(k=>{if(!document.querySelector(`[data-vz="${k}"]`))delete VZ[k]})}
 function render(){
   if(view==='canciones'&&cTab==='est'&&$('iframe.studio'))return;
+  Folclore.leave();
   Uke.leave();
   limpiarViz();const sh=$('.shell');
   if(!st.setup){$('#tabs').hidden=true;$('#side').style.display='none';$('#top').hidden=true;sh.style.gridTemplateColumns='1fr';$('#app').innerHTML=setupHTML();$('#impf').onchange=e=>{const f=e.target.files[0];if(f)importData(f)};return}
   $('#tabs').hidden=false;$('#side').style.display='';$('#top').hidden=false;sh.style.gridTemplateColumns='';renderChrome();
-  ({ukelele:Uke.draw,ruta:()=>$('#app').innerHTML=Pua.path(true),mastil:()=>{},hoy:homeHTML,escuela:escuelaHTML,eval:evalHTML,nb:nbHTML,practica:practicaHTML,canciones:cancionesHTML,afin:afinHTML,prog:progHTML})[view]();
+  ({folclore:Folclore.mount,ukelele:Uke.draw,ruta:()=>$('#app').innerHTML=Pua.path(true),mastil:()=>{},hoy:homeHTML,escuela:escuelaHTML,eval:evalHTML,nb:nbHTML,practica:practicaHTML,canciones:cancionesHTML,afin:afinHTML,prog:progHTML})[view]();
   Biblioteca.mount();
   Pua.adapt();
   subnav();
@@ -1278,7 +1284,8 @@ function escuelaHTML(){
   }
   const ls=LES.filter(l=>escF==='all'||l.a===escF);
   const secs=[1,2,3].map(lv=>{const x=ls.filter(l=>l.lv===lv);return x.length?`<div class="h">${LVN[lv]} · ${x.filter(l=>passed(l.id)).length}/${x.length}</div><div class="g3">${x.map(l=>lesCard(l)).join('')}</div>`:''}).join('');
-  $('#app').innerHTML=pills+head+secs;
+  const folk=['all','rasgueo','arpegio'].includes(escF)?`<button class="fl-entry" data-a="tab:folclore"><span>Folclore latinoamericano<small>Rasgueos y arpegios · Guitarra y ukelele</small></span><span aria-hidden="true">→</span></button>`:'';
+  $('#app').innerHTML=folk+pills+head+secs;
 }
 function evalHTML(){
   const S=strengths(),strong=S.filter(x=>x.s>=70).slice(0,3),weak=S.slice().reverse().filter(x=>x.s<70).slice(0,3);
@@ -2009,7 +2016,7 @@ document.addEventListener('click',e=>{
   if(k==='audioexp')return Archivos.audio();
   if(k==='exp')return exportData();
   if(k==='imp'){const i=$('#impf');i.value='';i.click();return}
-  if(k==='tab'){if(!['hoy','ruta','mastil','escuela','eval','nb','practica','canciones','afin','prog','ukelele'].includes(x))return toast('Esta sección ya no está disponible.');if(view==='ukelele'||x==='ukelele'){Uke.leave();st.uke.home=x==='ukelele';save()}if(x!==view)Pua.clearQuiz();stopSounds();recStop();if(inKit())Met.stop();if(x!=='afin'&&Tn.on)tunerStop();if(x==='canciones'||x==='afin'){Met.stop();if(P)P.running=false}cTab='rep';view=x;render();window.scrollTo(0,0)}
+  if(k==='tab'){if(!['hoy','ruta','mastil','escuela','folclore','eval','nb','practica','canciones','afin','prog','ukelele'].includes(x))return toast('Esta sección ya no está disponible.');if(view==='ukelele'||x==='ukelele'){Uke.leave();if(x==='ukelele'&&y&&Uke.course.some(l=>l.id===y))st.uke.id=y;st.uke.home=x==='ukelele';save()}if(x==='folclore'&&view==='ukelele')st.folk.uke=true;if(x!==view)Pua.clearQuiz();stopSounds();recStop();if(inKit())Met.stop();if(x!=='afin'&&Tn.on)tunerStop();if(x==='canciones'||x==='afin'){Met.stop();if(P)P.running=false}cTab='rep';view=x;render();window.scrollTo(0,0)}
   else if(k==='ct'){if(x==='est'&&Biblioteca.goal())Biblioteca.open(Biblioteca.goal().id,'detalle');else Biblioteca.leave(true)}
   else if(k==='ir'){stopSounds();recStop();if(Met.on)Met.stop();if(Tn.on)tunerStop();pTab=x==='tools'?'tools':'dedos';view='practica';render();window.scrollTo(0,0)}
   else if(k==='ptab'){stopSounds();if(inKit()&&x!=='tools'){Met.stop();if(Tn.on)tunerStop()}pTab=x==='tools'?'tools':'dedos';render()}
@@ -2075,7 +2082,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   setTimeout(revisarVersion,3000);
 }
 // Accesos directos del ícono instalado: ?ir=afin, ?ir=canciones…
-const ir=new URLSearchParams(location.search).get('ir');if(st.setup&&['hoy','ukelele','mastil','ruta','escuela','eval','nb','canciones','afin','prog'].includes(ir))view=ir;else if(st.setup&&!ir&&st.uke.home)view='ukelele';
+const ir=new URLSearchParams(location.search).get('ir');if(st.setup&&['hoy','ukelele','mastil','ruta','escuela','folclore','eval','nb','canciones','afin','prog'].includes(ir))view=ir;else if(st.setup&&!ir&&st.uke.home)view='ukelele';
 if(history.state&&history.state.gd)history.replaceState(null,'');
 const retomarEstudio=history.state?.gdStudy&&Ruta.list().some(a=>a.id===history.state.id);
 new MutationObserver(changes=>{if(changes.some(x=>[...x.addedNodes].some(n=>n.nodeType===1&&(n.matches('.viz')||n.querySelector('.viz')))))Pua.initVizes()}).observe(document.body,{childList:true,subtree:true});

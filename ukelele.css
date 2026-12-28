@@ -85,3 +85,10 @@
  .uk-path button:not(.pu-cell){padding:10px}
 }
 @media(max-width:395px){.uk-tuning{grid-template-columns:1fr 1fr}.uk-speed{order:3;flex:1 0 100%}.uk-now h3{font-size:18px}.uk-hero{padding:15px}.uk-hero h2{font-size:24px}.uk-hero .pu-kicker{font-size:9px}.uk-link small{font-size:11px}}
+
+.uk-hits{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;margin:6px 0;max-width:260px}
+.uk-hits span{text-align:center;background:var(--surface2);font:700 15px/1.7 var(--mono);border-radius:4px}
+.uk-hits .on{color:#132620;background:#91e4c9}
+
+.uk-jump{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;margin:10px 0;font-size:13px}
+.uk-jump select{flex:1 1 175px;max-width:100%;min-width:0;padding:8px;border-radius:10px;border:1px solid var(--line);color:var(--ink);background:var(--surface2);font:inherit}

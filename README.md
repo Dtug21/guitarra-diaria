@@ -1,12 +1,24 @@
 # Púa · Guitarra y ukelele
-Escuela de guitarra personal con 124 lecciones en 12 áreas, 15 piezas de repertorio y un estudio con 13 versiones de 9 canciones. Incluye repaso espaciado, base de batería y bajo, evaluaciones, rutina diaria, tablatura, mástil en vivo, cuaderno a mano, grabadora, metrónomo y afinador. Funciona sin internet una vez instalada (PWA).
+Escuela de guitarra personal con 124 lecciones en 12 áreas, 15 piezas de repertorio y un estudio con 21 versiones de 16 canciones. Incluye repaso espaciado, base de batería y bajo, evaluaciones, rutina diaria, tablatura, mástil en vivo, cuaderno a mano, grabadora, metrónomo y afinador. Funciona sin internet una vez instalada (PWA).
 
-## Ukelele · v34
+## Incorporaciones de la v41
+
+En **Canciones**, selecciona **8 arreglos nuevos**. Abre una portada y despliega **Sobre este arreglo** en el paso **Escucha**. Las fichas indican qué se simplificó y en qué pasajes conviene practicar por separado.
+
+- **Nubecita** trabaja el contraste entre apagados y rasgueo abierto. Para empezar, ensaya los primeros dos compases y después añade el cambio de sección.
+- **Luchín**, **A primera vista** y **Take On Me** permiten recorrer las notas de la tablatura. Los trastes se cuentan desde el cejillo cuando lo hay.
+- **Todas las hojas son del viento** y **Luna** trabajan el acompañamiento. En los silencios de la pista de Luna, deja el clic encendido para volver a entrar a tiempo.
+- **Deja la vida volar** tiene dos versiones. El acompañamiento de Víctor Jara sigue las repeticiones de la partitura en 6/8. La versión de Pedro Aznar con cejillo en el segundo traste sigue siendo parcial.
+- **Folclore** reúne ocho rasgueos y tres arpegios. El reto de ocho compases retira la guía después de los cuatro primeros.
+
+Los arreglos se prepararon para práctica personal a partir de las capturas, los PDF y los vídeos aportados. El paquete no contiene los archivos originales. El reproductor de referencias permite abrir una copia local de un vídeo mientras se practica.
+
+## Ukelele
 
 Elige **Empezar con ukelele** en la bienvenida, **Ukelele** en el menú lateral o **Aprender → Ukelele** en el teléfono. También puedes acceder desde Hoy, Progreso o el acceso directo del icono de Púa.
 
 - En **Afinar**, elige Sol alto (G4) o Sol grave (G3) según la cuarta cuerda instalada. Las otras cuerdas son Do4, Mi4 y La4. El afinador analiza la cuerda seleccionada en el navegador sin grabarla. Puedes escuchar referencias sintetizadas sin micrófono.
-- En **Practicar**, sigue siete ejercicios con cuatro pulsos de entrada. Selecciona una columna de la tablatura o usa las flechas para escucharla. Abre **Notas por cuerda y traste** para seguir el recorrido. La última práctica tiene ocho compases sin pausa.
+- En **Practicar**, sigue nueve ejercicios con cuatro pulsos de entrada. Selecciona una columna de la tablatura o usa las flechas para escucharla. Abre **Notas por cuerda y traste** para seguir el recorrido. El paso siete reúne ocho compases sin pausa. Los dos últimos trabajan Luna y Take On Me. En este último hay un rasgueo a corcheas con apagados.
 - En **Acordes** hay doce diagramas de cuatro cuerdas y en **Mástil** puedes tocar las 64 posiciones entre el traste 0 y el 15. El diagrama indica dedos y la TAB indica trastes.
 - **Mi avance** conserva tiempo, posición, intentos y mejor velocidad por ejercicio. Solo las pasadas completas desde el inicio permiten marcar **Sin parar**. La calidad se declara al finalizar. Dos pasadas seguidas al mismo tempo suben 5 BPM y una dificultad baja 5 BPM. El rango es de 35 a 160 BPM.
 - Los datos están en `gd1.uke` y viajan en el respaldo de Progreso. Los ejercicios y las marcas de guitarra se mantienen separados. Las canciones del estudio siguen siendo arreglos de guitarra.
@@ -49,7 +61,7 @@ El servidor escucha solo en este PC. Ciérralo con Ctrl+C. El progreso local es 
 
 `tutorial.js` arma la lección con los compases que ya existen en `studio.html` y usa su mismo reloj. `tutorial.css` define la vista y `estudio.css` unifica los estilos de la biblioteca, la lección, el ensayo y el tablero.
 
-`ruta.js` comparte los metadatos, portadas y estado. `biblioteca.js` conecta la escuela, el historial y los respaldos. `ensayo.js` usa el reloj del estudio. `ensayo.css` define ambas vistas. Para agregar versiones incluidas, mantén la ficha en `ruta.js` y el arreglo en `studio.html`. Las canciones importadas válidas aparecen al volver a la biblioteca.
+`ruta.js` comparte los metadatos, portadas y estado. `biblioteca.js` conecta la escuela, el historial y los respaldos. `ensayo.js` usa el reloj del estudio. `ensayo.css` define ambas vistas. Las primeras trece versiones usan fichas en `ruta.js` y arreglos en `studio.html`. Las ocho nuevas se definen en `canciones.js` mediante `catalog` y `build()`. Las canciones importadas válidas aparecen al volver a la biblioteca.
 
 ## Archivos
 - `pua.js` y `pua.css` gestionan la ruta inicial, los indicadores y la interfaz. `diapason.js` comparte notas, posiciones y cejillo entre escuela y ensayo. `icons/pua.svg` contiene el original del icono.

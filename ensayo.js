@@ -140,7 +140,8 @@ function montarEnsayo(api){
       drawMap(t,m);
       const sec=section(t),nameNow=label(t);
       $('en-mode').textContent=(mode==='concierto'?'Concierto':mode==='enlace'?'Enlace en bucle':s.completa?'Ensayo completo':'Práctica')+'  /  '+(help>=4?'De memoria':nameNow);
-      $('en-bar').textContent=help>=4?'':`Compás ${m.num??j+1} · ${sec.meterLabel||''}`;
+      $('en-bar').textContent=help>=4?'':`Compás ${m.num??j+1} · ${m.meter||sec.meterLabel||''}`;
+      $('ensayo').classList.toggle('playing', !!p);
       $('en-play').textContent=p?'Ⅱ  Pausar':'▶  Tocar';
       $('en-rate').textContent=mode==='concierto'?'Terminar':'Evaluar';
       $('en-tempo').innerHTML=`${s.speedPct} %<small>${api.bpm()} BPM</small>`;
@@ -151,7 +152,7 @@ function montarEnsayo(api){
       }
       const card=(part,bar,idx,now)=>{
         if(!bar)return '<div class="en-next"><small>Después</small><b>Final</b></div>';
-        const display=part.tab?label(part):name(bar.chord);
+        const display=part.tab?label(part):bar.cue||name(bar.chord);
         return `<div class="${now?'en-now':'en-next'}"><small>${now?'Ahora':'Después'} · ${esc(label(part))}</small>
         ${help>=3?`<b>${esc(label(part))}</b>`:part.tab?'<div class="en-tab"></div>':`<div class="en-chord"><b>${esc(display)}</b>${help===0?svg(voicing(bar.chord),'small'):''}</div><div class="en-strum">${help<=1?(bar.strum||'').trim().split(/\s+/).map(g=>'<span>'+esc(g)+'</span>').join(''):''}</div>`}</div>`
       };
@@ -167,7 +168,7 @@ function montarEnsayo(api){
       $('en-hint').textContent=help>=3?'':j===t.b&&nxt&&nxt!==t?'Prepara la entrada · '+label(nxt):mode==='concierto'?'Si te pierdes, vuelve a entrar sin detener el pulso.':t.tab?(m.coachTip||'Escucha primero y luego toca con la guía.'):'Mantén la mano derecha en movimiento.';
       const rec=practices(sec,song().chords)[0];
       $('en-practice').innerHTML=(!p&&mode!=='concierto'&&rec&&embedded)?`<button data-drill="${esc(rec.les)}">Ejercicio · ${esc(window.PRACTICAS[rec.les]||rec.why)}</button><button data-do="section">Aislar parte</button>`:'';
-      $('en-beat').innerHTML=Array.from({length:m.beats||4},(_,b)=>`<i>${b+1}</i>`).join('');
+      $('en-beat').innerHTML=Array.from({length:m.beats||4},(_,b)=>`<i>${b+1+(m.beatOffset||0)}</i>`).join('');
       $('en-beat').hidden=help===5&&!count;
       const nBars=l.reduce((a,x)=>a+x.b-x.a+1,0),done=l.slice(0,k).reduce((a,x)=>a+x.b-x.a+1,0)+j-t.a;
       $('en-track').firstChild.style.width=(done+1)*100/nBars+'%';

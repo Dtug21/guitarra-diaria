@@ -4,7 +4,7 @@
 (function (raiz) {
   'use strict';
   // Número de versión que se muestra en la app. Debe ser igual a VERSION de sw.js
-  raiz.APP_VERSION = 'gd-v36';
+  raiz.APP_VERSION = 'gd-v41';
 
   // Ruido repetible: la misma nota suena igual cada vez
   function azar(semilla) {
@@ -124,6 +124,7 @@
       rate: freq / (440 * Math.pow(2, (m - 69) / 12)) * Math.pow(2, -(Math.abs(cents) > 2 ? cents : 0) / 1200) };
   }
 
+  const muestra = n => n.modelada ? null : elegir(n.freq, n.cuerda, n.apagada ? 0.7 : (n.vel === undefined ? 0.4 : n.vel));
   const crudos = new Map(), listos = new Map(), cargando = new Map();
   function bajar(url) {
     let p = crudos.get(url);
@@ -157,7 +158,7 @@
   // Adelanta la descarga de las notas que se van a tocar: [{freq, cuerda, vel}]
   function preparar(notas) {
     const urls = new Set();
-    notas.forEach(n => { const e = elegir(n.freq, n.cuerda, n.vel === undefined ? 0.4 : n.vel); if (e) urls.add(e.url); });
+    notas.forEach(n => { const e = muestra(n); if (e) urls.add(e.url); });
     urls.forEach(u => bajar(u).catch(() => {}));
     return urls.size;
   }
@@ -244,10 +245,12 @@
       /* freq en Hz · t instante · dur segundos antes de apagarla · vel intensidad 0-1
          cuerda 6 a 1 · suave: ligado (hammer/pull-off) · apagada: golpe tapado · corta: staccato */
       tocar(o) {
-        const g = elegir(o.freq, o.cuerda, o.apagada ? 0.7 : (o.vel === undefined ? 0.4 : o.vel));
+        const g = muestra(o);
         if (!g) return lanzar(o);
         const ya = listos.get(g.url);
         if (ya) return lanzar(o, g, ya);
+        // Con metrónomo, una muestra tardía no debe desplazar el ataque.
+        if (o.sinEspera) return lanzar(o);
         // primera vez: espera un instante por la grabación; si tarda, suena la modelada
         const mia = tanda;
         let resuelta = false;
@@ -258,7 +261,7 @@
       },
       // deja las notas listas en memoria antes de tocarlas
       listo(notas) {
-        return Promise.all(notas.map(n => { const g = elegir(n.freq, n.cuerda, n.vel === undefined ? 0.4 : n.vel); return g ? decodificar(ctx, g.url) : null; }));
+        return Promise.all(notas.map(n => { const g = muestra(n); return g ? decodificar(ctx, g.url) : null; }));
       },
       voces: () => [...sonando],
       // silencia todo (al parar la reproducción)

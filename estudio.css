@@ -134,3 +134,42 @@ html[data-theme] :is(#leccion,#ensayo){
  .gd-album .gd-rehearse{margin:0 10px 10px;padding:6px}
 }
 @media(max-height:520px){#leccion.playing :is(.tu-steps,.tu-parts){display:none}}
+
+/* Priorizar el pulso y los dos acordes en pantallas de poca altura. */
+@media(max-width:670px) and (max-height:850px){
+ .pu-welcome .pu-art{display:none}
+ .pu-welcome>div:first-child{padding-top:0}
+ .shell:has(.pu-welcome) .wrap{padding-bottom:16px}
+}
+@media(max-height:920px){
+ #ensayo .en-body{padding:8px 12px;gap:6px}
+ #ensayo #en-board{min-height:0;gap:8px}
+ #ensayo #en-board>div{padding:6px;gap:4px}
+ #ensayo #en-beat{gap:5px}
+ #ensayo #en-beat i{width:min(8vw,4.5dvh,38px)}
+ #ensayo.playing .en-body{justify-content:safe center}
+ #ensayo.playing .en-body>:is(.en-options,#en-notes,#en-practice){display:none}
+ #leccion.playing .tu-main:has(.tu-stage){padding:6px 10px;gap:6px}
+ #leccion.playing .tu-main:has(.tu-stage)>:is(.tu-heading,.tu-step){display:none}
+ #leccion.playing .tu-now{gap:5px}
+ #leccion.playing .tu-now .tu-card{padding:5px}
+}
+@media(max-height:740px){
+ #leccion.playing:has(.tu-stage) :is(.tu-parts,.tu-steps){display:none}
+ #leccion.playing .tu-now .tu-stage .tu-chord svg{width:min(24vw,14dvh)}
+ #leccion.playing .tu-strum div{padding:2px 0}
+ #leccion.playing .tu-strum b{font-size:20px;height:24px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #ensayo .en-body{padding-block:4px;gap:4px}
+ #ensayo.playing #en-seq,#leccion.playing .tu-now:has(.tu-stage) .tu-line{display:none}
+ #ensayo #en-board .en-chord svg{width:18dvh}
+ #ensayo #en-board b{font-size:min(6vw,11dvh)}
+ #ensayo #en-beat i{width:24px}
+ #leccion.playing .tu-stage .tu-chord{flex-direction:row;justify-content:center}
+ #leccion.playing .tu-now .tu-stage .tu-chord svg{width:18dvh}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #ensayo.playing #en-hint{display:none}
+ #ensayo.playing #en-mark{min-height:32px;padding:4px 10px;margin:auto}
+}

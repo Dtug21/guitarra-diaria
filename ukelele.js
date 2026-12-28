@@ -12,6 +12,13 @@ const Uke=(()=>{
  const stroke=(k,up=false)=>({k,up,points:chord(k)});
  const bars=(keys,alternate=false)=>keys.split(' ').flatMap(k=>Array.from({length:4},(_,i)=>stroke(k,alternate&&i%2===1)));
  const single=(s,f=0,k='')=>({points:[[s,f]],k});
+ const vuelta='F G Am G ',coro='F F G G F F G G ';
+ // Un paso por pulso. Las dos corcheas comparten la postura del acorde.
+ const takeBars=names=>bars(names).map((step,i)=>({...step,hits:['↓↑','X↑','·↑','X↑'][i%4]}));
+ const sections={
+   'take-on-me':[[1,'Estrofa'],[17,'Coro']],
+   luna:[[1,'Intro'],[17,'Estrofa 1'],[33,'Interludio'],[41,'Estrofa 2'],[57,'Coro 1'],[73,'Estrofa 3'],[89,'Coro 2'],[105,'Vocalización'],[109,'Cierre']]
+ };
  const course=[
    ['aire','Tus cuatro cuerdas','Toca al aire','Sujeta el cuerpo contra el pecho. Pulsa desde la 4ª cuerda, la más cerca de tu cara, hasta la 1ª. El 0 significa al aire.',55,[0,1,2,3,0,1,2,3].map(s=>single(s))],
    ['do','Tu primer acorde','Do mayor','Pon el anular en el traste 3 de la 1ª cuerda. Escucha cada cuerda y luego rasguea las cuatro hacia abajo con el índice.',55,[...chord('C').map(([s,f])=>single(s,f,'C')),...bars('C')]],
@@ -19,7 +26,11 @@ const Uke=(()=>{
    ['fa','Un dedo más','La menor y Fa','Mantén el dedo medio en su lugar. Añade el índice en el primer traste de la 2ª cuerda para formar Fa.',60,bars('Am F Am F')],
    ['vuelta','Vuelve a Do','Sol séptima y Do','Forma el triángulo de Sol séptima. Para llegar a Do, desliza el anular un traste hacia el cuerpo y levanta los otros dedos.',55,bars('G7 C G7 C')],
    ['ritmo','Alterna el rasgueo','Abajo y arriba','Haz un movimiento por clic. Baja de la 4ª a la 1ª y vuelve hacia arriba sin tensar la muñeca. Mantén el movimiento al cambiar.',75,bars('C Am F G7',true)],
-   ['pasada','De corrido','Ocho compases','Da cuatro golpes por acorde. Si te pierdes, conserva el pulso y vuelve a entrar en el siguiente cambio. Termina los ocho compases sin pausar.',65,bars('C Am F G7 C Am G7 C')]
+   ['pasada','De corrido','Ocho compases','Da cuatro golpes por acorde. Si te pierdes, conserva el pulso y vuelve a entrar en el siguiente cambio. Termina los ocho compases sin pausar.',65,bars('C Am F G7 C Am G7 C')],
+   ['luna','Luna','Zoé · Acompañamiento','Versión simplificada del PDF para ukelele. Da cuatro golpes por acorde. En el coro permanece dos compases en Fa y dos en Sol. Mantén la mano en movimiento al volver a la estrofa.',85,
+    bars((vuelta.repeat(14)+coro.repeat(2)+vuelta.repeat(4)+coro.repeat(2)+vuelta+'F G F G F G F G').trim())],
+   ['take-on-me','Take On Me','a-ha · Estrofa y coro','Base del tutorial de Flor Ansaldo. Sigue el rasgueo de 4:29. Apaga con la palma en 2 y 4. En 3, baja sin tocar y vuelve hacia arriba. La estrofa se explica en 1:55 y el coro en 5:08.',75,
+    takeBars(('Am D G C '.repeat(4)+'G D Em C '.repeat(4)).trim())]
  ].map(([id,title,subtitle,tip,tempo,steps])=>({id,title,subtitle,tip,tempo,steps}));
  const el=id=>document.getElementById('uk-'+id);
  const data=()=>st.uke;
@@ -59,19 +70,23 @@ const Uke=(()=>{
    <path fill="#fff5ce" d="M56 15Q56 36 78 36Q56 36 56 57Q56 36 34 36Q56 36 56 15M263 93Q263 109 279 109Q263 109 263 125Q263 109 247 109Q263 109 263 93"/>
  </svg>`;
  // Las referencias de práctica se sintetizan localmente. No dependen de muestras de guitarra.
- function sound(points,t,up=false){
+ function sound(points,t,up=false,muted=false){
    const ctx=Met.ctx,base=tuning(),seq=up?points.slice().reverse():points;
    seq.forEach(([s,f],i)=>{
-     const start=t+i*.018,hz=midiHz(base[s]+f);
+     const start=t+i*(muted ? .004 : .018),hz=midiHz(base[s]+f);
      [1,2,3].forEach((p,h)=>{
        const o=ctx.createOscillator(),v=ctx.createGain(),a=[.16,.055,.02][h]/Math.sqrt(points.length);
        o.frequency.value=hz*p;v.gain.setValueAtTime(.0001,start);v.gain.exponentialRampToValueAtTime(a,start+.006);
-       v.gain.exponentialRampToValueAtTime(.0001,start+1.35/p);
+       v.gain.exponentialRampToValueAtTime(.0001,start+(muted ? .055 : 1.35)/p);
        o.connect(v);v.connect(Met.out());o.start(start);o.stop(start+1.4/p)
      })
    })
  }
  function preview(points,up=false){stopSounds();Met.ensure();sound(points,Met.ctx.currentTime+.025,up)}
+ function hit(step,slot,t){
+   const symbol=step.hits?.[slot]||(step.up?'↑':'↓');
+   if(symbol!=='·')sound(step.points,t,symbol==='↑',symbol==='X');
+ }
  function diagram(k){
    const [name,frets,fingers]=shapes[k];
    return `<svg class="uk-diag" role="img" aria-label="${name}, trastes de cuarta a primera: ${[...frets].join(', ')}" viewBox="0 0 134 155">
@@ -89,7 +104,7 @@ const Uke=(()=>{
  function draw(){
    const u=data();
    $('#app').innerHTML=`<section class="uk-root">
-     <div class="uk-head"><div class="uk-modes">${modes.map(modeButton).join('')}</div>
+     <div class="uk-head"><div class="uk-modes">${modes.map(modeButton).join('')}<button data-a="tab:folclore">Folclore</button></div>
      <label>4ª cuerda <select id="uk-low" aria-label="Afinación de la cuarta cuerda"><option value="0">Sol alto · G4</option><option value="1" ${u.low?'selected':''}>Sol grave · G3</option></select></label></div>
      <div class="uk-body">${({practice,tune,chords,neck,stats})[tab]()}</div>
      <div id="uk-warning" role="alert">${avisoGuardar?'Sin espacio para guardar. Exporta tu progreso antes de salir.':''}</div></section>`;
@@ -109,6 +124,7 @@ const Uke=(()=>{
     <div class="uk-transport"><button id="uk-play" class="pu-primary" data-uk="play">${r.pos?'Continuar':'Empezar'}</button>
      <div class="uk-speed"><button aria-label="Bajar velocidad" data-uk="bpm:-5">−</button><strong>${r.bpm} BPM</strong><button aria-label="Subir velocidad" data-uk="bpm:5">+</button></div>
      <button data-uk="reset">Reiniciar</button></div>
+    ${sections[l.id]?`<label class="uk-jump">Practicar desde <select id="uk-jump">${sections[l.id].map(([bar,name])=>`<option value="${(bar-1)*4}">${name} · compás ${bar}</option>`).join('')}</select></label>`:''}
     <div id="uk-status" role="status"></div>
     <div id="uk-score"></div>
     <div class="uk-now"><div id="uk-diagram"></div><div><div class="pu-kicker" id="uk-bar"></div><h3 id="uk-current"></h3><p id="uk-action"></p><p id="uk-next"></p></div></div>
@@ -126,11 +142,18 @@ const Uke=(()=>{
  function paint(){
    if(!el('tab'))return;
    const l=cur(),r=record(),i=r.pos,x=l.steps[i],b=tuning(),k=x.k;
+   if(el('jump'))el('jump').value=(sections[l.id].filter(([n])=>(n-1)*4<=i).at(-1)[0]-1)*4;
    el('bar').textContent=`Compás ${1+Math.floor(i/4)}/${l.steps.length/4} · Pulso ${1+i%4}/4`;
    el('diagram').innerHTML=k?diagram(k):`<div class="uk-string">${4-x.points[0][0]}ª</div>`;
    el('current').textContent=k?k+' · '+shapes[k][0]:pitch(b[x.points[0][0]]);
    const [s,f]=x.points[0];
-   el('action').textContent=x.points.length===1?`Pulsa la ${4-s}ª cuerda · ${f?'traste '+f:'al aire'}`:(x.up?'↑ Rasguea hacia arriba':'↓ Rasguea hacia abajo');
+   el('action').textContent=x.hits?x.hits+' · '+({'↓↑':'Baja y sube','X↑':'Apaga y sube','·↑':'Pasa sin tocar y sube'})[x.hits]:x.points.length===1?`Pulsa la ${4-s}ª cuerda · ${f?'traste '+f:'al aire'}`:(x.up?'↑ Rasguea hacia arriba':'↓ Rasguea hacia abajo');
+   if(x.hits){
+     const line=document.createElement('div');
+     line.className='uk-hits';
+     line.innerHTML=l.steps.slice(i-i%4,i-i%4+4).flatMap(a=>[...a.hits]).map((h,k)=>'<span class="'+(k===i%4*2?'on':'')+'">'+h+'</span>').join('');
+     el('action').appendChild(line);
+   }
    const next=l.steps.slice(i+1).find(a=>a.k!==k);
    el('next').textContent=next?'Siguiente acorde · '+next.k:k?'Círculo = al aire · Números = dedos':'De 4ª a 1ª · Sol, Do, Mi, La';
    const start=Math.floor(i/8)*8;
@@ -168,7 +191,7 @@ const Uke=(()=>{
  function stats(){
    const sum=k=>course.reduce((a,l)=>a+record(l)[k],0);
    return `<article class="uk-panel"><div class="pu-kicker">Solo ukelele</div><h3>Tu avance</h3>
-   <div class="pu-stats">${[[passed()+'/7','Pasos'],[sum('tries'),'Intentos'],[sum('clean'),'Sin parar'],[fmt(total()),'Tiempo']].map(([v,n])=>`<span><b>${v}</b>${n}</span>`).join('')}</div>
+   <div class="pu-stats">${[[passed()+'/'+course.length,'Pasos'],[sum('tries'),'Intentos'],[sum('clean'),'Sin parar'],[fmt(total()),'Tiempo']].map(([v,n])=>`<span><b>${v}</b>${n}</span>`).join('')}</div>
    <p class="sub">La app mide el tiempo de reproducción. Al terminar una pasada, tú indicas si tocaste sin parar. Tu marca es el tempo más alto que completaste así.</p>
    ${course.map((l,i)=>{const r=record(l);return `<button class="uk-result" data-uk="lesson:${i}"><span>${l.title}<small>${r.clean} de ${r.tries} sin parar · ${fmt(r.seconds)}</small></span><b>${r.best?r.best+' BPM':'Practicar'} →</b></button>`}).join('')}
    <button class="pu-primary" data-a="exp">Exportar progreso de ambos instrumentos</button></article>`
@@ -233,10 +256,16 @@ const Uke=(()=>{
  function play(){
    if(running){halt();feedback='En pausa';score();return}
    const r=record(),l=cur(),begin=r.pos,end=l.steps.length-begin+4,bpm=r.bpm;
+   const sub=l.steps[0].hits?2:1;
    continuous=begin===0;finish=false;running=true;feedback='Prepárate · 4 pulsos';score();
    el('play').textContent='Pausa';
-   const tick=i=>{
+   const tick=slot=>{
      if(!running)return;
+     const i=Math.floor(slot/sub);
+     if(slot%sub){
+       if(i>=4)el('action').querySelectorAll('.uk-hits span').forEach((h,k)=>h.classList.toggle('on',k===r.pos%4*2+1));
+       return
+     }
      if(i<4){el('status').textContent='Prepárate · '+(4-i);return}
      if(i===end){
        halt();r.pos=0;finish=true;feedback='Fin de la guía';checkpoint();score();paint();return
@@ -244,15 +273,16 @@ const Uke=(()=>{
      if(i===4){started=performance.now();el('status').textContent='Sigue el pulso'}
      r.pos=begin+i-4;paint();if(i%4===0)checkpoint()
    };
-   const audio=(i,beat,t)=>{
+   const audio=(slot,i,t)=>{
+     if(i===undefined)i=Math.floor(slot/sub);
      if(i>=end)return;
      const j=begin+i-4;
-     Met.click(t,(i<4?i:j)%4===0,false);
-     if(i>=4&&data().guide){const x=l.steps[j];sound(x.points,t,x.up)}
+     if(slot%sub===0)Met.click(t,(i<4?i:j)%4===0,false);
+     if(i>=4&&data().guide)hit(l.steps[j],slot%sub,t)
    };
    const player=document.querySelector('.uk-player');
    if(player&&el('tab').getBoundingClientRect().bottom>innerHeight-80)player.scrollIntoView({block:'start'});
-   try{Met.start(bpm,1,4,tick,audio)}
+   try{Met.start(bpm,sub,4,tick,audio)}
    catch{halt();el('status').textContent='No se pudo iniciar el audio. Puedes seguir la tablatura con las flechas.'}
  }
  function rate(outcome){
@@ -290,7 +320,14 @@ const Uke=(()=>{
      case 'reset':resetPosition(0);return;
      case 'seek':case 'move':case 'listen':{
        const i=action==='seek'?n:action==='move'?(r.pos+n+l.steps.length)%l.steps.length:r.pos;
-       resetPosition(i);preview(l.steps[i].points,l.steps[i].up);return
+       resetPosition(i);
+       const x=l.steps[i];
+       if(x.hits){
+         Met.ensure();
+         const start=Met.ctx.currentTime+.025;
+         hit(x,0,start);hit(x,1,start+30/r.bpm)
+       }else preview(x.points,x.up);
+       return
      }
    }
    halt();finish=false;feedback='';
@@ -301,6 +338,7 @@ const Uke=(()=>{
    checkpoint();draw();
    if(action==='lesson'||action==='mode')window.scrollTo(0,0)
  });
+ document.addEventListener('change',e=>{if(view==='ukelele'&&e.target.id==='uk-jump')resetPosition(Number(e.target.value))});
  document.addEventListener('change',e=>{if(view==='ukelele'&&e.target.id==='uk-guide'){data().guide=e.target.checked;checkpoint()}});
  function hide(){if(view==='ukelele'){halt();if(el('status'))el('status').textContent=''}}
  document.addEventListener('visibilitychange',()=>{if(document.hidden)hide()});
