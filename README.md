@@ -1,7 +1,13 @@
 # Púa · Guitarra y ukelele
 Escuela de guitarra personal con 124 lecciones en 12 áreas, 15 piezas de repertorio y un estudio con 16 canciones y un solo recorrido por título. Incluye repaso espaciado, base de batería y bajo, evaluaciones, rutina diaria, tablatura, mástil en vivo, cuaderno a mano, grabadora, metrónomo y afinador. Funciona sin internet una vez instalada (PWA).
 
-## Práctica en la v42
+## Evaluaciones en la v43
+
+Las 108 lecciones prácticas muestran los criterios antes de tocar y los usan de nuevo al calificarte. Cada respuesta «No» o «A veces» aporta un consejo para repetir ese ejercicio. En las prácticas con prueba de velocidad, las vueltas limpias valen la mitad de la nota. En composición y en las pruebas prácticas de área cuentan solo los criterios indicados.
+
+Los 16 cuestionarios presentan primero las instrucciones. En **Progreso**, las pruebas de teoría y oído combinan preguntas de sus respectivas lecciones. Al terminar, puedes ver qué lección repasar por cada grupo de errores. Las calificaciones anteriores se conservan.
+
+## Práctica de canciones
 
 En **Canciones**, selecciona **7 canciones nuevas**. Abre una portada y despliega **Sobre este arreglo** en el paso **Escucha**. Las fichas indican qué se simplificó y en qué pasajes conviene practicar por separado.
 
@@ -36,7 +42,7 @@ Abre una terminal en esta carpeta y ejecuta `node local.cjs`. Mantén la ventana
 2. **Hoy** propone el primer paso pendiente o retoma tu ejercicio. Los 12 pasos van desde pulsar una cuerda al aire hasta acompañar una canción. Ya en el paso 8 puedes tocar una pieza completa.
 3. Sigue las instrucciones y activa **Vista de práctica**. Usa **Notas por cuerda y traste** para ver el mástil junto a la tablatura. El color sólido marca lo que suena y el contorno la posición. T indica el traste y D el dedo. Usa las flechas para aislar un cambio. El 0 se toca al aire y la línea superior representa la cuerda más fina.
 4. En **Mástil** explora las 150 posiciones, elige una de seis afinaciones y cambia la notación. La vista de acordes usa afinación estándar. El reto empieza en los trastes 0 a 5 y se amplía hasta el 12 al acertar al menos 7 de 8 preguntas. Los ejercicios usan la afinación de su material. En el ensayo con cejillo la TAB sigue siendo relativa y el mapa indica la posición física y la altura real.
-5. Al terminar, evalúa la calidad de la ejecución. Las vueltas con metrónomo registran ciclos de la guía. Las limpias las indicas tú. Con 70 % apruebas y con dos intentos al mismo tempo, cuatro vueltas limpias y al menos 85 % en cada uno, la app sugiere subir hasta la meta. Si fallas o haces menos de dos vueltas limpias, propone bajar. Las preguntas de teoría y notas se corrigen automáticamente.
+5. Al terminar, evalúa la calidad de la ejecución. En los ejercicios de velocidad, las vueltas con metrónomo registran ciclos de la guía. Las limpias las indicas tú. Con 70 % apruebas y con dos intentos al mismo tempo, cuatro vueltas limpias y al menos 85 % en cada uno, la app sugiere subir hasta la meta. Si fallas o haces menos de dos vueltas limpias, propone bajar. Las preguntas de teoría y notas se corrigen automáticamente.
 6. En **Progreso** compara intentos, BPM, fechas y repaso. El historial conserva hasta 60 intentos por lección y muestra los últimos diez en el gráfico. Se mantienen los totales y marcas anteriores. Los datos previos a v33 no permiten reconstruir intentos individuales que nunca se guardaron.
 
 El último ejercicio en curso conserva paso, tempo, vueltas y tiempo al pausar, salir o cada cinco segundos de práctica. Los cuestionarios incompletos se reinician. Abrir otro ejercicio reemplaza el punto de reanudación. La app conserva `gd1` y añade `study` e historial por ejercicio. **Progreso → Exportar progreso** guarda el archivo para recuperar o cambiar de dispositivo. Las tomas se exportan aparte. En la bienvenida, **Recuperar mi respaldo** importa el archivo de progreso. Antes de importar, exporta la sesión existente, porque se reemplaza. Borrar los datos del navegador puede eliminar la práctica.
@@ -67,6 +73,7 @@ El servidor escucha solo en este PC. Ciérralo con Ctrl+C. El progreso local es 
 `ruta.js` comparte los metadatos, portadas y estado. `biblioteca.js` conecta la escuela, el historial y los respaldos. `ensayo.js` usa el reloj del estudio. `ensayo.css` define ambas vistas. Nueve canciones usan fichas en `ruta.js` y arreglos en `studio.html`. Las siete nuevas se definen en `canciones.js` mediante `catalog` y `build()`. Las canciones importadas válidas aparecen al volver a la biblioteca.
 
 ## Archivos
+- `criterios.js` contiene los criterios y consejos de cada lección práctica y de las evaluaciones de área. Al añadir una práctica, registra su identificador en `leccion` y comprueba la cobertura en `tests.html`.
 - `pua.js` y `pua.css` gestionan la ruta inicial, los indicadores y la interfaz. `diapason.js` comparte notas, posiciones y cejillo entre escuela y ensayo. `icons/pua.svg` contiene el original del icono.
 - `index.html`: la app (datos, vistas, audio, afinador, gráficas).
 - `guitarra.js`: motor de sonido compartido: grabaciones reales y, si faltan, una cuerda modelada.

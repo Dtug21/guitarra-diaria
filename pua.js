@@ -150,7 +150,7 @@ const Pua=(()=>{
  }
  function resume(){
    if(!recording())return;
-   const d=draft(),r=st.les[P.L.id],b=P.L.b;
+   const d=draft(),r=st.les[P.L.id],b=tempoEvaluado(P.L);
    if(b&&r?.nextBpm)P.bpm=r.nextBpm;
    if(d?.id===P.L.id&&P.phase==='play'){
      if(Number.isInteger(d.bpm)&&d.bpm>=30&&d.bpm<=240)P.bpm=d.bpm;
@@ -160,7 +160,7 @@ const Pua=(()=>{
    checkpoint()
  }
  function track(r,nr,score){
-   const b=P.L.b, list=Array.isArray(r?.history)?r.history.slice():[];
+   const b=tempoEvaluado(P.L), list=Array.isArray(r?.history)?r.history.slice():[];
    if(!list.length&&r?.t&&Number.isFinite(r.last))list.push({at:r.t,score:r.last,bpm:b?r.bpm:null,legacy:true});
    const attempt={at:nr.t,score,bpm:b?P.bpm:null,clean:b?(P.v||0):null,sec:P.ela||0,quiz:!!P.L.quiz,laps:P.laps||0};
    const prev=list.at(-1);
@@ -194,13 +194,13 @@ const Pua=(()=>{
  }
  function fillMetric(){
    const sel=$('#pu-which');if(!sel)return;sel.onchange=fillMetric;
-   const id=sel.value,r=st.les[id],l=LBY[id],list=r.history?.length?r.history:[{score:r.last,at:r.t,bpm:l.b?r.bpm:null,legacy:true}];
+   const id=sel.value,r=st.les[id],l=LBY[id],list=r.history?.length?r.history:[{score:r.last,at:r.t,bpm:tempoEvaluado(l)?r.bpm:null,legacy:true}];
    const prev=list.at(-2),delta=prev?r.last-prev.score:0;
    const stats=[[r.n||list.length,'Intentos'],[r.last+' %','Último'],[r.best+' %','Mejor'],[prev?(delta>0?'+':'')+delta+' pts':'—','Cambio']];
-   if(l.b)stats.push([r.bestBpm||'—','BPM limpios'],[r.nextBpm||r.bpm,'Próximos BPM']);
+   if(tempoEvaluado(l))stats.push([r.bestBpm||'—','BPM limpios'],[r.nextBpm||r.bpm,'Próximos BPM']);
    $('#pu-results').innerHTML=`<div class="pu-stats">${stats.map(([v,n])=>`<span><b>${esc(v)}</b>${n}</span>`).join('')}</div>
    <div class="pu-hist">${list.slice(-10).map(x=>`<div title="${new Date(x.at).toLocaleString('es-CL')}"><b>${x.score}%</b><div><i style="height:${Math.max(2,Math.min(100,x.score))}%" class="${x.score>=70?'pass':''}"></i></div><small>${new Date(x.at).toLocaleDateString('es-CL',{day:'numeric',month:'numeric'})}</small></div>`).join('')}</div>
-   <p class="cap">${l.quiz?'Puntaje según respuestas correctas.':l.b?'Autoevaluación y vueltas limpias. Tu marca de BPM exige 4/4 limpias y 85 % o más. Tras dos intentos así al mismo tempo, la app propone subir un paso.':'Según los criterios de tu autoevaluación.'} ${passed(id)?'Repaso desde el '+new Date(venceRepaso(r)).toLocaleDateString('es-CL')+'.':'Apruebas desde 70 %.'}</p>
+   <p class="cap">${l.quiz?'Puntaje según respuestas correctas.':tempoEvaluado(l)?'Autoevaluación y vueltas limpias. Tu marca de BPM exige 4/4 limpias y 85 % o más. Tras dos intentos así al mismo tempo, la app propone subir un paso.':'Según los criterios de tu autoevaluación.'} ${passed(id)?'Repaso desde el '+new Date(venceRepaso(r)).toLocaleDateString('es-CL')+'.':'Apruebas desde 70 %.'}</p>
    <details><summary>Ver intentos guardados</summary>${list.slice().reverse().map(h=>`<div class="pu-log"><span>${new Date(h.at).toLocaleString('es-CL',{dateStyle:'short',timeStyle:'short'})}</span><b>${h.score} %</b><span>${h.bpm?h.bpm+' BPM':''} ${h.clean!=null?h.clean+'/4 limpias':''}${Number.isInteger(h.laps)&&h.laps>0?' · Guía × '+h.laps:''}${h.legacy?' Anterior':''}</span></div>`).join('')}</details>${btn(id,'Volver a practicar','pu-primary')}`
  }
  function lessonTip(l){
@@ -210,7 +210,7 @@ const Pua=(()=>{
  function laps(l){
    return `<div class="pu-laps"><div class="pu-rowhead"><b>Vueltas con metrónomo · <span id="pu-laps">${P.laps||0}</span></b><button class="pu-link" data-pu="restart">Ir al inicio</button></div>
      <progress id="pu-cycle" aria-label="Avance de la vuelta" max="1" value="0"></progress>
-     <small>${l.b?'Intenta tocar cuatro vueltas limpias. Al terminar, indica cuántas te salieron seguidas.':'Sigue cada nota hasta el final y escucha si suena limpia.'}</small></div>`
+     <small>${tempoEvaluado(l)?'Intenta tocar cuatro vueltas limpias. Al terminar, indica cuántas te salieron seguidas.':'Sigue las instrucciones y revisa los criterios al terminar.'}</small></div>`
  }
  function pulse(el,idx){
    if(!recording()||!P.running||P.phase!=='play')return;
@@ -360,10 +360,7 @@ const Pua=(()=>{
    button.textContent=on?'Ver instrucciones':'Vista de práctica';
    button.setAttribute('aria-pressed',String(on));$('#player').scrollTop=0
  }
- function criteria(){
-   const cr=AR[P.a].cr;
-   if(P.L.id!=='md1')return cr;
-   return cr.map((c,i)=>i===1?['Pulso constante','Das cuatro golpes hacia abajo en cada cuerda, uno por clic.','Cuenta en voz alta y cambia de cuerda en el siguiente uno.']:c)
- }
- return {normalize,pausePractice,criteria,laps,pulse,brand,icon,welcome,adapt,path,guide,progress,steps,guided,dashboard,checkpoint,resume,track,after,lessonTip,visuals,showFrame,initVizes,mapPage,clearQuiz(){quiz=null}}
+ function tempoEvaluado(l){return l.tempoOpcional?null:l.b}
+ function criteria(l=P.L){return Evaluacion(l)}
+ return {normalize,pausePractice,criteria,tempoEvaluado,laps,pulse,brand,icon,welcome,adapt,path,guide,progress,steps,guided,dashboard,checkpoint,resume,track,after,lessonTip,visuals,showFrame,initVizes,mapPage,clearQuiz(){quiz=null}}
 })();

@@ -82,6 +82,32 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
   ok('CM7 es séptima mayor y Cm7 menor',E("parseCh('CM7').iv.join()+'|'+parseCh('Cm7').iv.join()")==='0,4,7,11|0,3,7,10');
   ok('Preguntas con respuesta válida',E("Object.values(AR).filter(a=>a.ev.quiz).every(a=>Array.from({length:15},()=>makeQuiz(a.ev.quiz)).flat().every(q=>q.opts.includes(q.ans)&&new Set(q.opts).size===q.opts.length))"));
 
+  ok('Las terceras y séptimas del quiz conservan su nombre musical',E("notasAcorde(2,CT[0])==='Re – Fa# – La'&&notasAcorde(7,CT[1])==='Sol – Sib – Re'&&notasAcorde(0,CT[2])==='Do – Mi – Sol – Sib'&&notasAcorde(2,CT[3])==='Re – Fa# – La – Do#'"));
+  ok('Cada práctica y prueba de área tiene criterios concretos con consejos',E(`[...LES,...AK.map(a=>({...AR[a].ev,a}))].every(l=>{
+    const cr=Pua.criteria(l);
+    return l.quiz?!cr.length:cr.length>=3&&new Set(cr.map(c=>c[0])).size===cr.length&&cr.every(c=>c.length===3&&c.every(s=>s.trim()))
+  })`));
+  ok('La lectura de TAB, el análisis y los bajos solo piden su técnica',E(`(()=>{
+    const cr=id=>Pua.criteria(LBY[id]).flat().join(' ');
+    return /tablatura/.test(cr('can2'))&&!/cant|rasgue/i.test(cr('can2'))&&/secciones/.test(cr('can5'))&&!/pulso|tocar/i.test(cr('can5'))&&/pulgar/.test(cr('a1'))&&!/índice|medio|anular/i.test(cr('a1'))&&!/bend|legato/i.test(cr('p1'))
+  })()`));
+  ok('Cada examen de teoría y oído recorre sus propias lecciones',E(`['teoria','oido'].every(a=>{
+    const qs=makeQuiz(AR[a].ev.quiz);
+    return LES.filter(l=>l.a===a&&l.quiz).every(l=>qs.some(q=>q.source===l.id))&&qs.every(q=>LBY[q.source].a===a&&LBY[q.source].quiz.t.includes(q.t))
+  })`));
+  ok('Los cuestionarios respetan notas, cuerdas, tonalidad y nivel rítmico',E(`Array.from({length:15}).every(()=>{
+    const quiz=id=>makeQuiz(LBY[id].quiz,id);
+    return quiz('th1').every(q=>/traste [0-3]$/.test(q.q)&&!q.opts.join().includes('#'))&&
+      quiz('th2').every(q=>/Cuerda [56]ª/.test(q.q)&&!q.opts.join().includes('#'))&&
+      quiz('th6').every(q=>q.q.includes('Do mayor'))&&quiz('co1').every(q=>q.q.includes('Sol mayor'))&&
+      quiz('o3').every(q=>[3,4,7,12].includes(q.play.n[1]-q.play.n[0]))&&
+      quiz('o7').every(q=>q.opts.every(x=>!/(tresillo|semicorchea)/.test(x)))
+  })`));
+  ok('El arpegio de evaluación alterna los bajos solo en los dos compases de Travis',E(`(()=>{
+    const f=framesFor({...AR.arpegio.ev,a:'arpegio'});
+    return f.length===32&&f.slice(0,16).map(x=>x.d).join('')==='pimapimapimapima'&&f.slice(16).filter(x=>x.d==='p').map(x=>x.n[0][0]).join()==='1,2,1,2,0,2,0,2'
+  })()`));
+
   // ---------- afinador ----------
   const tono=(f,sr,armonicos)=>`(()=>{const b=new Float32Array(4096);for(let i=0;i<b.length;i++){let v=0;${JSON.stringify(armonicos)}.forEach((a,h)=>v+=a*Math.sin(2*Math.PI*${f}*(h+1)*i/${sr}));b[i]=v*.3}return detectPitch(b,${sr})})()`;
   const fallos=[];
@@ -121,6 +147,18 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
   ok('Todas las lecciones abren y cierran',rotas.length===0,rotas.slice(0,8).join(' | '));
   const ev=[];for(const a of E('Object.keys(AR)')){try{E(`startEval('${a}')`);E('closePlayer(true)')}catch(e){ev.push(a+': '+e.message)}}
   ok('Las 12 evaluaciones abren',ev.length===0,ev.join(' | '));
+
+  E("startLesson('o7')");
+  ok('El ejercicio de oído presenta el temario antes de sonar',E("P.phase==='learn'&&$('#player').textContent.includes('silencio')"));
+  E("lessonAct('qstart');lessonAct('qn')");
+  ok('El cuestionario espera una respuesta antes de avanzar',E("P.quiz.i===0&&P.phase==='quiz'"));
+  E("closePlayer(true);startLesson('co6');lessonAct('lfin');lessonAct('rt:0:0');lessonAct('lsub')");
+  ok('La letra no pide vueltas limpias y espera todos los criterios',E("P.phase==='rate'&&!$('#player [data-a^=\"vu:\"]')&&$('#player [data-a=lsub]').disabled"));
+  E("Pua.criteria().slice(1).forEach((_,i)=>lessonAct('rt:'+(i+1)+':2'));lessonAct('lsub')");
+  ok('El consejo y el 75 % corresponden al tema de la letra',E("P.res.s===75&&P.res.w.length===1&&P.res.w[0][1]===Pua.criteria()[0][2]&&!st.les.co6.nextBpm"));
+  E("closePlayer(true);delete st.les.co6;recMemo=null;startLesson('th2');lessonAct('qstart');for(const q of P.quiz.qs){lessonAct('qa:'+q.opts.findIndex(o=>o!==q.ans));lessonAct('qn')}");
+  ok('Los errores remiten a la lección del cuestionario',E("P.res.s===0&&P.res.w[0][0].includes(LBY.th2.n)&&P.res.w[0][1]===LBY.th2.repaso"));
+  E("closePlayer(true);delete st.les.th2;recMemo=null");
 
   // ---------- reproductor ----------
   E("startLesson('r1')");const b=w.document.querySelector('#subt');
@@ -614,7 +652,7 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
   E('P.running=true;for(let i=25;i<=48;i++)metCb(i,i,true);P.running=false');
   ok('La guía cuenta una vuelta entera y permite reiniciar',E('P.laps===1')&&see('#pu-laps').textContent==='1');
   hit('[data-pu="restart"]');
-  const submit=()=>E("lessonAct('lfin');AR[P.a].cr.forEach((_,i)=>lessonAct('rt:'+i+':2'));lessonAct('vu:4');lessonAct('lsub')");
+  const submit=()=>E("lessonAct('lfin');Pua.criteria().forEach((_,i)=>lessonAct('rt:'+i+':2'));lessonAct('vu:4');lessonAct('lsub')");
   submit();
   ok('Se propone el siguiente paso tras aprobar',!!see('.pu-outcome [data-a="les:mi1"]')&&E('Pua.progress()===1&&!st.study.draft'));
   E("startLesson('md1')");submit();
