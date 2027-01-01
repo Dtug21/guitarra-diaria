@@ -1,4 +1,4 @@
-/* Púa · hoja completa de la canción: compases seguidos, con la letra que pega cada persona.
+/* Púa · la canción entera en una hoja que se desliza sola: compases seguidos, con la letra que pega cada persona.
    Las letras viven solo en este aparato y en el respaldo (clave guitarlab_letras):
    texto en letras[id], con acordes en _hoja, tiempos de LRCLIB en _lrc y ajustes por parte en _partes. */
 function montarHoja(api) {
@@ -209,78 +209,169 @@ function montarHoja(api) {
   }
   /* ---------- Pantalla ---------- */
   const corto = x => x.name.replace(/^\d+\.\s*/, ''), id = () => api.song().id;
-  let host = null, lista = null, go = null, libre = 0, centro = '', suave = false;
+  let host = null, lista = null, go = null, libre = 0;
+  let celdas = [], inicio = [], filas = null, act = null, dibujo = '', pos = 0, cuadro = 0, ultimo = 0;
+  // Las vueltas seguidas de una misma parte forman un solo bloque
+  function grupos() {
+    const out = [];
+    s.cola.forEach((t, k) => {
+      const g = out[out.length - 1], antes = s.cola[k - 1];
+      if (g && g.i === t.i && g.tab === t.tab) { g.fin = k; if (t.a <= antes.b) g.veces++; } else out.push({ i: t.i, tab: t.tab, ini: k, fin: k, veces: 1 });
+    });
+    return out;
+  }
   // `ir(k, compás)` salta a esa parte de la cola
   function mount(el, ir) {
     host = el; go = ir;
-    host.innerHTML = `<div class="ho-barra"><div class="ho-tam" role="group" aria-label="Tamaño de la hoja"><button data-ho="menos" aria-label="Más chica">A−</button><button data-ho="mas" aria-label="Más grande">A+</button></div>
-      <button data-ho="letra">Letra</button><button data-ho="volver" hidden>Volver a lo que suena</button></div><div class="ho-lista" tabindex="0" aria-label="Hoja de la canción"></div><div class="ho-texto" hidden></div>`;
+    host.innerHTML = `<div class="ho-lista" tabindex="0" aria-label="Canción completa"></div><div class="ho-barra"><button data-ho="letra">Letra</button><button data-ho="menos" aria-label="Más chica">A−</button><button data-ho="mas" aria-label="Más grande">A+</button></div>
+      <button class="ho-volver" data-ho="volver" hidden>Volver a lo que suena</button><div class="ho-aviso" role="status" hidden></div><div class="ho-texto" hidden></div>`;
     lista = host.querySelector('.ho-lista');
     lista.style.setProperty('--ho', tam() / 100);
-    const suelta = () => { libre = Date.now(); host.querySelector('[data-ho=volver]').hidden = !s.isPlaying; };
+    const suelta = () => { libre = Date.now(); host.querySelector('.ho-volver').hidden = !s.isPlaying; };
     lista.addEventListener('wheel', suelta, { passive: true });
     lista.addEventListener('touchmove', suelta, { passive: true });
+    lista.addEventListener('pointerdown', e => { if (e.target === lista) suelta(); });
+    lista.addEventListener('keydown', e => { if (/^(Arrow|Page|Home|End)/.test(e.key)) suelta(); });
     host.addEventListener('click', e => {
       const b = e.target.closest('button');
       if (!b) return;
       e.stopPropagation();
       if (b.dataset.edit) return editarParte(+b.dataset.edit);
-      if (b.dataset.k) { libre = 0; centro = ''; return go(+b.dataset.k, b.dataset.j ? +b.dataset.j : null); }
+      if (b.dataset.k) { libre = 0; return go(+b.dataset.k, b.dataset.j ? +b.dataset.j : null); }
       if (b.dataset.ho === 'letra') return editar();
-      if (b.dataset.ho === 'volver') { libre = 0; centro = ''; return render(); }
+      if (b.dataset.ho === 'volver') { libre = 0; return render(); }
       if (b.dataset.ho) {
         const n = Math.min(160, Math.max(60, tam() + (b.dataset.ho === 'mas' ? 10 : -10)));
         try { localStorage.setItem('guitarlab_zoom', String(n)); } catch (err) { /* queda por esta vez */ }
-        lista.style.setProperty('--ho', n / 100); centro = ''; render();
+        lista.style.setProperty('--ho', n / 100); render(true);
       }
     });
+    let ancho = 0, alto = 0;
+    new ResizeObserver(() => {
+      if (ancho === lista.clientWidth && alto === lista.clientHeight) return;
+      ancho = lista.clientWidth; alto = lista.clientHeight; setTimeout(() => render(true));
+    }).observe(lista);
+    document.fonts?.ready.then(() => render(true));
   }
   const tam = () => { const n = Number(localStorage.getItem('guitarlab_zoom')); return n >= 60 && n <= 160 ? n : 100; };
 
-  function render() {
-    if (!lista || !host.offsetParent) return;
-    const song = api.song(), clave = [song.id, s.voicingMode, s.anclado, letrasVer, s.cola.map(t => [t.i, t.a, t.b, +t.tab].join(':')).join()].join('|');
-    if (lista.dataset.clave !== clave) {
-      lista.dataset.clave = clave; centro = ''; suave = false;
-      lista.innerHTML = s.cola.map((t, k) => `<section class="ho-parte${t.tab ? ' tab' : ''}"><header><button data-k="${k}">${esc(corto(song.sections[t.i]))}</button>${t.tab ? '' : `<button class="ho-edit${letraParte(k) ? ' tiene' : ''}" data-edit="${k}" aria-label="Letra de ${esc(corto(song.sections[t.i]))}">✎</button>`}</header><div class="ho-cuerpo"></div></section>`).join('');
-      // El texto sin acordes ni tiempos no se puede calzar: se lee al lado
-      const suelto = letras[song.id] && !lrcDe() && !(letras._hoja || {})[song.id] ? letras[song.id] : '', texto = host.querySelector('.ho-texto');
-      texto.hidden = !suelto; texto.textContent = suelto;
-    }
-    let meta = null;
-    s.cola.forEach((t, k) => {
-      const parte = lista.children[k], cuerpo = parte.lastElementChild, esta = k === s.colaPos, ms = measures(song.sections[t.i], t.tab);
-      parte.classList.toggle('actual', esta);
-      const mano = !t.tab && letraParte(k) ? repartirLetra(letraParte(k), ms.length) : null;
-      for (let j = t.a; j <= t.b; j++) {
-        const m = ms[j], on = esta && j === s.measureIdx, pulso = on && s.isPlaying && !s.isCountingIn ? Math.floor(s.step16 / api.step(m)) : -1;
-        const firma = [on, t.tab && on ? s.activeEventKey + ':' + s.step16 : pulso].join();
-        let c = cuerpo.children[j - t.a];
-        if (c?.dataset.firma !== firma) {
-          const n = document.createElement('button');
-          n.type = 'button'; n.className = 'ho-compas' + (on ? ' on' : ''); n.dataset.firma = firma; n.dataset.k = k; n.dataset.j = j;
-          const num = m.num ?? j + 1;
-          n.innerHTML = t.tab ? `<small>Compás ${esc(num)}</small>${api.tab(m, j, on, on)}`
-            : `<small>${esc(num)}<span>${Array.from({ length: m.beats || 4 }, (_, x) => `<i class="${x === pulso ? 'on' : ''}"></i>`).join('')}</span></small><b>${esc(api.voicing(m.chord) ? api.name(m.chord) : m.cue || m.chord || 'Silencio')}</b><em>${esc(m.strum || '')}</em>`;
-          const v = mano ? mano[j] : hojaEn(k, j) || lrcEn(k, j);
-          if (v) n.append(pintaVerso(v));
-          if (c) c.replaceWith(n); else cuerpo.append(n);
-          c = n;
+  function armar() {
+    const song = api.song();
+    lista.textContent = ''; celdas = []; inicio = []; act = null; filas = null;
+    grupos().forEach((g, x) => {
+      const sec = song.sections[g.i], ms = measures(sec, g.tab), parte = document.createElement('section'), cuerpo = document.createElement('div');
+      let vez = 1, antes = null;
+      parte.className = 'ho-parte' + (g.tab ? ' tab' : '');
+      const letra = !g.tab && s.cola.slice(g.ini, g.fin + 1).some((_, n) => letraParte(g.ini + n));
+      parte.innerHTML = `<header><button data-k="${g.ini}">${esc(corto(sec))}</button>${g.veces > 1 ? `<span>${g.veces} veces</span>` : ''}${g.tab ? '' : `<button class="ho-edit${letra ? ' tiene' : ''}" data-edit="${g.ini}" aria-label="Letra de ${esc(corto(sec))}">✎</button>`}</header>`;
+      cuerpo.className = 'ho-cuerpo'; parte.append(cuerpo);
+      // Un compás puede traer varios acordes: cada uno ocupa lo que dura
+      const largo = {};
+      ms.forEach(m => largo[m.num] = (largo[m.num] || 0) + (m.beats || 4));
+      const pulsos = Math.max(...ms.map(m => m.barBeats || 0), ...Object.values(largo)), minimo = Math.min(...ms.map(m => m.beats || 4));
+      for (let k = g.ini; k <= g.fin; k++) {
+        const t = s.cola[k], repite = k > g.ini && t.a <= s.cola[k - 1].b, mano = !t.tab && letraParte(k) ? repartirLetra(letraParte(k), ms.length) : null;
+        if (repite) vez++;
+        inicio[k] = celdas.length;
+        for (let j = t.a; j <= t.b; j++) {
+          const m = ms[j], n = document.createElement('button'), num = m.num ?? j + 1, primero = j === t.a || num !== antes, v = t.tab ? null : api.voicing(m.chord);
+          const rotulo = primero ? esc(num) + (repite && j === t.a ? ` · ${vez}.ª vez` : '') : '';
+          n.type = 'button'; n.className = 'ho-compas' + (primero ? '' : ' sigue'); n.dataset.k = k; n.dataset.j = j;
+          n.innerHTML = t.tab ? `<small>${rotulo}</small>${api.tab(m, j, false, false)}`
+            : `<small>${rotulo}<span>${'<i></i>'.repeat(m.beats || 4)}</span></small><div><b${(v ? api.name(m.chord) : m.cue || m.chord || 'Silencio').length > 4 ? ' class="largo"' : ''}>${esc(v ? api.name(m.chord) : m.cue || m.chord || 'Silencio')}</b>${v ? api.svg(v, 'small') : ''}</div><em>${(m.strum || '').trim().split(/\s+/).map(g => `<span>${esc(g)}</span>`).join('')}</em>`;
+          const verso = mano ? mano[j] : hojaEn(k, j) || lrcEn(k, j);
+          if (verso) n.append(pintaVerso(verso));
+          cuerpo.append(n); antes = num;
+          celdas.push({ n, k, j, m, tab: t.tab, parte, x, pulsos, minimo, beats: m.beats || 4, puntos: n.querySelectorAll('small i'), golpes: n.querySelectorAll('em span') });
         }
-        if (on) meta = c;
       }
+      lista.append(parte);
     });
-    const volver = host.querySelector('[data-ho=volver]');
-    if (libre && Date.now() - libre > 8000 && s.isPlaying) libre = 0;
-    volver.hidden = !libre || !s.isPlaying;
-    const donde = s.colaPos + ':' + s.measureIdx;
-    if (meta && !libre && centro !== donde) {
-      centro = donde;
-      const r = meta.getBoundingClientRect(), c = lista.getBoundingClientRect();
-      lista.scrollTo({ top: lista.scrollTop + r.top + r.height / 2 - c.top - c.height / 2, behavior: suave && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' });
-      suave = true;
+    // El texto sin acordes ni tiempos no se puede calzar: se lee al lado
+    const suelto = letras[song.id] && !lrcDe() && !(letras._hoja || {})[song.id] ? letras[song.id] : '', texto = host.querySelector('.ho-texto');
+    texto.hidden = !suelto; texto.textContent = suelto;
+  }
+  // Cuántos compases caben por fila y dónde queda cada fila
+  function medir() {
+    const u = parseFloat(getComputedStyle(lista).fontSize) / 15, ancho = lista.clientWidth - 24;
+    let parte = null, n = 1;
+    for (const c of celdas) {
+      if (c.parte !== parte) {
+        parte = c.parte;
+        n = c.tab ? [4, 2].find(x => ancho / x >= 290 * u) || 1 : [4, 2].find(x => ancho / x >= 145 * u && ancho / x / c.pulsos * c.minimo >= 76 * u) || 1;
+        parte.lastElementChild.style.gridTemplateColumns = `repeat(${c.tab ? n : n * c.pulsos},minmax(0,1fr))`;
+      }
+      if (!c.tab) { c.n.style.gridColumn = 'span ' + c.beats; c.n.classList.toggle('angosto', ancho / n / c.pulsos * c.beats < 155 * u); }
+    }
+    // Un nombre largo en un compás corto se achica hasta caber
+    const nombres = celdas.filter(c => !c.tab).map(c => c.n.querySelector('b'));
+    nombres.forEach(b => b.style.fontSize = '');
+    nombres.map(b => b.parentElement.clientWidth / b.scrollWidth).forEach((r, i) => { if (r < 1) nombres[i].style.fontSize = Math.floor(r * 95) / 100 + 'em'; });
+    filas = [];
+    for (const c of celdas) {
+      const top = c.n.offsetTop;
+      let f = filas[filas.length - 1];
+      if (!f || f.top !== top) filas.push(f = { top, alto: 0, total: 0 });
+      c.fila = filas.length - 1; c.ini = f.total; f.total += c.beats; f.alto = Math.max(f.alto, c.n.offsetHeight);
     }
   }
+  // La fila que suena queda arriba y avanza con el pulso, para leer siempre lo que viene
+  function destino() {
+    const f = filas[act.fila], sig = filas[act.fila + 1], H = lista.clientHeight;
+    const a = (act.ini + (s.isCountingIn ? 0 : act.paso / api.step(act.m))) / f.total;
+    const sube = x => x.top - Math.max(0, Math.min(Math.max(H * .3, x.alto + 10), H - x.alto - 10)), y = sube(f);
+    // En pantallas bajas la fila que suena nunca se corta
+    return Math.max(0, Math.min(lista.scrollHeight - H, f.top - 6, y + (sig ? Math.max(0, sube(sig) - y) * a : 0)));
+  }
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+  function deslizar(t) {
+    cuadro = 0;
+    if (!act || !filas || libre || !host.offsetParent) { ultimo = 0; return; }
+    const y = destino(), d = y - pos, dt = ultimo ? Math.min(100, t - ultimo) : 16;
+    if (quieto.matches) { if (Math.abs(d) > filas[act.fila].alto * .9 || !s.isPlaying) pos = y; } else pos = Math.abs(d) > lista.clientHeight * 1.5 ? y : pos + d * (1 - Math.exp(-dt / (filas[act.fila].top + filas[act.fila].alto > pos + lista.clientHeight ? 80 : 240)));
+    lista.scrollTop = pos; ultimo = t;
+    if (s.isPlaying || Math.abs(destino() - pos) > .5 && !quieto.matches) cuadro = requestAnimationFrame(deslizar); else ultimo = 0;
+  }
+
+  function render(medidas) {
+    if (!lista || !host.offsetParent) return;
+    const clave = [api.song().id, s.voicingMode, s.anclado, letrasVer, s.completa, s.cola.map(t => [t.i, t.a, t.b, +t.tab].join(':')).join()].join('|'), nueva = lista.dataset.clave !== clave;
+    if (nueva) { lista.dataset.clave = clave; armar(); }
+    if (!filas || medidas) medir();
+    const c = celdas[inicio[s.colaPos] + s.measureIdx - s.cola[s.colaPos].a], suena = s.isPlaying && !s.isCountingIn;
+    if (!c) return;
+    if (c !== act) {
+      if (act) {
+        act.n.classList.remove('on'); act.n.removeAttribute('aria-current');
+        act.n.querySelectorAll('i.on,em .on').forEach(x => x.classList.remove('on'));
+        if (act.tab) act.n.querySelector('svg').outerHTML = api.tab(act.m, act.j, false, false);
+        act.parte.classList.remove('actual');
+      }
+      act = c; dibujo = '';
+      c.n.classList.add('on'); c.n.setAttribute('aria-current', 'true'); c.parte.classList.add('actual');
+    }
+    c.paso = s.step16;   // el reloj cambia de compás antes de dibujarlo: el avance se mide con lo ya dibujado
+    const paso = [suena, s.step16, s.activeEventKey].join();
+    if (dibujo !== paso) {
+      dibujo = paso;
+      if (c.tab) c.n.querySelector('svg').outerHTML = api.tab(c.m, c.j, true, true);
+      else {
+        const sub = api.step(c.m), p = suena ? Math.floor(s.step16 / sub) : -1, g = suena ? Math.floor(s.step16 * c.golpes.length / (sub * c.beats)) : -1;
+        c.puntos.forEach((x, i) => x.classList.toggle('on', i === p)); c.golpes.forEach((x, i) => x.classList.toggle('on', i === g));
+      }
+    }
+    if (libre && s.isPlaying && Date.now() - libre > 8000) libre = 0;
+    host.querySelector('.ho-volver').hidden = !libre || !s.isPlaying;
+    if (libre) return;
+    const ahora = performance.now();
+    if (nueva) { pos = lista.scrollTop = destino(); ultimo = 0; }
+    else if (!ultimo) pos = lista.scrollTop;
+    // Si el navegador no está animando (pestaña tapada), se mueve igual
+    else if (ahora - ultimo > 600) { pos = lista.scrollTop = destino(); ultimo = ahora; }
+    if (!cuadro) cuadro = requestAnimationFrame(deslizar);
+  }
+  // Mensaje grande sobre la hoja: cuenta de entrada o práctica de memoria
+  function aviso(html) { const a = host.querySelector('.ho-aviso'); a.hidden = !html; if (a.innerHTML !== html) a.innerHTML = html; }
 
   /* ---------- Editar la letra ---------- */
   const dlg = document.createElement('dialog');
@@ -340,8 +431,8 @@ function montarHoja(api) {
   // Afinar una parte: qué palabras caen en cada compás
   function editarParte(k) {
     const song = api.song(), t = s.cola[k], sec = song.sections[t.i], ms = measures(sec, false), clave = claveParte(k);
-    const veces = s.cola.filter(x => x.i === t.i && !x.tab).length, vez = +clave.split('#')[1];
-    abrir(corto(sec) + (veces > 1 ? ` · vez ${vez + 1} de ${veces}` : ''), `<p>Una frase por línea. Usa <b>|</b> para marcar dónde empieza cada compás.</p>
+    const lugares = s.cola.map((x, n) => x.i === t.i && !x.tab ? n : -1).filter(n => n >= 0), veces = lugares.length, vez = +clave.split('#')[1];
+    abrir('Letra de ' + corto(sec), `${veces > 1 ? `<label>Vez <select data-id="vez">${lugares.map((n, x) => `<option value="${n}" ${x === vez ? 'selected' : ''}>${x + 1} de ${veces}</option>`).join('')}</select></label>` : ''}<p>Una frase por línea. Usa <b>|</b> para marcar dónde empieza cada compás.</p>
       <div class="ho-estrofas" data-id="estrofas"></div><textarea data-id="texto" aria-label="Letra de la parte"></textarea><div class="ho-vista" data-id="vista"></div>
       <footer><button data-id="borrar">Borrar</button><button class="main" data-id="guardar">Guardar</button></footer>`);
     const texto = el('texto'), vista = () => {
@@ -354,13 +445,14 @@ function montarHoja(api) {
       b.textContent = e.split('\n')[0]; b.onclick = () => { texto.value = e; vista(); };
       el('estrofas').append(b);
     }
-    const fin = txt => {
+    const anota = txt => {
       const p = letras._partes = letras._partes || {}, c = p[song.id] = p[song.id] || {};
       if (txt.trim()) c[clave] = txt; else delete c[clave];
-      guardar(); dlg.close(); render();
-    };
+      guardar(); render();
+    }, fin = txt => { anota(txt); dlg.close(); };
     el('guardar').onclick = () => fin(texto.value); el('borrar').onclick = () => fin('');
+    if (veces > 1) el('vez').onchange = e => { anota(texto.value); editarParte(+e.target.value); };
     vista();
   }
-  return { mount, render, edit: editar, get editing() { return dlg.open; }, reset() { libre = 0; centro = ''; } };
+  return { mount, render, grupos, aviso, reset() { libre = 0; } };
 }

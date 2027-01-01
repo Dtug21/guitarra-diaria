@@ -1,16 +1,16 @@
 /* Modo Avanzado: la canción completa o las partes que elijas, con el reloj de motor.js.
-   Cuatro formas de tocar: partes, punto difícil en bucle, concierto y hoja completa. */
+   La canción se desliza sola en hoja.js. Cuatro formas de tocar: completa, partes, punto difícil en bucle y concierto. */
 function montarEnsayo(api){
-  const {state:s,song,measures,whole,load,queue,play,pause,selectSong,voicing,name,svg,tab,step,notify,sheet}=api;
+  const {state:s,song,measures,whole,load,queue,play,pause,voicing,name,step,notify,sheet}=api;
   const {esc,put,current,helps,art,outcomes}=Ruta;
   const params=new URLSearchParams(location.search),embedded=parent!==window&&params.has('mode');
   const $=id=>document.getElementById(id);
   const send=msg=>{if(embedded)parent.postMessage(msg,location.origin==='null'?'*':location.origin)};
   const clamp=(n,min,max)=>Math.max(min,Math.min(max,Number.isFinite(+n)?Math.round(+n):min));
-  let open=false,help=0,mode='libre',vista='ahora';         // mode: libre | enlace | concierto
+  let open=false,help=0,mode='libre';                      // mode: libre | enlace | concierto
   let from=0,to=0,goalAt=1;                                            // bucle del punto difícil
   let marked=null,complete=false,interrupted=false,initialSpeed=0,attempt=false; // pasada de concierto
-  let seq=[],entries=[],lastSave='',lastPaint='',warned=false,activeSince=0,ms=0,saving=null;
+  let seq=[],entries=[],groups=[],lastSave='',lastPaint='',warned=false,activeSince=0,ms=0,saving=null;
 
   const section=t=>song().sections[t.i],bars=t=>measures(section(t),t.tab),label=t=>section(t).name.replace(/^\d+\.\s*/,'');
   const at=()=>s.colaPos,items=()=>s.cola,meta=()=>Ruta.list().find(a=>a.id===s.songId);
@@ -38,12 +38,12 @@ function montarEnsayo(api){
   function persist(){
     if(!open||!embedded||!seq.length||!meta())return;
     const snap={revision:song().revision,speed:s.speedPct,queue:s.cola.map(({i,tab,a,b})=>({i,tab,a,b})),pos:at(),bar:s.measureIdx,part:s.sectionIndex,section:s.completa?'Canción completa':label(items()[at()]),
-      whole:s.completa,voice:s.voicingMode,click:s.metronomeEnabled,guitar:s.guitarEnabled,count:s.countInEnabled,auto:s.autoSpeedEnabled,help,vista,mode,from,to,goalAt,seconds:seconds()};
+      whole:s.completa,voice:s.voicingMode,click:s.metronomeEnabled,guitar:s.guitarEnabled,count:s.countInEnabled,auto:s.autoSpeedEnabled,help,elegidas:mode==='libre'&&!s.completa,mode,from,to,goalAt,seconds:seconds()};
     const stamp=s.songId+JSON.stringify(snap);if(lastSave===stamp)return;
     try{put(s.songId,snap,true);lastSave=stamp}catch{if(!warned){warned=true;notify('No pude guardar el ensayo. Revisa el espacio del dispositivo.')}}
   }
   function options(r){
-    help=clamp(r.help||0,0,5);vista=r.vista==='hoja'?'hoja':'ahora';s.speedPct=clamp(r.speed||55,30,100);
+    help=clamp(r.help||0,0,5);s.speedPct=clamp(r.speed||55,30,100);
     from=clamp(r.from||0,0,entries.length-1);to=clamp(r.to??3,from,entries.length-1);goalAt=clamp(r.goalAt??1,0,seq.length-1);
     s.metronomeEnabled=r.click!==false;s.guitarEnabled=r.guitar!==false;s.countInEnabled=r.count!==false;s.autoSpeedEnabled=r.auto===true;
     if(r.voice)s.voicingMode=r.voice==='orig'?'orig':'beg'
@@ -51,23 +51,32 @@ function montarEnsayo(api){
   function restore(){
     const r=current(s.songId),same=r.revision===song().revision,q=same?r.queue:null;
     mode='libre';
-    if(Array.isArray(q)&&q.length&&q.length<1000&&q.every(t=>t&&song().sections[t.i]&&typeof t.tab==='boolean'&&Number.isInteger(t.a)&&Number.isInteger(t.b)&&t.a>=0&&t.b>=t.a&&t.b<bars(t).length)){
-      queue(q,!!r.whole);load(clamp(r.pos,0,q.length-1));
+    const ok=Array.isArray(q)&&q.length&&q.length<1000&&q.every(t=>t&&song().sections[t.i]&&typeof t.tab==='boolean'&&Number.isInteger(t.a)&&Number.isInteger(t.b)&&t.a>=0&&t.b>=t.a&&t.b<bars(t).length);
+    if(ok&&(r.mode==='enlace'||r.elegidas)){
+      queue(q);load(clamp(r.pos,0,q.length-1));
       const t=items()[at()];s.measureIdx=clamp(r.bar??t.a,t.a,t.b);
       if(r.mode==='enlace')mode='enlace'
-    }else queue(seq,true)
+    }else{
+      // Se abre siempre la canción entera, en el compás donde quedaste
+      queue(seq,true);
+      const t=ok&&q[clamp(r.pos,0,q.length-1)];
+      if(t)place(r.whole?clamp(r.pos,0,seq.length-1):seq.findIndex(v=>v.i===t.i&&v.tab===t.tab&&v.a<=r.bar&&v.b>=r.bar),r.bar)
+    }
+  }
+  function place(k,j){
+    if(!seq[k])return;
+    load(k);s.measureIdx=clamp(j??seq[k].a,seq[k].a,seq[k].b)
   }
 
   /* ---------- Pantalla ---------- */
   const root=document.createElement('section');root.id='ensayo';root.hidden=true;root.setAttribute('aria-label','Modo avanzado');document.body.append(root);
   root.innerHTML=`<header class="en-head"><button data-do="exit" aria-label="Volver a canciones">‹ <span>Canciones</span></button><div id="en-art"></div><div class="en-title"><h1 id="en-title"></h1><small id="en-artist"></small></div><button class="es-info" data-do="about" aria-label="Sobre esta canción">i</button><div class="es-modo" role="group" aria-label="Modo de práctica"><button data-do="simple" aria-pressed="false">Simple</button><button aria-pressed="true">Avanzado</button></div></header>
   <div class="en-body">
-    <div class="en-options"><button data-do="parts">Partes</button><button data-do="links">Punto difícil</button><button data-do="concert">Concierto</button><button data-do="sheet">Hoja</button><button data-do="settings">Ajustes</button></div>
+    <div class="en-options"><button data-do="whole">Completa</button><button data-do="parts">Partes</button><button data-do="links">Punto difícil</button><button data-do="concert">Concierto</button><button data-do="settings">Ajustes</button></div>
     <div id="en-seq" aria-label="Partes que suenan"></div>
     <div class="en-position"><span id="en-mode"></span><span id="en-bar"></span></div>
     <div id="en-track"><i></i></div>
-    <div id="en-board"></div>
-    <div id="en-sheet" hidden></div>
+    <div id="en-sheet"></div>
     <div id="en-beat" aria-label="Pulsos"></div>
     <details id="en-notes" class="pu-mapdetails"><summary>Mástil y notas en vivo</summary><div id="en-position-map"></div><div id="en-pitches"></div><div id="en-frets"></div></details>
     <div class="en-under"><span id="en-hint"></span><button data-do="mark" id="en-mark">Marcar dificultad</button></div>
@@ -103,10 +112,10 @@ function montarEnsayo(api){
   function show(o={}){
     if(open)return;
     structure();if(!seq.length)return;
-    options(current(s.songId));if(!o.queue)restore();
+    options(current(s.songId));if(!o.whole&&o.part==null)restore();
     open=true;root.hidden=false;live.open=!!current(s.songId).live;lastPaint='';
     if(o.speed)s.speedPct=clamp(o.speed,30,100);
-    if(o.queue?.length)reset('libre',o.queue,!!o.whole);
+    if(o.whole||Number.isInteger(o.part)){reset('libre',seq,true);if(o.part!=null)place(seq.findIndex(v=>v.i===o.part),null)}
     else if(o.entry==='concierto')concert();
     else if(o.entry==='enlace'){const l=current(s.songId).last;linkAt(clamp(l?.k??goalAt,0,seq.length-1),l?.bar)}
     send({gdMode:'avanzado',id:s.songId});
@@ -120,32 +129,33 @@ function montarEnsayo(api){
   function header(){
     const a=meta();$('en-art').innerHTML=art(a?.art);$('en-title').textContent=a?.title||song().title;
     $('en-artist').textContent=[a?.artist||song().artist,a?.version].filter(Boolean).join(' · ');
-    $('en-seq').innerHTML=items().map((t,k)=>`<button data-go="${k}" ${mode==='concierto'?'disabled':''}><small>${k+1}</small> ${esc(label(t))}</button>`).join('');
-    const on={parts:mode==='libre'&&!s.completa,links:mode==='enlace',concert:mode==='concierto',sheet:vista==='hoja'};
+    groups=sheet.grupos();
+    $('en-seq').innerHTML=groups.map(g=>`<button data-go="${g.ini}" ${mode==='concierto'?'disabled':''}>${esc(label(g))}${g.veces>1?` <small>×${g.veces}</small>`:''}</button>`).join('');
+    const on={whole:mode==='libre'&&s.completa,parts:mode==='libre'&&!s.completa,links:mode==='enlace',concert:mode==='concierto'};
     root.querySelectorAll('.en-options button').forEach(b=>{if(b.dataset.do!=='settings')b.setAttribute('aria-pressed',String(!!on[b.dataset.do]))});
-    root.classList.toggle('hoja',vista==='hoja');$('en-sheet').hidden=vista!=='hoja';$('en-board').hidden=vista==='hoja';
     $('en-rate').hidden=$('en-mark').hidden=mode!=='concierto'
   }
   function draw(force=false){
     if(!open)return;
     const l=items(),k=at(),t=l[k],j=s.measureIdx,m=t&&bars(t)[j];if(!m)return;
-    const nxt=j<t.b?t:l[k+1]||(mode!=='concierto'?l[0]:null),nj=j<t.b?j+1:nxt?.a,n=nxt?bars(nxt)[nj]:null;
     const beat=Math.floor(s.step16/step(m)),count=s.isCountingIn,p=s.isPlaying;
-    const signature=[k,j,p,count,help,vista,s.speedPct,t.tab?s.activeEventKey:'',s.countInRemaining].join('|');
+    const signature=[k,j,p,count,help,s.speedPct,t.tab?s.activeEventKey:'',s.countInRemaining].join('|');
     if(force||lastPaint!==signature){
       lastPaint=signature;drawMap(t,m);
-      $('en-mode').textContent=(mode==='concierto'?'Concierto':mode==='enlace'?'Punto difícil':s.completa?'Canción completa':'Partes')+'  ·  '+(help>=4?'De memoria':label(t));
+      const gi=groups.findIndex(g=>k>=g.ini&&k<=g.fin),g=groups[gi],next=groups[gi+1]||(mode==='concierto'?null:groups.length>1&&groups[0]);
+      $('en-mode').innerHTML=(mode==='enlace'?'Punto difícil · ':mode==='concierto'?'Concierto · ':'')+(help>=4?'De memoria':`${esc(label(t))}${g?.veces>1?` · ${1+items().slice(g.ini,k+1).filter((x,i,a)=>i&&x.a<=a[i-1].b).length} de ${g.veces}`:''}<small>${next?'Después: '+esc(label(next)):groups.length>1?'Última parte':''}</small>`);
       $('en-bar').textContent=[help>=4?'':`Compás ${m.num??j+1} · ${m.meter||section(t).meterLabel||''}`,song().capo?'Cejillo '+song().capo:''].filter(Boolean).join(' · ');
       root.classList.toggle('playing',p);
       $('en-play').textContent=p?'❚❚  Pausar':'▶  Tocar';
       $('en-tempo').innerHTML=`${s.speedPct} %<small>${Math.round(api.bpm())} bpm</small>`;
       $('en-mark').textContent=marked?'Marcado ✓':'Marcar dificultad';
-      const seqEl=$('en-seq');seqEl.hidden=help>=4||vista==='hoja'||l.length<2;
-      if(seqEl.children[k]&&!seqEl.children[k].matches('.live')){
-        seqEl.querySelector('.live')?.classList.remove('live');const b=seqEl.children[k];b.classList.add('live');seqEl.scrollLeft=b.offsetLeft-(seqEl.clientWidth-b.offsetWidth)/2
+      const seqEl=$('en-seq'),chip=seqEl.children[gi];seqEl.hidden=help>=4||groups.length<2;
+      if(chip&&!chip.matches('.live')){
+        seqEl.querySelector('.live')?.classList.remove('live');chip.classList.add('live');seqEl.scrollTo({left:chip.offsetLeft-(seqEl.clientWidth-chip.offsetWidth)/2,behavior:'smooth'})
       }
-      if(vista==='ahora')board(t,m,j,nxt,n,nj,count,l);
-      $('en-hint').textContent=vista==='hoja'||help>=3?'':j===t.b&&nxt&&nxt!==t?'Prepara la entrada · '+label(nxt):mode==='concierto'?'Si te pierdes, vuelve a entrar sin detener el pulso.':m.coachTip||'';
+      root.dataset.ayuda=help;
+      sheet.aviso(count?`<small>Prepárate</small>${s.countInRemaining}`:help>=4?`<small>${helps[help]}</small>${help===4?'Sigue el pulso':'Toca de memoria'}`:'');
+      $('en-hint').textContent=help>=3?'':mode==='concierto'?'Si te pierdes, vuelve a entrar sin detener el pulso.':m.coachTip||'';
       $('en-beat').innerHTML=Array.from({length:m.barBeats||m.beats||4},(_,b)=>`<i>${b+1}</i>`).join('');
       $('en-beat').hidden=help===5&&!count;
       const nBars=l.reduce((a,x)=>a+x.b-x.a+1,0),done=l.slice(0,k).reduce((a,x)=>a+x.b-x.a+1,0)+j-t.a;
@@ -153,30 +163,8 @@ function montarEnsayo(api){
       persist()
     }
     Array.from($('en-beat').children).forEach((el,b)=>el.classList.toggle('on',p&&(count?((m.barBeats||m.beats)-s.countInRemaining):beat+(m.barBeats?m.beatOffset||0:0))===b));
-    if(vista==='hoja')sheet.render();
-    strum();
+    sheet.render(force)
   }
-  // Ahora y después, con las pistas que pida la ayuda elegida
-  function board(t,m,j,nxt,n,nj,count,l){
-    const single=l.length===1&&t.a===t.b&&mode!=='concierto';
-    const card=(part,bar,idx,now)=>{
-      if(!bar)return '<div class="en-next"><small>Después</small><b>Final</b></div>';
-      const v=part.tab?null:voicing(bar.chord);
-      return `<div class="${now?'en-now':'en-next'}"><small>${now?'Ahora':'Después'} · ${esc(label(part))}</small>${help>=3?`<b>${esc(label(part))}</b>`:part.tab?`<div class="en-tab">${tab(bar,idx,now,now)}</div>`:
-        `<div class="en-chord"><b>${esc(v?name(bar.chord):bar.cue||bar.chord||'Silencio')}</b>${help===0&&v?svg(v,'small'):''}</div>${help<=1?`<div class="en-strum">${(bar.strum||'').trim().split(/\s+/).map(g=>'<span>'+esc(g)+'</span>').join('')}</div>`:''}`}</div>`
-    };
-    $('en-board').innerHTML=count?`<div class="en-count"><small>Prepárate</small>${s.countInRemaining}</div>`:help>=4?`<div class="en-count"><small>${helps[help]}</small>${help===4?'Sigue el pulso':'Toca de memoria'}</div>`:card(t,m,j,true)+(single?'':card(nxt,n,nj,false))
-  }
-  function strum(){
-    if(!open||vista==='hoja'||!s.isPlaying||s.isCountingIn||help>1||api.isTab())return;
-    const m=api.active()[s.measureIdx],row=root.querySelector('.en-now .en-strum');
-    if(!m||!row)return;
-    const selected=Math.floor(s.step16*row.children.length/(step(m)*m.beats));
-    if(row.dataset.current===String(selected))return;
-    row.dataset.current=selected;
-    [...row.children].forEach((el,i)=>el.classList.toggle('strike',i===selected));
-  }
-
   /* ---------- Formas de tocar ---------- */
   function reset(kind,q,all=false){
     stopMic();attempt=complete=interrupted=false;marked=null;mode=kind;sheet.reset();queue(q,all);header();draw(true)
@@ -284,7 +272,6 @@ function montarEnsayo(api){
       case 'simple':api.mode('simple',{part:items()[at()]?.i});break;
       case 'parts':parts();break;
       case 'links':links();break;
-      case 'sheet':vista=vista==='hoja'?'ahora':'hoja';sheet.reset();header();draw(true);break;
       case 'apply':from=+$('en-from').value;to=+$('en-to').value;goalAt=+$('en-target').value;reset('enlace',slice(from,to));break;
       case 'repeat':{const x=current(s.songId).last;linkAt(x.k,x.bar);break}
       case 'whole':reset('libre',seq,true);break;
@@ -384,6 +371,6 @@ function montarEnsayo(api){
   $('en-mic').hidden=!embedded;
   if(embedded)setInterval(()=>{if(s.isPlaying){clock();persist()}},3000);
   addEventListener('pagehide',()=>{stopMic();clock();persist()});
-  return {get open(){return open},show,close,finished,stopped,draw,step(){strum();if(vista==='hoja'&&open&&api.isTab())sheet.render()},
-    started(){beatAt=0;activeSince=performance.now();persist()},pulse(){beatAt=performance.now();draw()},changed(){if(open){open=false;show()}}}
+  return {get open(){return open},show,close,finished,stopped,draw,step(){if(open)sheet.render()},
+    started(){sheet.reset();beatAt=0;activeSince=performance.now();persist()},pulse(){beatAt=performance.now();draw()},changed(){if(open){open=false;show()}}}
 }

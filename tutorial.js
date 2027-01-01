@@ -1,7 +1,7 @@
 /* Modo Simple: enseña cada parte de la canción con los mismos cuatro pasos.
    Escucha → Aprende → Toca → Une. El reloj y los dibujos vienen de motor.js. */
 function montarLeccion(api){
-  const {state:s,song,measures,tramos,whole,queue,play,pause,voicing,name,svg,tab,practices,practiceName,audio,notify}=api;
+  const {state:s,song,measures,tramos,queue,play,pause,voicing,name,svg,tab,practices,practiceName,audio,notify}=api;
   const {esc,put,current}=Ruta;
   const params=new URLSearchParams(location.search),embedded=parent!==window&&params.has('mode');
   const $=id=>document.getElementById(id);
@@ -656,12 +656,12 @@ function montarLeccion(api){
       case 'next-note':moveNote(1);root.querySelector('[data-tu="next-note"]').focus({preventScroll:true});break;
       case 'click':s.metronomeEnabled=lec.click=!s.metronomeEnabled;save();paintBar();break;
       case 'guitar':s.guitarEnabled=lec.guitar=!s.guitarEnabled;if(!s.guitarEnabled)audio.silence();save();paintBar();break;
-      // Avanzado parte con lo mismo que estabas practicando
+      // Avanzado abre la canción entera, en la parte que estabas practicando
       case 'avanzado':{
-        const queue=last()?whole():step==='parte'?range():api.tramos(sec().id),all=last(),bpm=last()||step==='oir'?0:s.speedPct;
-        close();api.mode('avanzado',{queue,whole:all,speed:bpm});break
+        const at=last()?0:part,bpm=last()||step==='oir'?0:s.speedPct;
+        close();api.mode('avanzado',{part:at,speed:bpm});break
       }
-      case 'whole':close();api.mode('avanzado',{queue:whole(),whole:true});break;
+      case 'whole':close();api.mode('avanzado',{whole:true});break;
       case 'about':if(s.isPlaying)stop();api.about();break;
       case 'exit':close();send('gd-salir');break;
     }

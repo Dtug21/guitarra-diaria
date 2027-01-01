@@ -23,7 +23,7 @@ Un nivel se termina con dos cosas: aprobar el 70 % de sus lecciones y tocar una 
 ## Practicar una canción
 **Simple** enseña parte por parte en cuatro pasos: Escucha, Aprende, Toca y Une. Empieza lento, pregunta cómo salió y ajusta la velocidad. Las partes iguales se aprenden una sola vez. Una parte queda aprendida con una pasada limpia completa al 80 % o más.
 
-**Avanzado** es para tocar: **Partes** (una, varias o toda la canción), **Punto difícil** (repite los compases alrededor de un cambio), **Concierto** (una pasada sin parar que queda registrada) y **Hoja** (la canción entera con tablatura, acordes y tu letra). En **Ajustes** están la velocidad, las ayudas y la digitación fácil.
+**Avanzado** es para tocar: la canción entera se ve en una hoja que avanza sola con el pulso. Puedes tocarla **Completa**, por **Partes** (una o varias), en **Punto difícil** (repite los compases alrededor de un cambio) o en **Concierto** (una pasada sin parar que queda registrada). Arriba de la hoja se cambia el tamaño y se agrega tu letra. En **Ajustes** están la velocidad, las ayudas y la digitación fácil.
 
 Cambiar de modo conserva la parte y la velocidad. El último modo elegido queda para la próxima canción.
 

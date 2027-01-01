@@ -174,6 +174,17 @@
     if (k >= 0) songLibrary[k] = copia; else songLibrary.push(copia);
   }
 
+  // Si un compás trae varios acordes, cada uno sabe en qué pulso entra: así la cuenta va 1-2-3-4
+  for (const sec of songLibrary.flatMap(x => x.sections)) {
+    const l = sec.chordMeasures || [];
+    for (let i = 0, j; i < l.length; i = j) {
+      for (j = i + 1; j < l.length && l[j].num != null && l[j].num === l[i].num;) j++;
+      if (j - i < 2 || l[i].barBeats) continue;
+      const total = l.slice(i, j).reduce((n, m) => n + (m.beats || 4), 0);
+      for (let k = i, pulso = 0; k < j; pulso += l[k++].beats || 4) Object.assign(l[k], { barBeats: total, beatOffset: pulso });
+    }
+  }
+
   const state = {
     songId: songLibrary[0].id, sectionIndex: 0,
     cola: [], colaPos: 0, completa: false,   // tramos que se tocan seguidos
