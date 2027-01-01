@@ -384,10 +384,11 @@
   }
 
   // Un compás de tablatura. `actual` muestra el cabezal y `vivo` enciende la nota que suena
-  function dibujarCompas(m, mIdx, actual, vivo = true) {
+  function dibujarCompas(m, mIdx, actual, vivo = true, medida = null) {
     const isBeg = state.voicingMode === 'beg', stringLabels = ['e', 'B', 'G', 'D', 'A', 'E'];
-    const W = 420;
-    const H = 148;
+    // `medida` ajusta el dibujo a su celda: las notas quedan del mismo tamaño y cambia la separación
+    const W = medida ? medida.ancho : 420;
+    const H = medida ? medida.alto : 148;
     const pL = 24;
     const pR = 14;
     const pT = 26;
@@ -396,7 +397,7 @@
     const usableW = W - pL - pR;
     const beats = m.beats || 4;
 
-    let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+    let svg = `<svg viewBox="0 ${medida ? 4 : 0} ${W} ${medida ? H - 4 : H}" xmlns="http://www.w3.org/2000/svg">`;
 
     // Beat guide vertical ticks
     for (let b = 0; b < beats; b++) {

@@ -210,7 +210,7 @@ function montarHoja(api) {
   /* ---------- Pantalla ---------- */
   const corto = x => x.name.replace(/^\d+\.\s*/, ''), id = () => api.song().id;
   let host = null, lista = null, go = null, libre = 0;
-  let celdas = [], inicio = [], filas = null, act = null, dibujo = '', pos = 0, cuadro = 0, ultimo = 0;
+  let celdas = [], inicio = [], filas = null, act = null, dibujo = '', pos = 0, cuadro = 0, pedido = 0, ultimo = 0;
   // Las vueltas seguidas de una misma parte forman un solo bloque
   function grupos() {
     const out = [];
@@ -277,12 +277,12 @@ function montarHoja(api) {
           const m = ms[j], n = document.createElement('button'), num = m.num ?? j + 1, primero = j === t.a || num !== antes, v = t.tab ? null : api.voicing(m.chord);
           const rotulo = primero ? esc(num) + (repite && j === t.a ? ` · ${vez}.ª vez` : '') : '';
           n.type = 'button'; n.className = 'ho-compas' + (primero ? '' : ' sigue'); n.dataset.k = k; n.dataset.j = j;
-          n.innerHTML = t.tab ? `<small>${rotulo}</small>${api.tab(m, j, false, false)}`
+          n.innerHTML = t.tab ? `<small>${rotulo}</small><svg></svg>`
             : `<small>${rotulo}<span>${'<i></i>'.repeat(m.beats || 4)}</span></small><div><b${(v ? api.name(m.chord) : m.cue || m.chord || 'Silencio').length > 4 ? ' class="largo"' : ''}>${esc(v ? api.name(m.chord) : m.cue || m.chord || 'Silencio')}</b>${v ? api.svg(v, 'small') : ''}</div><em>${(m.strum || '').trim().split(/\s+/).map(g => `<span>${esc(g)}</span>`).join('')}</em>`;
           const verso = mano ? mano[j] : hojaEn(k, j) || lrcEn(k, j);
           if (verso) n.append(pintaVerso(verso));
           cuerpo.append(n); antes = num;
-          celdas.push({ n, k, j, m, tab: t.tab, parte, x, pulsos, minimo, beats: m.beats || 4, puntos: n.querySelectorAll('small i'), golpes: n.querySelectorAll('em span') });
+          celdas.push({ n, k, j, m, tab: t.tab, ms, parte, x, pulsos, minimo, beats: m.beats || 4, puntos: n.querySelectorAll('small i'), golpes: n.querySelectorAll('em span') });
         }
       }
       lista.append(parte);
@@ -291,22 +291,35 @@ function montarHoja(api) {
     const suelto = letras[song.id] && !lrcDe() && !(letras._hoja || {})[song.id] ? letras[song.id] : '', texto = host.querySelector('.ho-texto');
     texto.hidden = !suelto; texto.textContent = suelto;
   }
+  const trazar = (c, vivo) => { c.n.querySelector('svg').outerHTML = api.tab(c.m, c.j, vivo, vivo, c.medida); };
+  // Ancho que necesita la tablatura para que sus notas más juntas no se toquen
+  const justo = ms => Math.min(420, Math.max(200, ...ms.map(m => {
+    const t = (m.events || []).map(e => e.beat), sep = Math.min(m.beats || 4, ...t.slice(1).map((b, i) => b - t[i]).filter(d => d > 0));
+    return 38 + (m.beats || 4) / sep * 23.5;
+  })));
   // Cuántos compases caben por fila y dónde queda cada fila
   function medir() {
     const u = parseFloat(getComputedStyle(lista).fontSize) / 15, ancho = lista.clientWidth - 24;
-    let parte = null, n = 1;
+    let parte = null, n = 1, medida = null, junto = false;
     for (const c of celdas) {
       if (c.parte !== parte) {
         parte = c.parte;
-        n = c.tab ? [4, 2].find(x => ancho / x >= 290 * u) || 1 : [4, 2].find(x => ancho / x >= 145 * u && ancho / x / c.pulsos * c.minimo >= 76 * u) || 1;
+        const pide = c.tab && justo(c.ms);
+        n = c.tab ? [4, 2].find(x => ancho / x - 30 >= pide * u * (pide > 380 ? .68 : .8)) || 1 : [4, 2].find(x => ancho / x >= 145 * u && ancho / x / c.pulsos * c.minimo >= 76 * u) || 1;
+        junto = ancho / n / c.pulsos * c.minimo < 155 * u;
+        if (c.tab) medida = { ancho: Math.round(Math.max(pide, (ancho / n - 30) / (1.05 * u))), alto: c.ms.some(m => (m.events || []).some(e => e.pick)) ? 134 : 122 };
         parte.lastElementChild.style.gridTemplateColumns = `repeat(${c.tab ? n : n * c.pulsos},minmax(0,1fr))`;
       }
-      if (!c.tab) { c.n.style.gridColumn = 'span ' + c.beats; c.n.classList.toggle('angosto', ancho / n / c.pulsos * c.beats < 155 * u); }
+      if (!c.tab) { c.n.style.gridColumn = 'span ' + c.beats; c.n.classList.toggle('angosto', junto); }
+      else if (c.medida?.ancho !== medida.ancho) { c.medida = medida; trazar(c, c === act); }
     }
     // Un nombre largo en un compás corto se achica hasta caber
     const nombres = celdas.filter(c => !c.tab).map(c => c.n.querySelector('b'));
     nombres.forEach(b => b.style.fontSize = '');
-    nombres.map(b => b.parentElement.clientWidth / b.scrollWidth).forEach((r, i) => { if (r < 1) nombres[i].style.fontSize = Math.floor(r * 95) / 100 + 'em'; });
+    nombres.map(b => {
+      const d = b.nextElementSibling, lado = d && !b.closest('.angosto') ? d.getBoundingClientRect().width : 0;
+      return (b.parentElement.clientWidth - (lado && lado + 8)) / b.scrollWidth;
+    }).forEach((r, i) => { if (r < 1) nombres[i].style.fontSize = Math.floor(r * 95) / 100 + 'em'; });
     filas = [];
     for (const c of celdas) {
       const top = c.n.offsetTop;
@@ -321,7 +334,7 @@ function montarHoja(api) {
     const a = (act.ini + (s.isCountingIn ? 0 : act.paso / api.step(act.m))) / f.total;
     const sube = x => x.top - Math.max(0, Math.min(Math.max(H * .3, x.alto + 10), H - x.alto - 10)), y = sube(f);
     // En pantallas bajas la fila que suena nunca se corta
-    return Math.max(0, Math.min(lista.scrollHeight - H, f.top - 6, y + (sig ? Math.max(0, sube(sig) - y) * a : 0)));
+    return Math.max(0, Math.min(lista.scrollHeight - H, f.top - (H > 260 ? 48 : 6), y + (sig ? Math.max(0, sube(sig) - y) * a : 0)));
   }
   const quieto = matchMedia('(prefers-reduced-motion: reduce)');
   function deslizar(t) {
@@ -330,7 +343,7 @@ function montarHoja(api) {
     const y = destino(), d = y - pos, dt = ultimo ? Math.min(100, t - ultimo) : 16;
     if (quieto.matches) { if (Math.abs(d) > filas[act.fila].alto * .9 || !s.isPlaying) pos = y; } else pos = Math.abs(d) > lista.clientHeight * 1.5 ? y : pos + d * (1 - Math.exp(-dt / (filas[act.fila].top + filas[act.fila].alto > pos + lista.clientHeight ? 80 : 240)));
     lista.scrollTop = pos; ultimo = t;
-    if (s.isPlaying || Math.abs(destino() - pos) > .5 && !quieto.matches) cuadro = requestAnimationFrame(deslizar); else ultimo = 0;
+    if (s.isPlaying || Math.abs(destino() - pos) > .5 && !quieto.matches) { pedido = performance.now(); cuadro = requestAnimationFrame(deslizar); } else ultimo = 0;
   }
 
   function render(medidas) {
@@ -344,7 +357,7 @@ function montarHoja(api) {
       if (act) {
         act.n.classList.remove('on'); act.n.removeAttribute('aria-current');
         act.n.querySelectorAll('i.on,em .on').forEach(x => x.classList.remove('on'));
-        if (act.tab) act.n.querySelector('svg').outerHTML = api.tab(act.m, act.j, false, false);
+        if (act.tab) trazar(act, false);
         act.parte.classList.remove('actual');
       }
       act = c; dibujo = '';
@@ -354,7 +367,7 @@ function montarHoja(api) {
     const paso = [suena, s.step16, s.activeEventKey].join();
     if (dibujo !== paso) {
       dibujo = paso;
-      if (c.tab) c.n.querySelector('svg').outerHTML = api.tab(c.m, c.j, true, true);
+      if (c.tab) trazar(c, true);
       else {
         const sub = api.step(c.m), p = suena ? Math.floor(s.step16 / sub) : -1, g = suena ? Math.floor(s.step16 * c.golpes.length / (sub * c.beats)) : -1;
         c.puntos.forEach((x, i) => x.classList.toggle('on', i === p)); c.golpes.forEach((x, i) => x.classList.toggle('on', i === g));
@@ -368,7 +381,9 @@ function montarHoja(api) {
     else if (!ultimo) pos = lista.scrollTop;
     // Si el navegador no está animando (pestaña tapada), se mueve igual
     else if (ahora - ultimo > 600) { pos = lista.scrollTop = destino(); ultimo = ahora; }
-    if (!cuadro) cuadro = requestAnimationFrame(deslizar);
+    // Un cuadro que nunca llegó no puede dejar la hoja detenida
+    if (cuadro && ahora - pedido > 600) { cancelAnimationFrame(cuadro); cuadro = 0; pos = lista.scrollTop = destino(); }
+    if (!cuadro) { pedido = ahora; cuadro = requestAnimationFrame(deslizar); }
   }
   // Mensaje grande sobre la hoja: cuenta de entrada o práctica de memoria
   function aviso(html) { const a = host.querySelector('.ho-aviso'); a.hidden = !html; if (a.innerHTML !== html) a.innerHTML = html; }

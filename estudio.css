@@ -127,10 +127,8 @@ html[data-theme] :is(#leccion,#ensayo){
 @media(max-height:920px){
  #ensayo .en-body{padding:8px 12px;gap:6px}
 
- #ensayo #en-beat{gap:5px}
- #ensayo #en-beat i{width:min(8vw,4.5dvh,38px)}
  #ensayo.playing .en-body{justify-content:safe center}
- #ensayo.playing .en-body>:is(.en-options,#en-notes){display:none}
+ #ensayo.playing :is(.en-options,#en-notes){display:none}
  #leccion.playing .tu-main:has(.tu-stage){padding:6px 10px;gap:6px}
  #leccion.playing .tu-main:has(.tu-stage)>:is(.tu-heading,.tu-step){display:none}
  #leccion.playing .tu-now{gap:5px}
@@ -146,7 +144,6 @@ html[data-theme] :is(#leccion,#ensayo){
  #ensayo .en-body{padding-block:4px;gap:4px}
  #ensayo.playing #en-seq,#leccion.playing .tu-now:has(.tu-stage) .tu-line{display:none}
 
- #ensayo #en-beat i{width:24px}
  #leccion.playing .tu-stage .tu-chord{flex-direction:row;justify-content:center}
  #leccion.playing .tu-now .tu-stage .tu-chord svg{width:18dvh}
 }
@@ -230,7 +227,7 @@ html.estudio .es-info{flex:none;width:44px;min-height:44px;padding:0;border-radi
 .ho-barra{position:absolute;right:20px;top:9px;display:flex;gap:4px;z-index:2}
 #ensayo .ho-barra button{min-height:36px;padding:6px 12px;font-size:13px}
 #ensayo .ho-volver{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:2;background:var(--study-hi);color:var(--study-ink);box-shadow:0 8px 26px #0005}
-.ho-lista{position:relative;flex:1;min-height:0;overflow:hidden auto;border:1px solid var(--study-edge);border-radius:18px;background:var(--study-panel);padding:8px 12px 30px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--study-edge) transparent;font-size:calc(clamp(14px,1.1vw,19px)*var(--ho,1))}
+.ho-lista{position:relative;flex:1;min-height:0;overflow:hidden auto;border:1px solid var(--study-edge);border-radius:18px;background:var(--study-panel);padding:0 12px 30px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--study-edge) transparent;font-size:calc(clamp(14px,1.1vw,19px)*var(--ho,1))}
 .ho-parte{padding:2px 0 12px}
 .ho-parte>header{display:flex;align-items:center;gap:6px;min-height:40px;padding-right:170px}
 .ho-parte>header span{font-size:13px;color:var(--study-soft)}
@@ -241,13 +238,13 @@ html.estudio .es-info{flex:none;width:44px;min-height:44px;padding:0;border-radi
 #ensayo .ho-compas.on{background:var(--study-active);border-color:var(--study-hi)}
 #ensayo .ho-compas>small{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:1.3em;font-size:max(11px,.74em);font-weight:500;white-space:nowrap}
 .ho-compas small span{display:flex;gap:4px;margin-left:auto}.ho-compas small i{width:7px;height:7px;border-radius:50%;background:var(--study-edge)}.ho-compas small i.on{background:var(--study-hi)}
-.ho-compas>div{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.ho-compas>div>b{font-size:1.9em;line-height:1.1;letter-spacing:-.04em;white-space:nowrap}.ho-compas>div>b.largo{font-size:1.35em}
+.ho-compas>div{display:flex;align-items:center;gap:.5em .7em}
+.ho-compas>div>b{font-size:1.75em;line-height:1.1;letter-spacing:-.04em;white-space:nowrap}.ho-compas>div>b.largo{font-size:1.35em}
 .ho-compas.on>div>b{color:var(--study-hi)}
-.ho-compas>div>svg{width:4.9em;min-width:3.4em;height:auto;flex:0 1 auto}
+.ho-compas>div>svg{width:4.9em;min-width:4.7em;height:auto;flex:0 1 auto}
 #ensayo .ho-compas.angosto{padding:7px 6px}.ho-compas.angosto>div{flex-direction:column;align-items:flex-start;gap:0}.ho-compas.angosto>div>b{font-size:1.4em}.ho-compas.angosto>div>b.largo{font-size:1em}.ho-compas.angosto>div>svg{width:min(100%,4.9em)}
-.ho-compas em{display:flex;flex-wrap:wrap;font-style:normal;color:var(--study-soft);font-size:.95em}
-.ho-compas em span{min-width:.95em;text-align:center;border-radius:5px}.ho-compas em .on{background:var(--study-hi);color:var(--study-ink)}
+.ho-compas em{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin-top:auto;font-style:normal;color:var(--study-soft);font-size:.95em}
+.ho-compas em span{display:grid;place-items:center;border-radius:5px}.ho-compas em .on{background:var(--study-hi);color:var(--study-ink)}
 .ho-parte.tab .ho-compas>svg{width:100%;height:auto;display:block}
 .ho-compas .pr-letra{font-weight:500;line-height:1.3;overflow-wrap:anywhere}
 .ho-aviso{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;pointer-events:none;z-index:3;font:700 clamp(34px,6vw,76px)/1.1 var(--font);color:var(--study-hi)}
@@ -279,13 +276,33 @@ html.estudio .es-info{flex:none;width:44px;min-height:44px;padding:0;border-radi
  html.estudio .es-info{width:36px;min-height:36px}
  #ensayo .en-options{display:flex;flex-wrap:nowrap;overflow:auto;gap:6px;scrollbar-width:none}
  #ensayo .en-options button{flex:none;height:auto;min-height:38px;padding:7px 12px;font-size:13px;margin:0}
- .ho-lista{padding:4px 7px 24px}#ensayo .ho-compas{padding:5px 7px}.ho-barra{right:11px;top:6px}#ensayo .ho-barra button{padding:5px 9px;min-height:34px}
+ .ho-lista{padding:0 7px 24px}#ensayo .ho-compas{padding:5px 7px}.ho-barra{right:11px;top:6px}#ensayo .ho-barra button{padding:5px 9px;min-height:34px}
 }
 @media(max-width:750px){
  #ensayo .en-options{gap:5px;justify-content:space-between}
  #ensayo .en-options button{flex:1 1 auto;padding:7px 6px;font-size:12px;white-space:nowrap}
 }
-#ensayo.playing .en-body>:is(.en-options,.en-under:not(:has(#en-mark:not([hidden])))){display:none}
-#ensayo #en-beat i{width:clamp(26px,3.6vw,38px)}
+#ensayo.playing :is(.en-options,.en-under:not(:has(#en-mark:not([hidden])))){display:none}
 #ensayo.playing .ho-barra{display:none}
 @media(max-height:480px){#en-sheet{min-height:130px}#ensayo.playing #en-beat{display:none}}
+/* Un solo ancho para encabezado, canción y controles; lo demás cede el alto a la hoja */
+#ensayo .en-head,#ensayo .en-foot{padding-inline:max(12px,calc((100vw - 1536px)/2))}
+#ensayo .en-body{padding-inline:12px}
+#ensayo #en-art{margin-left:0}
+#ensayo #en-beat{gap:6px}
+#ensayo #en-beat i{width:28px;font-size:13px}
+.en-extra{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}.en-extra:not(:has(>:not([hidden]))){display:none}
+.en-extra .en-under{flex:1 1 240px;min-width:0}
+#ensayo #en-notes[open]{flex:1 0 100%}
+#ensayo #en-notes:not([open]){padding:0;border-radius:12px}#ensayo #en-notes:not([open]) summary{padding:9px 14px;font-size:13px}
+#en-seq{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);padding-right:34px}
+@media(min-width:751px){.en-position{display:grid;grid-template-columns:1fr auto 1fr}#en-bar{text-align:right}#ensayo #en-track{margin-top:0}}
+@media(max-width:750px){#en-mode{flex:1 0 100%}#ensayo #en-beat{order:3}#ensayo #en-beat i{width:23px;font-size:11px}#ensayo #en-track{margin-top:0}}
+/* El nombre de la parte queda arriba mientras se recorre, y así los botones de la hoja no tapan acordes */
+.ho-parte>header{min-height:48px;white-space:nowrap}
+#ensayo .ho-parte>header button:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.ho-parte>header>:not(:first-child){flex:none}
+.ho-barra{top:6px}
+@media(min-height:521px){.ho-parte>header{position:sticky;top:0;z-index:1;background:var(--study-panel)}}
+#ensayo.playing .ho-parte>header{padding-right:0}
+@media(max-width:480px){.ho-parte>header{padding-right:142px}.ho-parte>header span{display:none}#ensayo .ho-parte>header button{font-size:14px;padding-inline:4px}}

@@ -1,5 +1,5 @@
 // Guarda la app para que abra sin internet. Sube VERSION cuando cambies archivos.
-const VERSION = 'gd-v45', FONTS = 'gd-fonts', SONIDOS = 'gd-sonidos';
+const VERSION = 'gd-v46', FONTS = 'gd-fonts', SONIDOS = 'gd-sonidos';
 const FILES = ['./', './index.html', './studio.html', './guitarra.js', './canciones.js', './ruta.js', './biblioteca.js', './piezas.js', './repertorio.js', './hoja.js', './motor.js', './folclore.js', './folclore.css', './ensayo.js', './ensayo.css', './tutorial.js', './tutorial.css', './estudio.css', './pua.css', './criterios.js', './pua.js', './ukelele.js', './ukelele.css', './diapason.js', './sonidos/indice.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));

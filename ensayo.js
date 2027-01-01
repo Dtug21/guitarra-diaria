@@ -74,12 +74,11 @@ function montarEnsayo(api){
   <div class="en-body">
     <div class="en-options"><button data-do="whole">Completa</button><button data-do="parts">Partes</button><button data-do="links">Punto difícil</button><button data-do="concert">Concierto</button><button data-do="settings">Ajustes</button></div>
     <div id="en-seq" aria-label="Partes que suenan"></div>
-    <div class="en-position"><span id="en-mode"></span><span id="en-bar"></span></div>
+    <div class="en-position"><span id="en-mode"></span><div id="en-beat" aria-label="Pulsos"></div><span id="en-bar"></span></div>
     <div id="en-track"><i></i></div>
     <div id="en-sheet"></div>
-    <div id="en-beat" aria-label="Pulsos"></div>
-    <details id="en-notes" class="pu-mapdetails"><summary>Mástil y notas en vivo</summary><div id="en-position-map"></div><div id="en-pitches"></div><div id="en-frets"></div></details>
-    <div class="en-under"><span id="en-hint"></span><button data-do="mark" id="en-mark">Marcar dificultad</button></div>
+    <div class="en-extra"><details id="en-notes" class="pu-mapdetails"><summary>Mástil y notas en vivo</summary><div id="en-position-map"></div><div id="en-pitches"></div><div id="en-frets"></div></details>
+    <div class="en-under"><span id="en-hint"></span><button data-do="mark" id="en-mark">Marcar dificultad</button></div></div>
     <div id="en-meter" role="status"></div>
   </div>
   <footer class="en-foot">
