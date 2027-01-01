@@ -1,96 +1,65 @@
 # Púa · Guitarra y ukelele
-Escuela de guitarra personal con 124 lecciones en 12 áreas, 15 piezas de repertorio y un estudio con 16 canciones y un solo recorrido por título. Incluye repaso espaciado, base de batería y bajo, evaluaciones, rutina diaria, tablatura, mástil en vivo, cuaderno a mano, grabadora, metrónomo y afinador. Funciona sin internet una vez instalada (PWA).
+Escuela de guitarra personal: 110 lecciones en tres niveles y 30 canciones y piezas que se practican todas igual, en modo **Simple** o **Avanzado**. Incluye repaso espaciado, rutina diaria, evaluaciones, mástil, metrónomo, base de batería y bajo, afinador, cuaderno y grabadora. Funciona sin internet una vez instalada (PWA).
 
-## Evaluaciones en la v43
+## Para quién
+Al entrar se elige un punto de partida, que fija el nivel (`st.study.nivel`) y desde dónde parten las sugerencias. Se cambia en **Aprender**. Ninguna lección está bloqueada.
 
-Las 108 lecciones prácticas muestran los criterios antes de tocar y los usan de nuevo al calificarte. Cada respuesta «No» o «A veces» aporta un consejo para repetir ese ejercicio. En las prácticas con prueba de velocidad, las vueltas limpias valen la mitad de la nota. En composición y en las pruebas prácticas de área cuentan solo los criterios indicados.
+| Punto de partida | Nivel | Qué ofrece Hoy |
+|---|---|---|
+| Principiante | Básico | La ruta de 12 pasos, hasta tocar una pieza completa |
+| Ya toco algo | Intermedio | Una canción y la rutina del día |
+| Toco hace tiempo | Avanzado | Una canción más exigente, técnica y repaso |
 
-Los 16 cuestionarios presentan primero las instrucciones. En **Progreso**, las pruebas de teoría y oído combinan preguntas de sus respectivas lecciones. Al terminar, puedes ver qué lección repasar por cada grupo de errores. Las calificaciones anteriores se conservan.
+Un nivel se termina con dos cosas: aprobar el 70 % de sus lecciones y tocar una canción de ese nivel en **Concierto** al 80 % o más, sin parar. Los objetivos están en `PROGRAMA` (`index.html`).
 
-## Práctica de canciones
+## Secciones
+- **Hoy**: qué tocar ahora, la rutina, el repaso pendiente y los últimos 7 días.
+- **Aprender**: el programa por niveles, Desde cero, Gimnasio, Folclore y Ukelele.
+- **Canciones**: la biblioteca y **Mis canciones** (fichas propias y canciones con tablatura en JSON).
+- **Cuaderno**: A mano, Bitácora con pendientes, Ideas con generador de progresiones, y Grabaciones.
+- **Progreso**: Avance, Evaluaciones y Ajustes (sonidos, tema, rutina, respaldo y versión).
+- **Mástil, Metrónomo y base, Afinador**: en la barra lateral o arriba en el teléfono.
 
-En **Canciones**, selecciona **7 canciones nuevas**. Abre una portada y despliega **Sobre este arreglo** en el paso **Escucha**. Las fichas indican qué se simplificó y en qué pasajes conviene practicar por separado.
+## Practicar una canción
+**Simple** enseña parte por parte en cuatro pasos: Escucha, Aprende, Toca y Une. Empieza lento, pregunta cómo salió y ajusta la velocidad. Las partes iguales se aprenden una sola vez. Una parte queda aprendida con una pasada limpia completa al 80 % o más.
 
-- **Nubecita** sigue el acompañamiento del videoclip en 113 compases. Cuenta cuatro pulsos con subdivisión ternaria y practica el contraste entre los apagados y el coro abierto.
-- **Luchín**, **A primera vista** y **Take On Me** permiten recorrer las notas de la tablatura. Los trastes se cuentan desde el cejillo cuando lo hay.
-- **Todas las hojas son del viento** recorre los 44 compases de guitarra acústica. En **Solo · acompañamiento → Punteo** puedes practicar la frase que se oye en el tutorial de D.A.M. entre 12:42 y 12:54. El ejercicio no añade compases a la pasada completa.
-- **Luna** conserva los 126 compases de la pista acústica. En los silencios de los compases 49–52 y 69–92, deja el clic encendido. La primera fila muestra el rasgueo del compás entero aunque el acorde cambie dentro de él.
-- **Deja la vida volar** sigue la partitura de Víctor Jara en 6/8, con sus repeticiones y el cejillo en el traste 7.
-- **Folclore** reúne ocho rasgueos y tres arpegios. El reto de ocho compases retira la guía después de los cuatro primeros.
+**Avanzado** es para tocar: **Partes** (una, varias o toda la canción), **Punto difícil** (repite los compases alrededor de un cambio), **Concierto** (una pasada sin parar que queda registrada) y **Hoja** (la canción entera con tablatura, acordes y tu letra). En **Ajustes** están la velocidad, las ayudas y la digitación fácil.
 
-En escritorio, la guía comparte la pantalla con los acordes y el ritmo. En móvil aparece debajo del ejercicio. Los enlaces antiguos de Puente, Muchacha, Durazno sangrando y Deja la vida volar abren la entrada activa. El respaldo conserva el historial de los arreglos anteriores por separado.
+Cambiar de modo conserva la parte y la velocidad. El último modo elegido queda para la próxima canción.
 
-Los arreglos se prepararon para práctica personal a partir de las capturas, los PDF y los vídeos aportados. El paquete no contiene los archivos originales. El reproductor de referencias permite abrir una copia local de un vídeo mientras se practica.
+Los arreglos son para práctica personal. La app no incluye letras: las pega o trae cada persona y quedan solo en su dispositivo.
+
+## Evaluaciones
+Las lecciones prácticas muestran sus criterios antes de tocar y los usan para calificar. Cada «No» o «A veces» da un consejo. En las que tienen prueba de velocidad, las vueltas limpias valen la mitad. Los cuestionarios se corrigen solos y remiten a la lección que conviene repasar. Se aprueba con 70 %.
 
 ## Ukelele
 
-Elige **Empezar con ukelele** en la bienvenida, **Ukelele** en el menú lateral o **Aprender → Ukelele** en el teléfono. También puedes acceder desde Hoy, Progreso o el acceso directo del icono de Púa.
+Elige **Empezar con ukelele** en la bienvenida, **Ukelele** en el menú lateral o **Aprender → Ukelele** en el teléfono. También hay un acceso directo en el icono de Púa.
 
 - En **Afinar**, elige Sol alto (G4) o Sol grave (G3) según la cuarta cuerda instalada. Las otras cuerdas son Do4, Mi4 y La4. El afinador analiza la cuerda seleccionada en el navegador sin grabarla. Puedes escuchar referencias sintetizadas sin micrófono.
 - En **Practicar**, sigue nueve ejercicios con cuatro pulsos de entrada. Selecciona una columna de la tablatura o usa las flechas para escucharla. Abre **Notas por cuerda y traste** para seguir el recorrido. El paso siete reúne ocho compases sin pausa. Los dos últimos trabajan Luna y Take On Me. En este último hay un rasgueo a corcheas con apagados.
 - En **Acordes** hay doce diagramas de cuatro cuerdas y en **Mástil** puedes tocar las 64 posiciones entre el traste 0 y el 15. El diagrama indica dedos y la TAB indica trastes.
 - **Mi avance** conserva tiempo, posición, intentos y mejor velocidad por ejercicio. Solo las pasadas completas desde el inicio permiten marcar **Sin parar**. La calidad se declara al finalizar. Dos pasadas seguidas al mismo tempo suben 5 BPM y una dificultad baja 5 BPM. El rango es de 35 a 160 BPM.
-- Los datos están en `gd1.uke` y viajan en el respaldo de Progreso. Los ejercicios y las marcas de guitarra se mantienen separados. Las canciones del estudio siguen siendo arreglos de guitarra.
+- Los datos están en `gd1.uke` y viajan en el respaldo. Los ejercicios y las marcas de guitarra se mantienen separados. Las canciones del estudio siguen siendo arreglos de guitarra.
 
 Los archivos `ukelele.js` y `ukelele.css` reutilizan el motor del metrónomo, el detector de tono y el mástil de `diapason.js`.
 
-## Primeros pasos de guitarra · v33
-
-Abre una terminal en esta carpeta y ejecuta `node local.cjs`. Mantén la ventana abierta mientras practicas. El sitio local usa `http://127.0.0.1:48932/index.html`. Puedes instalarlo desde el navegador. Usa el mismo perfil para volver a ver tu progreso.
-
-1. Elige **Principiante** y afina antes de empezar. Si ya usabas la app, entra en **Aprender → Desde cero → Priorizar esta ruta**. Puedes seguir ensayando canciones desde la biblioteca.
-2. **Hoy** propone el primer paso pendiente o retoma tu ejercicio. Los 12 pasos van desde pulsar una cuerda al aire hasta acompañar una canción. Ya en el paso 8 puedes tocar una pieza completa.
-3. Sigue las instrucciones y activa **Vista de práctica**. Usa **Notas por cuerda y traste** para ver el mástil junto a la tablatura. El color sólido marca lo que suena y el contorno la posición. T indica el traste y D el dedo. Usa las flechas para aislar un cambio. El 0 se toca al aire y la línea superior representa la cuerda más fina.
-4. En **Mástil** explora las 150 posiciones, elige una de seis afinaciones y cambia la notación. La vista de acordes usa afinación estándar. El reto empieza en los trastes 0 a 5 y se amplía hasta el 12 al acertar al menos 7 de 8 preguntas. Los ejercicios usan la afinación de su material. En el ensayo con cejillo la TAB sigue siendo relativa y el mapa indica la posición física y la altura real.
-5. Al terminar, evalúa la calidad de la ejecución. En los ejercicios de velocidad, las vueltas con metrónomo registran ciclos de la guía. Las limpias las indicas tú. Con 70 % apruebas y con dos intentos al mismo tempo, cuatro vueltas limpias y al menos 85 % en cada uno, la app sugiere subir hasta la meta. Si fallas o haces menos de dos vueltas limpias, propone bajar. Las preguntas de teoría y notas se corrigen automáticamente.
-6. En **Progreso** compara intentos, BPM, fechas y repaso. El historial conserva hasta 60 intentos por lección y muestra los últimos diez en el gráfico. Se mantienen los totales y marcas anteriores. Los datos previos a v33 no permiten reconstruir intentos individuales que nunca se guardaron.
-
-El último ejercicio en curso conserva paso, tempo, vueltas y tiempo al pausar, salir o cada cinco segundos de práctica. Los cuestionarios incompletos se reinician. Abrir otro ejercicio reemplaza el punto de reanudación. La app conserva `gd1` y añade `study` e historial por ejercicio. **Progreso → Exportar progreso** guarda el archivo para recuperar o cambiar de dispositivo. Las tomas se exportan aparte. En la bienvenida, **Recuperar mi respaldo** importa el archivo de progreso. Antes de importar, exporta la sesión existente, porque se reemplaza. Borrar los datos del navegador puede eliminar la práctica.
-
-## Ensayo
-
-El servidor escucha solo en este PC. Ciérralo con Ctrl+C. El progreso local es independiente del de GitHub Pages. Exporta los datos antes de cambiar de origen o dispositivo.
-
-1. En Canciones, toca la portada para aprender la canción paso a paso. El botón **Ensayar** abre directamente la práctica. Hoy permite retomar el último ensayo.
-2. En Mi ruta, practica cada parte y marca las que ya salen. La misma marca aparece en Estudio detallado. En Enlaces, elige la aparición exacta y ajusta el primer y último compás.
-3. En Ajustes, reduce la velocidad o retira ayudas. Completa repite la canción en bucle. Concierto hace una sola pasada y pregunta cómo salió. Si te pierdes, usa Marcar dificultad y sigue tocando.
-4. En Progreso compara intentos y grabaciones. El micrófono se activa con permiso. Usa audífonos para reducir el sonido de la guía en el micrófono. Los ataques y la nota aislada son estimaciones orientativas. Los contratiempos también pueden ser intencionales.
-
-### Lección guiada
-
-**Estudio detallado · v36**
-
-1. En **Escucha** identifica el pulso, el compás y el cejillo. Elige una parte de la lista. Cada parte ofrece los pasos que corresponden a su arreglo.
-2. En **Acordes** arma la posición y escucha cuerda por cuerda. En **Ritmo** trabaja la mano derecha. En **Cambios** ensaya el paso entre dos posiciones. En **Notas** recorre la tablatura con las flechas y escucha una nota. Puedes unir el compás al anterior. **Mástil y notas en vivo** muestra las posiciones y las alturas que suenan.
-3. En **Tocar** elige **Desde** y **Hasta** o usa **Practicar por compás** desde Escucha. Empieza lento con **Solo uno**, suma un compás y vuelve a **Toda la parte**. Puedes abrir un ejercicio de apoyo y cerrarlo para retomar la selección. **Ensayar** lleva esa selección al ensayo.
-4. Al terminar la serie, indica cómo salió. La velocidad se ajusta según tu respuesta. Solo se acredita la parte cuando declaras una pasada limpia de toda la parte al 80 % del tempo original o más. El porcentaje de pasos completados de la lista mide además el trabajo de preparación. El tablero avanzado conserva su marca de dominio por separado, también activada con una pasada limpia completa al 100 %.
-5. Usa **Enlazar** para practicar el final de una parte y el comienzo de otra. Prueba **Canción completa** y luego **Concierto** para comprobar si logras seguir sin detenerte.
-
-**Biblioteca** vuelve a las canciones. Guarda por canción el paso, el ejercicio, la nota, los compases, el tempo y la vista del mástil. **Avanzado** abre el tablero. En **Recursos** se consultan las posiciones y los consejos sin abandonar la canción.
-
-`tutorial.js` arma la lección con los compases que ya existen en `studio.html` y usa su mismo reloj. `tutorial.css` define la vista y `estudio.css` unifica los estilos de la biblioteca, la lección, el ensayo y el tablero.
-
-`ruta.js` comparte los metadatos, portadas y estado. `biblioteca.js` conecta la escuela, el historial y los respaldos. `ensayo.js` usa el reloj del estudio. `ensayo.css` define ambas vistas. Nueve canciones usan fichas en `ruta.js` y arreglos en `studio.html`. Las siete nuevas se definen en `canciones.js` mediante `catalog` y `build()`. Las canciones importadas válidas aparecen al volver a la biblioteca.
-
 ## Archivos
-- `criterios.js` contiene los criterios y consejos de cada lección práctica y de las evaluaciones de área. Al añadir una práctica, registra su identificador en `leccion` y comprueba la cobertura en `tests.html`.
-- `pua.js` y `pua.css` gestionan la ruta inicial, los indicadores y la interfaz. `diapason.js` comparte notas, posiciones y cejillo entre escuela y ensayo. `icons/pua.svg` contiene el original del icono.
-- `index.html`: la app (datos, vistas, audio, afinador, gráficas).
-- `guitarra.js`: motor de sonido compartido: grabaciones reales y, si faltan, una cuerda modelada.
-- `sonidos/`: 375 grabaciones de guitarra acústica (6 cuerdas, 3 intensidades), de [Meta Steel Guitar](https://github.com/facebookincubator/Meta-open-sound), licencia CC0. Recortadas a 7 s y convertidas a AAC 192 kbps. `indice.js` guarda la corrección de afinación y volumen de cada una.
-- `studio.html`: Canciones → Estudio detallado → Avanzado. Lleva el CSS de Tailwind ya compilado: una clase nueva obliga a recompilarlo.
-- `sw.js` + `manifest.webmanifest`: instalación y uso sin internet.
-- `tests.html` ejecuta las pruebas automáticas. Usa un perfil de navegador de prueba, ya que se sustituyen temporalmente los datos y se restauran al final.
+- `index.html`: la app (lecciones, programa, vistas, audio, afinador). `pua.js` lleva la ruta inicial, Hoy y los indicadores. `criterios.js`, los criterios de evaluación.
+- `biblioteca.js`: tarjetas de canciones, apertura del estudio y respaldos.
+- `studio.html`: la pantalla de una canción. `motor.js` es el reloj y el sonido; `tutorial.js`, el modo Simple; `ensayo.js`, el Avanzado; `hoja.js`, la hoja y las letras.
+- `repertorio.js`, `canciones.js` y `piezas.js`: los arreglos, todos con el mismo formato. `ruta.js`: catálogo, referencias y avance por canción. Una canción nueva necesita su arreglo y su línea en el catálogo.
+- `diapason.js`: notas, posiciones y cejillo. `folclore.js` y `ukelele.js`: sus talleres.
+- `guitarra.js` y `sonidos/`: 375 grabaciones de guitarra acústica de [Meta Steel Guitar](https://github.com/facebookincubator/Meta-open-sound), licencia CC0, y una cuerda modelada si faltan.
+- `sw.js` y `manifest.webmanifest`: instalación y uso sin internet.
+
+`framesFor(L)` decide la gráfica de un ejercicio. Si no sale de `seq`, `sc`, `cue` o `pat`, se agrega en `DRILL`.
 
 ## Datos (en cada dispositivo)
-localStorage `gd1` (progreso, no cambiar la clave), `gd1-notas` (cuaderno), `guitarlab_*` (Canciones) e IndexedDB `gd-audio` (grabaciones). Si un dato llega dañado se guarda copia en `<clave>-rescate`.
+localStorage `gd1` (progreso, **no cambiar la clave**), `gd1-notas` (cuaderno), `gd-ensayo-1` (avance por canción), `guitarlab_*` (letras y canciones propias) e IndexedDB `gd-audio` (grabaciones). Los datos de funciones retiradas se conservan y siguen en el respaldo. Un dato dañado se copia en `<clave>-rescate`. Los respaldos son personales: guárdalos en privado.
 
-El ensayo se guarda en `gd-ensayo-1` por versión, hasta 200 resultados recientes por versión. La bitácora general mantiene sus entradas. El respaldo de progreso incluye además los datos del estudio y las letras guardadas. Exporta las tomas por separado y usa Importar para recuperarlas sin duplicar IDs. Los archivos contienen datos personales. Guárdalos en privado. Las tomas se eliminan individualmente desde Cuaderno.
-
-## Antes de publicar
-1. Ejecutar `tests.html` en un perfil de prueba y comprobar que todo pasa.
-2. Revisar que `VERSION` de `sw.js` y `APP_VERSION` de `guitarra.js` coincidan, y que el caché incluya todos los archivos.
-3. Usar el procedimiento de publicación del proyecto solo con autorización expresa de Diego.
-
-## Gráficas de un ejercicio
-`framesFor(L)` decide qué se dibuja. Si un ejercicio nuevo no sale de `seq`, `sc`, `cue` o `pat`, agrégalo en `DRILL` (por id o nombre).
+## Probar y publicar
+1. `node local.cjs` abre la app en `http://127.0.0.1:48932/index.html`. Se cierra con Ctrl+C.
+2. Abrir `tests.html` en un perfil de prueba y comprobar que todo pasa.
+3. `VERSION` de `sw.js` y `APP_VERSION` de `guitarra.js` deben coincidir, y `FILES` incluir todos los archivos.
+4. Publicar solo con el sí de Diego.

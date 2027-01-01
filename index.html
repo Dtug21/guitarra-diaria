@@ -320,9 +320,9 @@ html,body{overscroll-behavior-y:none}
 <script src="ukelele.js"></script>
 <script src="guitarra.js"></script>
 <script src="canciones.js"></script>
+<script src="piezas.js"></script>
 <script src="ruta.js"></script>
 <script src="biblioteca.js"></script>
-<script src="practica-local.js"></script>
 <script src="folclore.js"></script>
 <script>
 'use strict';
@@ -453,7 +453,9 @@ const GIM=[['1 · Base','1-2-3-4 en una cuerda'],['2 · Coordinación','1-3-2-4 
 LV.dedos=(all=>GIM.map(([sec,n])=>Object.assign(all.find(x=>x.n===n),{sec})))(buildDedos());
 LV.dedos[5].st.push('Seguridad: si te tira la mano, sube todo el ejercicio al traste 7 o 9 (los trastes están más juntos) y baja solo cuando no haya tensión.');
 const TIPS=['Practica sentado con la espalda recta y el hombro derecho relajado.','Tu pulgar va detrás del mástil, más o menos detrás del dedo medio.','Si algo duele (no solo cansa), para y estira. Nada de "aguantar" dolor.','Cinco minutos todos los días valen más que una hora el domingo.','Graba 30 segundos cada semana: oír tu progreso motiva.','Siempre empieza lento: la velocidad es consecuencia del control.','Respira. La tensión en el pecho y el cuello se pasa a la mano.','Termina cada sesión tocando algo que te guste.'];
-const PRESETS={p:{l:'Principiante',d:'Empiezas desde cero',lv:{warm:0,dedos:0,tec:0,chords:0,rhythm:0,scales:0,song:0,free:0}},i:{l:'Ya toco algo',d:'Conozco algunos acordes',lv:{warm:1,dedos:1,tec:1,chords:3,rhythm:2,scales:1,song:1,free:1}}};
+const PRESETS={p:{l:'Principiante',d:'De tu primera cuerda a una pieza completa',nivel:1,lv:{}},
+  i:{l:'Ya toco algo',d:'Conozco acordes y quiero tocar canciones completas',nivel:2,lv:{warm:1,dedos:1,tec:1,chords:3,rhythm:2,scales:1,song:1,free:1}},
+  a:{l:'Toco hace tiempo',d:'Quiero mejorar mi técnica y sacar canciones nuevas',nivel:3,lv:{warm:2,dedos:3,tec:3,chords:5,rhythm:4,scales:3,song:2,free:2}}};
 
 /* ============ ESCUELA: ÁREAS, CRITERIOS Y EVALUACIONES ============ */
 // Los criterios de cada lección y prueba están en criterios.js.
@@ -489,10 +491,10 @@ const AR={
   ev:{n:'Toca una canción o progresión',b:null,st:['Toca una canción completa que sepas (o G-Em-C-D con un patrón) durante 2 minutos.','Si puedes, grábate con el celular.','Escucha y califícate en cada criterio.'],tip:'La música es lo que queda cuando la técnica deja de ser un problema.'},
   how:'Tu primera canción → dinámica y pregunta-respuesta → improvisar, grabarte y tocar para otros.'},
  can:{n:'Canciones',e:'🎤',c:'#84cc16',
-  ev:{n:'Toca una canción completa',b:null,st:['Elige una canción de tu lista (pestaña Cuaderno → Mis canciones) o la progresión G – D – Em – C.','Tócala de principio a fin, cantando o tarareando, sin parar.','Si puedes, grábate con el celular y califícate escuchando la grabación.'],cue:['G','D','Em','C'],tip:'Esta es la evaluación más importante: tocar música, no ejercicios.'},
+  ev:{n:'Toca una canción completa',b:null,st:['Elige una canción de tu lista (Canciones → Mis canciones) o la progresión G – D – Em – C.','Tócala de principio a fin, cantando o tarareando, sin parar.','Si puedes, grábate con el celular y califícate escuchando la grabación.'],cue:['G','D','Em','C'],tip:'Esta es la evaluación más importante: tocar música, no ejercicios.'},
   how:'Leer cifrados y tablaturas → power chords, capo y estructura → cantar y tocar, ritmos por estilo y sacar canciones de oído.'},
  comp:{n:'Composición',e:'✍️',c:'#38bdf8',
-  ev:{n:'Compón 8 compases',tempoOpcional:true,b:[80,80,5],st:['Elige un tono y una progresión de 4 acordes (puedes usar el Generador del Cuaderno).','Toca 8 compases y tararea una melodía encima. Repite hasta que se repita igual.','Guárdala en el Cuaderno → Ideas y califícate.'],tip:'No buscas una obra maestra: buscas terminar.'},
+  ev:{n:'Compón 8 compases',tempoOpcional:true,b:[80,80,5],st:['Elige un tono y una progresión de 4 acordes (puedes usar el Generador, en Cuaderno → Ideas).','Toca 8 compases y tararea una melodía encima. Repite hasta que se repita igual.','Guárdala en el Cuaderno → Ideas y califícate.'],tip:'No buscas una obra maestra: buscas terminar.'},
   how:'Progresiones por grados y tensión-reposo → melodía, riff y letra → contraste estrofa/coro, acordes prestados, modulación y tu canción completa.'}
 };
 const AK=Object.keys(AR);
@@ -596,11 +598,11 @@ L('can',2,'can6','Cantar y tocar a la vez','Acompañarte a ti mismo.',['Paso 1: 
 L('can',2,'can7','Ritmos por estilo','Elegir el rasgueo que pide cada canción.',['Balada: ↓ _ ↓↑ _ ↑↓↑ suave. Rock: corcheas ↓ con power chords. Reggae: solo los contratiempos (↑) con chasquido.','Toca La – Re – Mi con cada estilo, 4 compases cada uno.','Escucha una canción y decide cuál de los tres se parece más.'],'El estilo lo define la mano derecha más que los acordes.',{b:[70,100,5],sub:2,pat:['D','','D','U','','U','D','U'],cue:['A','D','E']});
 L('can',3,'can8','Cumbia y ritmos latinos','El "chiqui-chiqui" de la cumbia.',['El pulgar toca el bajo en los tiempos 1 y 3; en el 2 y el 4 va un chasquido corto (x).','Patrón: bajo _ x ↑ bajo _ x ↑.','Con La menor y Mi, luego Re menor – La menor – Mi.'],'La guitarra rítmica de cumbia es percusión: corto y seco.',{b:[70,110,5],sub:2,pat:['p','','x','U','p','','x','U'],cue:['Am','E']});
 L('can',3,'can9','Sacar una canción de oído','Dejar de depender de los cancioneros.',['Encuentra la nota del bajo del primer acorde tocando la 6ª o 5ª cuerda hasta que coincida.','Supón que ese es el acorde I. Prueba los acordes de la tonalidad: I, IV, V y vi (el Generador del Cuaderno te los da).','Anota lo que encuentres en Mis canciones y compáralo después con un cifrado.'],'Empieza con canciones simples de 3-4 acordes: el pop y el rock son ideales.',{nb:'song'});
-L('can',3,'can10','Tu repertorio de 5 canciones','Tener canciones listas para tocar cuando te pidan.',['Elige 5 canciones de estilos distintos y regístralas en Cuaderno → Mis canciones.','Llévalas una por una a "La toco entera" y luego a "La canto y toco".','Toca las 5 seguidas una vez a la semana, como un mini concierto.'],'Un repertorio pequeño y bien tocado vale más que 30 canciones a medias.',{nb:'song'});
+L('can',3,'can10','Tu repertorio de 5 canciones','Tener canciones listas para tocar cuando te pidan.',['Elige 5 canciones de estilos distintos y regístralas en Canciones → Mis canciones.','Llévalas una por una a "La toco entera" y luego a "La canto y toco".','Toca las 5 seguidas una vez a la semana, como un mini concierto.'],'Un repertorio pequeño y bien tocado vale más que 30 canciones a medias.',{nb:'song'});
 // Composición
 L('comp',1,'co1','Progresiones por grados','Entender por qué ciertos acordes suenan bien juntos.',['En cada tonalidad hay 7 acordes: I, ii, iii, IV, V, vi, vii°. En Sol: G, Am, Bm, C, D, Em, F#°.','I – V – vi – IV es la progresión del pop; I – IV – V la del rock; ii – V – I la del jazz.','Responde el quiz y luego prueba el Generador de progresiones del Cuaderno.'],'Pensar en números te deja cambiar de tono sin reaprender nada.',{repaso:'Escribe los siete acordes de Sol y sustituye cada número romano por su acorde.',quiz:{t:['deg','secuencia'],n:8,o:{key:7}},learn:'Los grados son la "gramática" de la música: el I es la casa (reposo), el V es la tensión que pide volver a casa, el IV es un paseo y el vi es la versión triste de la casa. Componer es elegir cuándo salir y cuándo volver.'});
 L('comp',1,'co2','Tensión y reposo: el V que vuelve al I','Sentir cómo una progresión "pide" resolver.',['Toca Sol – Re7 y detente en Re7: sientes que falta algo. Eso es tensión.','Ahora Sol – Re7 – Sol: el regreso es el reposo.','Toca G – C – D7 – G y nota en qué acorde termina la frase.'],'Una canción sin tensión aburre; una sin reposo cansa.',{tempoOpcional:true,b:[60,90,10],cue:['G','C','D7','G']});
-L('comp',1,'co3','Tu primera progresión guardada','Empezar tu archivo de ideas.',['Abre Cuaderno → Generador, elige un tono y un patrón y dale a ▶ escuchar.','Toca la progresión en la guitarra y cámbiale UN acorde por otro de la tonalidad.','Guárdala en Ideas con un nombre y una nota de cómo te hace sentir.'],'Las canciones nacen de ideas pequeñas guardadas a tiempo.',{nb:'gen'});
+L('comp',1,'co3','Tu primera progresión guardada','Empezar tu archivo de ideas.',['Abre Cuaderno → Ideas → Generador, elige un tono y un patrón y dale a ▶ escuchar.','Toca la progresión en la guitarra y cámbiale UN acorde por otro de la tonalidad.','Guárdala en Ideas con un nombre y una nota de cómo te hace sentir.'],'Las canciones nacen de ideas pequeñas guardadas a tiempo.',{nb:'gen'});
 L('comp',2,'co4','Melodía sobre los acordes','Inventar melodías que calcen.',['Toca G – Em – C – D y en el tiempo 1 de cada compás canta una nota del acorde (Sol, Si o Re en G).','Entre esas notas usa la escala de Sol mayor para "caminar".','Graba la melodía con la voz del celular o anótala con las notas en el Cuaderno.'],'La melodía suena "bien" cuando cae en notas del acorde en los tiempos fuertes.',{tempoOpcional:true,b:[70,90,5],sc:['gmaj'],cue:['G','Em','C','D'],nb:'idea'});
 L('comp',2,'co5','Riff: una idea corta que se repite','Crear el gancho de una canción.',['Con la pentatónica de La, inventa una frase de 2 compases que puedas cantar.','Repítela 3 veces igual y la 4ª cámbiale el final.','Pruébala sobre La menor y luego sobre Re menor.'],'Repetición + pequeña variación = gancho.',{tempoOpcional:true,b:[80,100,5],sc:['pent1'],nb:'idea'});
 L('comp',2,'co6','Escribir una letra (prosodia)','Que las palabras calcen con el ritmo.',['Escribe de qué trata tu canción en UNA frase.','Las sílabas acentuadas de las palabras deben caer en los tiempos fuertes (di la frase en voz alta con el metrónomo).','Usa un esquema de rima: AABB o ABAB. Anota la letra en Ideas.'],'Primero di la frase como la hablarías; la melodía sale de ahí.',{tempoOpcional:true,b:[70,90,5],nb:'idea'});
@@ -623,24 +625,8 @@ L('ritmo',2,'t9','Puntillo en la mano','Tocar negra con puntillo + corchea.',['C
 L('oido',1,'o7','Reconocer ritmos','Escuchar un ritmo y saber cómo se escribe.',['Primero suenan 4 clics de conteo.','Luego escucha cuatro tiempos. En cada uno puede sonar un golpe (negra), dos iguales (dos corcheas) o ninguno (silencio). Repítelo con la boca o golpeando la mesa.','Elige la opción que coincide.'],'Subdivide mientras escuchas: «1 y 2 y».',{quiz:{t:['rit'],n:8}});
 L('oido',2,'o6','Reconocer progresiones','Distinguir I–IV–V y vi de oído.',['Escucha los 4 acordes. Sigue el bajo: es la mejor pista.','El I suena a casa, el IV sube una cuarta, el V pide volver y el vi suena menor. En Do son Do, Fa, Sol y La menor.','Después toca la progresión en la guitarra y comprueba.'],'Escucha primero dónde está el acorde menor.',{quiz:{t:['prog'],n:8}});
 L('oido',3,'o8','Devolver frases','Repetir de oído una melodía corta.',['Escucha las 4 notas y cántalas.','Elige la opción correcta y después tócala en la guitarra.','Usa la escala de Do mayor como mapa.'],'Primero decide si sube o baja en cada paso.',{quiz:{t:['frase'],n:8}});
-// ---------- Repertorio: piezas propias y de dominio público ----------
-const rep=(lv,id,n,obj,st,tip,x)=>L('can',lv,id,n,obj,st,tip,Object.assign({rep:true},x));
-const BAJADAS=['D','','D','','D','','D',''],POP=['D','','D','U','','U','D','U'];
-rep(1,'rp1','Camino de tierra','Tu primera pieza con 2 acordes (original).',['Mi menor y La menor, un compás cada uno.','Rasguea solo hacia abajo en cada tiempo.','Tócala 4 vueltas seguidas sin parar; la última más suave.'],'Si el cambio llega tarde, sigue rasgueando: el ritmo manda.',{b:[60,90,5],sub:2,pat:BAJADAS,cue:['Em','Am','Em','Am']});
-rep(1,'rp2','Estrellita (melodía)','Leer tablatura con una melodía conocida.',['Toca nota por nota en las cuerdas 1ª y 2ª.','Las notas 7ª y 14ª duran el doble (son los finales de cada frase).','Cántala mientras la tocas.'],'Melodía tradicional.',{b:[60,100,10],sub:1});
-rep(1,'rp3','Oda a la alegría (melodía)','Frases que se parecen entre sí.',['Son dos frases casi iguales: solo cambia el final.','Dedo 1 en el traste 1 y dedo 3 en el traste 3.','Primero aprende la frase 1, después la 2.'],'Beethoven, dominio público.',{b:[60,110,10],sub:1});
-rep(1,'rp4','Fray Santiago (melodía)','Memorizar por frases repetidas.',['Cada frase se toca dos veces.','Usa la 3ª cuerda al aire para la última nota de la frase final.','Cuando salga, tócala en canon con la grabadora.'],'Canción tradicional francesa.',{b:[60,110,10],sub:1});
-rep(1,'rp5','La cucaracha','Dos acordes y ritmo alegre.',['Do y Sol7. Rasguea hacia abajo en cada tiempo.','Escucha cómo el Sol7 pide volver a Do.','Enciende «Base» para tocar con batería y bajo.'],'Canción tradicional.',{b:[70,110,5],sub:2,pat:BAJADAS,cue:['C','C','C','G7','G7','G7','G7','C']});
-rep(2,'rp6','Oh, Susana','Rasgueo pop sostenido.',['Do y Sol7 en una forma de 8 compases.','Patrón ↓ _ ↓↑ _ ↑↓↑ sin detener la mano.','Canta la melodía encima cuando el ritmo salga solo.'],'Stephen Foster, dominio público.',{b:[70,100,5],sub:2,pat:POP,cue:['C','C','C','G7','C','C','G7','C']});
-rep(2,'rp7','Cuando los santos van marchando','Melodía con arranque antes del compás.',['Cada frase empieza con tres notas rápidas hacia la nota larga.','Aprende de a 4 notas y únelas.','Después acompáñala con Do y Sol7 usando la grabadora.'],'Espiritual tradicional.',{b:[70,110,10],sub:1});
-rep(2,'rp8','Cueca de práctica','Sentir el 6/8 (original).',['La menor y Mi. Cada clic tiene 3 golpes.','Cuenta «1-2-3, 4-5-6» y acentúa el 1 y el 4.','Alterna 2 compases por acorde.'],'El rebote de la muñeca hace la mitad del trabajo.',{b:[60,90,5],sub:3,beats:2,pat:['D','D','U','D','D','U'],cue:['Am','Am','E','E','Am','Am','E','E']});
-rep(2,'rp9','Cumbia del paradero','Bajo y chasquido (original).',['Pulgar en el bajo en 1 y 3; chasquido (✕) en los contratiempos.','La menor – Re menor – Mi – La menor.','Enciende «Base» y quédate pegado a la batería.'],'El bajo marca el paso; el chasquido, la cadera.',{b:[70,100,5],sub:2,pat:['p','','x','U','p','','x','U'],cue:['Am','Dm','E','Am'],estilo:'cumbia'});
-rep(2,'rp10','Riff del metro','Un riff con silencios y apagado (original).',['Todo en las cuerdas graves, con púa hacia abajo y palm mute.','Respeta el orden y repite 4 veces sin acelerar.','Cuando salga, sube 5 bpm.'],'Un buen riff se reconoce por cómo respira.',{b:[70,120,5],sub:2});
-rep(2,'rp11','Blues de La en 12 compases','La forma que usa medio repertorio.',['La7 (4 compases), Re7 (2), La7 (2), Mi7, Re7, La7, Mi7.','Rasguea hacia abajo con swing.','Cuando la sepas, improvisa encima con la escala de blues.'],'Cuenta compases en grupos de 4.',{b:[60,100,5],sub:3,pat:['D','','D','D','','D','D','','D','D','','D'],cue:['A7','A7','A7','A7','D7','D7','A7','A7','E7','D7','A7','E7'],estilo:'blues'});
-rep(3,'rp12','Amazing Grace','Arpegio en 3/4.',['Pulgar en el bajo en el 1; índice y medio en el 2 y el 3.','Deja sonar todas las notas.','Haz más suave la segunda mitad.'],'Himno de dominio público.',{b:[60,90,5],sub:2,beats:3,pat:['p','','i','','m',''],cue:['G','G7','C','G','G','Em','D','D','G','G7','C','G','Em','D','G','G'],estilo:'vals'});
-rep(3,'rp13','Greensleeves (versión simple)','Arpegio menor en 3/4.',['Pulgar, índice, medio, anular, medio, índice en cada compás.','Atención al paso de La menor a Mi: mueve los tres dedos juntos.','Toca la última vuelta más lenta.'],'Canción inglesa tradicional.',{b:[60,90,5],sub:2,beats:3,pat:['p','i','m','a','m','i'],cue:['Am','C','G','Em','Am','Am','E','E','Am','C','G','Em','Am','E','Am','Am'],estilo:'vals'});
-rep(3,'rp14','Romanza en Mi menor','Melodía y arpegio a la vez.',['Cada tiempo tiene 3 notas: la melodía en la 1ª cuerda (dedo a) y luego 2ª y 3ª al aire (m, i).','El pulgar toca el bajo al comienzo de cada compás.','Aprende primero la línea de la 1ª cuerda y después súmale el arpegio.'],'Estudio tradicional anónimo (primeros 8 compases). La melodía debe sonar más fuerte que el resto.',{b:[50,80,5],sub:3,beats:3});
-rep(3,'rp15','Tarde en el puerto','Cejillas con rasgueo (original).',['Fa – Do – Sol – La menor, con Fa en cejilla completa.','Rasgueo pop; afloja la mano en cada acorde sin cejilla.','Grábala con la base y escúchala.'],'La cejilla se descansa en los demás acordes.',{b:[60,100,5],sub:2,pat:POP,cue:['F','C','G','Am']});
+// La primera pieza de la ruta. Las demás se practican en Canciones (piezas.js)
+L('can',1,'rp1','Camino de tierra','Tu primera pieza con 2 acordes (original).',['Mi menor y La menor, un compás cada uno.','Rasguea solo hacia abajo en cada tiempo.','Tócala 4 vueltas seguidas sin parar; la última más suave.'],'Si el cambio llega tarde, sigue rasgueando: el ritmo manda.',{b:[60,90,5],sub:2,pat:['D','','D','','D','','D',''],cue:['Em','Am','Em','Am']});
 const LBY={};LES.forEach(l=>LBY[l.id]=l);
 // La – Re – Mi va antes que Sol – Do – Re; el barrido queda como extra
 LES.splice(LES.indexOf(LBY.c2),0,...LES.splice(LES.indexOf(LBY.c9),1));LBY.md7.opt=true;
@@ -693,17 +679,20 @@ const passed=id=>!!(st.les[id]&&st.les[id].best>=70);
 const lesOf=a=>LES.filter(l=>l.a===a);
 function evLast(a){const e=st.ev[a];return e&&e.length?e[e.length-1]:null}
 function areaScore(a){const e=evLast(a);if(e)return e.s;const ls=lesOf(a).filter(l=>st.les[l.id]);if(!ls.length)return null;return Math.round(ls.reduce((s,l)=>s+st.les[l.id].last,0)/ls.length)}
-function unlocked(a){
+function logrado(a){
   // Se pide aprobar 2 lecciones del nivel (o todas, si el nivel tiene menos de 2)
   const e=evLast(a),pl=lv=>lesOf(a).filter(l=>l.lv===lv&&passed(l.id)).length,need=lv=>Math.min(2,lesOf(a).filter(l=>l.lv===lv).length);
   let u=1;if(pl(1)>=need(1)||(e&&e.s>=60))u=2;if(u===2&&(pl(2)>=need(2)||(e&&e.s>=80)))u=3;return u;
 }
+// Tu nivel: el que elegiste o, si nunca elegiste, el que tienes en la mitad de las áreas
+const nivel=()=>[1,2,3].includes(st.study?.nivel)?st.study.nivel:AK.map(logrado).sort()[AK.length>>1];
+const unlocked=a=>Math.max(nivel(),logrado(a));
 function areaLevel(a){const u=unlocked(a),ls=lesOf(a),p=ls.filter(l=>passed(l.id)).length;return{u,p,n:ls.length,pct:Math.round(p/ls.length*100)}}
 function nextMilestone(a){
   const u=unlocked(a),pl=lv=>lesOf(a).filter(l=>l.lv===lv&&passed(l.id)).length,need=lv=>Math.min(2,lesOf(a).filter(l=>l.lv===lv).length),f1=Math.max(0,need(1)-pl(1)),f2=Math.max(0,need(2)-pl(2));
-  if(u===1)return`Aprueba ${f1} lección${f1===1?'':'es'} básica${f1===1?'':'s'} más (o saca 60% en la evaluación) para desbloquear Intermedio.`;
-  if(u===2)return`Aprueba ${f2} lección${f2===1?'':'es'} intermedia${f2===1?'':'s'} más (o saca 80% en la evaluación) para desbloquear Avanzado.`;
-  const left=lesOf(a).filter(l=>!passed(l.id)&&!l.opt).length;return left?`Nivel avanzado desbloqueado: te quedan ${left} lecciones por aprobar.`:'¡Área completa! Mantén con la práctica diaria y vuelve a evaluarte cada mes.';
+  if(u===1)return`Aprueba ${f1} lección${f1===1?'':'es'} básica${f1===1?'':'s'} más (o saca 60% en la evaluación) para pasar a Intermedio.`;
+  if(u===2)return`Aprueba ${f2} lección${f2===1?'':'es'} intermedia${f2===1?'':'s'} más (o saca 80% en la evaluación) para pasar a Avanzado.`;
+  const left=lesOf(a).filter(l=>!passed(l.id)&&!l.opt).length;return left?`Ya estás en Avanzado: te quedan ${left} lecciones por aprobar.`:'¡Área completa! Mantén con la práctica diaria y vuelve a evaluarte cada mes.';
 }
 // Repaso espaciado: una lección aprobada vuelve a los 3, 10, 30 y 90 días
 const DIA=864e5,PASOS=[3,10,30,90];
@@ -716,12 +705,13 @@ function programarRepaso(r,s,yaAprobada){
   else if(venceRepaso(r)<=ahora){const n=Math.min(3,(r.rep?r.rep.n:0)+1);r.rep={n,due:ahora+PASOS[n]*DIA}}
   else if(!r.rep)r.rep={n:0,due:venceRepaso(r)};
 }
-// Recomienda la siguiente lección: primero el área más débil, dentro del nivel desbloqueado
+// Recomienda la siguiente lección: primero el área más débil, dentro de tu nivel
 function recommend(){
   if(recMemo)return recMemo;
   const out=[];
   AK.forEach(a=>{
-    const u=unlocked(a),cand=lesOf(a).filter(l=>l.lv<=u&&!passed(l.id)&&!l.opt);if(!cand.length)return;
+    // Lo de tu nivel va primero; lo anterior queda como refuerzo
+    const u=unlocked(a),n=nivel(),cand=lesOf(a).filter(l=>l.lv<=u&&!passed(l.id)&&!l.opt).sort((x,y)=>(x.lv<n)-(y.lv<n));if(!cand.length)return;
     const tried=cand.find(l=>st.les[l.id]),l=tried||cand[0],sc=areaScore(a);
     let w=(sc==null?55:sc)+lesOf(a).filter(x=>passed(x.id)).length*3-(tried?8:0);
     let why=sc==null?`Aún no tienes datos de ${AR[a].n}: esta lección te da una base.`:`${AR[a].n} está en ${sc}%${sc<60?', uno de tus puntos débiles':''}.`;
@@ -729,6 +719,27 @@ function recommend(){
     out.push({l,w,why});
   });
   out.sort((x,y)=>x.w-y.w);return recMemo=out;
+}
+// Quien parte de cero sigue la ruta de 12 pasos; el resto, la recomendación
+function siguiente(){
+  const i=Pua.guided()?Pua.steps.findIndex(x=>!passed(x[0])):-1;
+  return i<0?recommend()[0]:{l:LBY[Pua.steps[i][0]],why:'Es el paso '+(i+1)+' de tu ruta.'};
+}
+/* ============ PROGRAMA: TRES NIVELES ============ */
+const PROGRAMA=[null,
+  {meta:'Tocar una canción sencilla de principio a fin sin perder el pulso.',
+   saber:['Tocar Mi menor, La menor, Do, Sol y Re con las cuerdas limpias','Llevar negras y corcheas con metrónomo','Leer cifrados y tablaturas','Ubicar las notas de las cuerdas 6ª y 5ª'],
+   canciones:[1,2],prueba:'Toca una canción de nivel 1 o 2 en Concierto, al 80 % o más, sin parar.'},
+  {meta:'Acompañar canciones completas con distintos ritmos y tocar sus punteos.',
+   saber:['Hacer la cejilla de Fa y dos acordes por compás','Arpegiar con p-i-m-a y Travis','Usar la pentatónica con bends y ligados','Formar acordes y reconocer progresiones'],
+   canciones:[3],prueba:'Toca una canción de nivel 3 en Concierto, al 80 % o más, sin parar.'},
+  {meta:'Aprender canciones nuevas por tu cuenta y tocarlas con tu propio sonido.',
+   saber:['Moverte por el mástil con cejillas, CAGED y tríadas','Tocar semicorcheas, 6/8 y shuffle','Improvisar sobre una progresión','Sacar canciones de oído y componer'],
+   canciones:[4,5],prueba:'Toca una canción de nivel 4 o 5 en Concierto, al 80 % o más, sin parar.'}];
+function avanceNivel(lv){
+  const l=LES.filter(x=>x.lv===lv&&!x.opt),ok=l.filter(x=>passed(x.id)).length,meta=Math.ceil(l.length*.7);
+  const song=Ruta.list().some(a=>PROGRAMA[lv].canciones.includes(a.level)&&Ruta.current(a.id).best>=80);
+  return {n:l.length,ok,meta,song,listo:ok>=meta&&song};
 }
 function strengths(){const s=AK.map(a=>({a,s:areaScore(a)})).filter(x=>x.s!=null).sort((x,y)=>y.s-x.s);return s}
 /* ============ DIAGRAMAS ============ */
@@ -818,12 +829,6 @@ const DRILL={
   p12:()=>T('3:5D 3:7s 3:7D 3:5s 3:5D 3:9s 3:9D 3:5s'),p13:()=>T('3:5+2:5 3:7+2:6 3:9+2:8 3:10+2:10 3:12+2:12 3:10+2:10 3:9+2:8 3:7+2:6','D'),p14:()=>T('6:5 5:5 4:5 3:5 2:5 1:5 2:5 3:5 4:5 5:5','D'),
   a8:()=>formas([['Forma C',[-1,3,2,0,1,0]],['Forma A',[-1,3,5,5,5,3]],['Forma G',[8,7,5,5,5,8]],['Forma E',[8,10,10,9,8,8]],['Forma D',[-1,-1,10,12,13,12]]]),
   a9:()=>T('3:5+2:5+1:3 3:9+2:8+1:8 3:12+2:13+1:12 4:10+3:9+2:8 4:14+3:12+2:13 4:5+3:5+2:5 5:3+4:2+3:0 5:7+4:5+3:5 5:10+4:10+3:9 6:8+5:7+4:5 6:12+5:10+4:10 6:3+5:3+4:2','D'),
-  rp2:()=>T('2:1 2:1 1:3 1:3 1:5 1:5 1:3 1:1 1:1 1:0 1:0 2:3 2:3 2:1'),
-  rp3:()=>T('1:0 1:0 1:1 1:3 1:3 1:1 1:0 2:3 2:1 2:1 2:3 1:0 1:0 2:3 2:3 1:0 1:0 1:1 1:3 1:3 1:1 1:0 2:3 2:1 2:1 2:3 1:0 2:3 2:1 2:1'),
-  rp4:()=>T('2:1 2:3 1:0 2:1 2:1 2:3 1:0 2:1 1:0 1:1 1:3 1:0 1:1 1:3 1:3 1:5 1:3 1:1 1:0 2:1 1:3 1:5 1:3 1:1 1:0 2:1 2:1 3:0 2:1 2:1 3:0 2:1'),
-  rp7:()=>T('2:1 1:0 1:1 1:3 2:1 1:0 1:1 1:3 2:1 1:0 1:1 1:3 1:0 2:1 1:0 2:3 1:0 1:0 2:3 2:1 2:1 1:0 1:3 1:3 1:3 1:1 1:0 1:1 1:3 1:0 2:1 2:3 2:1'),
-  rp10:()=>T('6:0 6:0 6:3 6:0 6:0 6:5 6:3 6:0 6:0 6:0 6:3 6:0 5:2 5:0 6:3 6:2','D'),
-  rp14:()=>[[0,7,7,7],[0,7,5,3],[0,3,2,0],[0,0,3,7],[0,12,12,12],[0,12,10,8],[1,8,7,5],[1,5,7,8]].flatMap(([la,...m])=>m.flatMap((f,i)=>T([(i?'':(la?'5:0+':'6:0+'))+'1:'+f,'2:'+(la?1:0),'3:'+(la?2:0)]))),
   // evaluaciones
   'ev:arpegio':()=>framesChords(['C','G'],['p','i','m','a'],2).concat(framesChords(['C','G'],['p','i','p','m'],2)),
   'ev:mi':()=>T(porCuerda(cuerdas,[5,7,6,8]).concat(porCuerda(alReves,[8,6,7,5])),'alt'),'ev:md':()=>T(porCuerda(cuerdas,ida),'alt'),
@@ -1058,13 +1063,9 @@ function afinHTML(){
    <div class="card" style="margin-top:12px;text-align:left"><h3>Estabilidad</h3><p class="sub">La línea muestra tus últimos segundos. La franja verde es «afinada».</p>
     <svg viewBox="0 0 316 80" style="margin-top:8px"><rect x="0" y="36.5" width="316" height="7" fill="var(--green-soft)"/><line x1="0" y1="40" x2="316" y2="40" stroke="var(--green)" stroke-dasharray="4 4"/><text x="2" y="10" font-size="9" fill="var(--muted)">alta (+)</text><text x="2" y="77" font-size="9" fill="var(--muted)">baja (−)</text><polyline id="tline" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" points="${Tn.hist.map((v,k)=>(k*4)+','+(40-v*.7).toFixed(1)).join(' ')}"/></svg></div></div>`;
 }
-function repertorioHTML(){
-  const R=LES.filter(l=>l.rep),sig=R.find(l=>!passed(l.id)&&l.lv<=unlocked('can'));
-  $('#app').innerHTML=`<p class="sub" style="margin:0 0 6px">${R.filter(l=>passed(l.id)).length} de ${R.length} piezas aprobadas. Son piezas propias y melodías de dominio público, con tablatura o acordes, y las puedes tocar con base cuando tienen acordes.${sig?' Te toca: <b>'+esc(sig.n)+'</b>.':''}</p>`+
-   [1,2,3].map(lv=>`<div class="h">${LVN[lv]}</div><div class="g3">${R.filter(l=>l.lv===lv).map(l=>lesCard(l)).join('')}</div>`).join('');
-}
 function cancionesHTML(){
-  if(cTab==='rep')return repertorioHTML();
+  if(cTab==='rep'){$('#app').innerHTML='';return}
+  if(cTab==='mias')return misCancionesHTML();
   const th=esOscuro()?'dark':'light';
   $('#app').innerHTML=`<iframe class="studio full" src="studio.html?theme=${th}&full=1&${Biblioteca.params()}" title="Estudio de canciones" allow="fullscreen; autoplay; microphone"></iframe>`;
   const f=$('iframe.studio');
@@ -1170,18 +1171,19 @@ let view='hoy',escF='all';
 const navGlyph=i=>'<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8" fill="none"><path d="'+["M3 11 12 3l9 8v10h-6v-7H9v7H3Z","M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14","M9 18V6l12-3v12M9 18a3 3 0 1 1-3-3h3m12 0a3 3 0 1 1-3-3h3","M6 3h14v18H6zM3 7h5m-5 5h5m-5 5h5m3-10h5","M4 20V10m8 10V4m8 16v-7"][i]+'"/></svg>';
 const TABS=[['hoy','🎸','Hoy'],['escuela','📚','Aprender'],['canciones','🎼','Canciones'],['nb','📓','Cuaderno'],['prog','📈','Progreso']];
 // pantallas que viven dentro de otra pestaña
-const pestana=()=>['mastil','ruta','folclore'].includes(view)?'escuela':view==='eval'?'prog':view==='practica'?(pTab==='dedos'?'escuela':''):view;
+const pestana=()=>['ruta','folclore'].includes(view)?'escuela':['eval','ajustes'].includes(view)?'prog':['mastil','afin'].includes(view)?'':view==='practica'?(pTab==='dedos'?'escuela':''):view;
 let cTab='rep';
 function subnav(){
-  const S=pestana()==='escuela'?[['tab:ruta','Desde cero',view==='ruta'],['tab:folclore','Folclore',view==='folclore'],['tab:ukelele','Ukelele',false],['tab:mastil','Mástil',view==='mastil'],['tab:escuela','Lecciones',view==='escuela'],['ir:dedos','Gimnasio',view==='practica']]
-   :pestana()==='prog'?[['tab:prog','📈 Avance y ajustes',view==='prog'],['tab:eval','📊 Evaluaciones',view==='eval']]
-   :view==='afin'||inKit()?[['ir:tools','🥁 Metrónomo, base y acordes',inKit()],['tab:afin','🎯 Afinador',view==='afin']]
+  const S=pestana()==='escuela'?[['tab:escuela','Programa',view==='escuela'],['tab:ruta','Desde cero',view==='ruta'],['ir:dedos','Gimnasio',view==='practica'],['tab:folclore','Folclore',view==='folclore'],['tab:ukelele','Ukelele',false]]
+   :pestana()==='prog'?[['tab:prog','Avance',view==='prog'],['tab:eval','Evaluaciones',view==='eval'],['tab:ajustes','Ajustes',view==='ajustes']]
+   :view==='canciones'&&cTab!=='est'?[['tab:canciones','Biblioteca',cTab==='rep'],['ct:mias','Mis canciones',cTab==='mias']]
+   :['afin','mastil'].includes(view)||inKit()?[['tab:afin','Afinador',view==='afin'],['ir:tools','Metrónomo y base',inKit()],['tab:mastil','Mástil',view==='mastil']]
    :null;
-  if(S)$('#app').insertAdjacentHTML('afterbegin',`<div class="pills subnav" style="margin-bottom:14px">${S.map(x=>`<button class="pill ${x[2]?'on':''}" data-a="${x[0]}">${x[1]}</button>`).join('')}</div>`);
+  if(S)$('#app').insertAdjacentHTML('afterbegin',`<div class="pills subnav" style="margin-bottom:14px">${S.map(x=>`<button class="pill ${x[2]?'on':''}" data-a="${x[0]}" ${x[2]?'aria-current="page"':''}>${x[1]}</button>`).join('')}</div>`);
 }
 let pTab='dedos';const inKit=()=>view==='practica'&&pTab==='tools';
 function practicaHTML(){(pTab==='tools'?toolsHTML:dedosHTML)()}
-const TITLES={folclore:['Rasgueos y arpegios','Taller de folclore latinoamericano'],ukelele:['Ukelele','Aprende a tocar con cuatro cuerdas'],ruta:['Desde cero','Tu primera pieza en doce pasos'],mastil:['Mástil','Notas, posiciones y acordes'],canciones:['Canciones','Tablatura, mástil en vivo, acordes y bucles por sección'],afin:['Afinador','Toca una cuerda y lleva la aguja al centro'],practica:['Práctica','Gimnasio de dedos, metrónomo, acordes y escalas'],nb:['Cuaderno','Bitácora, pendientes, ideas musicales y tus canciones'],hoy:['Tu práctica de hoy',''],escuela:['Aprender','Lecciones de básico a avanzado por habilidad'],eval:['Evaluaciones','Puntos fuertes, débiles y cómo mejorar'],dedos:['Gimnasio de dedos','De lo más fácil a lo más difícil, con test por nivel'],tools:['Metrónomo y base','Batería y bajo, acordes y escalas'],prog:['Progreso','Tu avance y ajustes']};
+const TITLES={folclore:['Rasgueos y arpegios','Taller de folclore latinoamericano'],ukelele:['Ukelele','Aprende a tocar con cuatro cuerdas'],ruta:['Desde cero','Tu primera pieza en doce pasos'],mastil:['Mástil','Notas, posiciones y acordes'],canciones:['Canciones','Todas se practican igual: modo Simple o Avanzado'],afin:['Afinador','Toca una cuerda y lleva la aguja al centro'],practica:['Práctica','Gimnasio de dedos, metrónomo, acordes y escalas'],nb:['Cuaderno','Apuntes, bitácora, ideas y grabaciones'],hoy:['Tu práctica de hoy',''],escuela:['Aprender','Un programa en tres niveles'],eval:['Evaluaciones','Puntos fuertes, débiles y cómo mejorar'],dedos:['Gimnasio de dedos','De lo más fácil a lo más difícil, con test por nivel'],tools:['Metrónomo y base','Batería y bajo, acordes y escalas'],prog:['Progreso','Lo que has practicado y cuánto has avanzado'],ajustes:['Ajustes','Sonidos, tema, rutina y respaldo']};
 function renderChrome(){
   const tot=LES.length,dn=LES.filter(l=>passed(l.id)).length,sk=streak();
   $('#side').innerHTML=`${Pua.brand()}
@@ -1200,7 +1202,7 @@ function render(){
   limpiarViz();const sh=$('.shell');
   if(!st.setup){$('#tabs').hidden=true;$('#side').style.display='none';$('#top').hidden=true;sh.style.gridTemplateColumns='1fr';$('#app').innerHTML=setupHTML();$('#impf').onchange=e=>{const f=e.target.files[0];if(f)importData(f)};return}
   $('#tabs').hidden=false;$('#side').style.display='';$('#top').hidden=false;sh.style.gridTemplateColumns='';renderChrome();
-  ({folclore:Folclore.mount,ukelele:Uke.draw,ruta:()=>$('#app').innerHTML=Pua.path(true),mastil:()=>{},hoy:homeHTML,escuela:escuelaHTML,eval:evalHTML,nb:nbHTML,practica:practicaHTML,canciones:cancionesHTML,afin:afinHTML,prog:progHTML})[view]();
+  ({folclore:Folclore.mount,ukelele:Uke.draw,ruta:()=>$('#app').innerHTML=Pua.path(true),mastil:()=>{},hoy:homeHTML,escuela:escuelaHTML,eval:evalHTML,nb:nbHTML,ajustes:ajustesHTML,practica:practicaHTML,canciones:cancionesHTML,afin:afinHTML,prog:progHTML})[view]();
   Biblioteca.mount();
   Pua.adapt();
   subnav();
@@ -1212,75 +1214,50 @@ function setupHTML(){return Pua.welcome()}
 
 
 
-function lesCard(l,small){
-  const A=AR[l.a],r=st.les[l.id],ok=passed(l.id),u=unlocked(l.a),lock=l.lv>u,rec=recommend()[0],isRec=rec&&rec.l.id===l.id;
-  const status=ok?`<span style="color:var(--green)">✓ Aprobada · ${r.best}%</span>`:r?`<span style="color:var(--accent)">↻ Intentada · ${r.best}%</span>`:isRec?`<span style="color:var(--cyan)">● Sugerida ahora</span>`:lock?`<span style="color:var(--faint)">🔒 Desbloquea ${LVN[l.lv]}</span>`:`<span style="color:var(--muted)">○ Pendiente</span>`;
-  return`<div class="card click strip les" style="--c:${A.c};${isRec?'border-color:'+A.c:''}" data-a="les:${l.id}"><div class="row" style="gap:6px"><span class="badge">${A.e} ${A.n}</span><span class="lvtag">${LVN[l.lv]}</span>${l.opt?'<span class="lvtag">Extra opcional</span>':''}</div><div class="t">${esc(l.n)}</div><p class="cap" style="margin:0">${esc(l.obj)}</p><div class="st">${status}</div></div>`;
+function lesCard(l,area=true){
+  const A=AR[l.a],r=st.les[l.id],ok=passed(l.id),sig=siguiente(),es=sig&&sig.l.id===l.id;
+  const status=ok?`<span style="color:var(--green)">✓ Aprobada · ${r.best}%</span>`:r?`<span style="color:var(--accent)">↻ Intentada · ${r.best}%</span>`:es?`<span style="color:var(--cyan)">● Sugerida ahora</span>`:`<span style="color:var(--muted)">○ Pendiente</span>`;
+  return`<div class="card click strip les" style="--c:${A.c};${es?'border-color:'+A.c:''}" data-a="les:${l.id}">${area||l.opt?`<div class="row" style="gap:6px">${area?`<span class="badge">${A.e} ${A.n}</span>`:''}${l.opt?'<span class="lvtag">Extra opcional</span>':''}</div>`:''}<div class="t">${esc(l.n)}</div><p class="cap" style="margin:0">${esc(l.obj)}</p><div class="st">${status}</div></div>`;
 }
-function recCard(){
-  const R=recommend();if(!R.length)return`<div class="card hero" style="--c:var(--green)"><h3>🏆 ¡Terminaste todas las lecciones!</h3><p class="sub">Vuelve a evaluarte para medir cuánto mejoraste.</p></div>`;
-  const r=R[0],A=AR[r.l.a];
-  return`<div class="card hero" style="--c:${A.c}"><div class="row" style="gap:6px"><span class="badge" style="--c:var(--cyan)">Siguiente lección sugerida</span><span class="lvtag">${LVN[r.l.lv]}</span></div>
-   <div class="t">${A.e} ${esc(r.l.n)}</div><p class="sub">${esc(r.l.obj)}</p><div class="why">${esc(r.why)} ${esc(nextMilestone(r.l.a))}</div>
-   <button class="btn" data-a="les:${r.l.id}">▶ Empezar lección</button>
-   ${R.length>1?`<p class="cap" style="margin:12px 0 0">También te sirve:</p><div class="alts">${R.slice(1,3).map(x=>`<div class="alt" style="--c:${AR[x.l.a].c}" data-a="les:${x.l.id}"><span>${AR[x.l.a].e}</span><div class="grow"><b>${esc(x.l.n)}</b><div class="cap">${AR[x.l.a].n} · ${LVN[x.l.lv]}</div></div><span class="cap">▶</span></div>`).join('')}</div>`:''}</div>`;
-}
-// Un solo plan diario: la rutina (calentar y afirmar técnica) termina con la lección sugerida de la Escuela
+// Un solo plan diario: la rutina (calentar y afirmar técnica) termina con la lección sugerida
 const lesHoy=()=>st.lesHoy&&st.lesHoy.d===dk()?st.lesHoy:null;
 function planCard(pl,h,dn,all){
-  const R=recommend(),r=R[0],LH=lesHoy(),ld=!!LH,A=r?AR[r.l.a]:null,tot=pl.length+1,hechos=dn+(ld?1:0);
+  const r=siguiente(),LH=lesHoy(),ld=!!LH,A=r?AR[r.l.a]:null,tot=pl.length+1,hechos=dn+(ld?1:0);
   const lesRow=ld?`<div class="blk" data-a="les:${LH.id}"><div class="ico done">📚</div><div class="grow"><h3>Lección de hoy · ${esc(LH.n)}</h3><p class="sub">Hecha: ${LH.s}%${r?' · siguiente: '+esc(r.l.n):''}</p></div><div class="chk on">✓</div></div>`
     :r?`<div class="blk" data-a="les:${r.l.id}" style="--c:${A.c}"><div class="ico" style="background:color-mix(in srgb,${A.c} 18%,transparent)">${A.e}</div><div class="grow"><h3>Lección sugerida · ${esc(r.l.n)}</h3><p class="sub">${A.n} · ${LVN[r.l.lv]} · ${esc(r.why)}</p></div><div class="chk"></div></div>`:'';
   const btn=all&&ld?'Repetir rutina':all&&r?'▶ Seguir con la lección':(dn?'Continuar sesión':'Empezar sesión');
-  return`<div class="card"><div class="row" style="margin-bottom:6px;flex-wrap:wrap"><div class="grow" style="min-width:200px"><h3>Plan de hoy</h3><p class="cap" style="margin:2px 0 0">Calentar, un foco técnico, ritmo o cambios y música · después, una lección · ${hechos}/${tot} hecho</p></div><div class="seg" style="width:240px">${[10,20,30].map(m=>`<button data-a="mins:${m}" class="${st.mins===m?'on':''}">${m} min</button>`).join('')}</div></div>
+  return`<div class="card"><div class="row" style="margin-bottom:6px;flex-wrap:wrap"><div class="grow" style="min-width:200px"><h3>Plan de hoy</h3><p class="cap" style="margin:2px 0 0">${hechos} de ${tot} listos · termina con una lección</p></div><div class="seg" style="width:240px">${[10,20,30].map(m=>`<button data-a="mins:${m}" class="${st.mins===m?'on':''}">${m} min</button>`).join('')}</div></div>
     <div class="bar" style="margin:8px 0 4px"><i style="width:${Math.round(hechos/tot*100)}%"></i></div>
     ${pl.map((b,i)=>{const p=pr(b[0]),L=lvl(b[0]),d=h.done&&h.done[b[0]];return`<div class="blk" data-a="run:${i}"><div class="ico ${d?'done':''}">${SK[b[0]].e}</div><div class="grow"><h3>${SK[b[0]].n} · ${b[1]} min</h3><p class="sub">${esc(L.n)}${L.b?' · '+p.bpm+' bpm':''}</p></div><div class="chk ${d?'on':''}">${d?'✓':''}</div></div>`}).join('')}
     ${lesRow}
-    <button class="btn" style="margin-top:12px" data-a="startall">${btn}</button>
-    ${R.length>1?`<details><summary>Otras lecciones que te sirven</summary><div class="alts">${R.slice(1,4).map(x=>`<div class="alt" style="--c:${AR[x.l.a].c}" data-a="les:${x.l.id}"><span>${AR[x.l.a].e}</span><div class="grow"><b>${esc(x.l.n)}</b><div class="cap">${AR[x.l.a].n} · ${LVN[x.l.lv]}</div></div><span class="cap">▶</span></div>`).join('')}</div></details>`:''}</div>`;
+    <button class="btn" style="margin-top:12px" data-a="startall">${btn}</button></div>`;
 }
-function repasoCard(){const D=repasos();if(!D.length)return'';
-  return`<div class="card" style="--c:var(--cyan)"><h3>🔁 Para repasar hoy</h3><p class="sub" style="margin:4px 0 8px">Volver sobre lo aprobado es lo que lo deja fijo. Con 70% o más, vuelve en más tiempo.</p>
-   <div class="alts">${D.slice(0,3).map(l=>`<div class="alt" style="--c:${AR[l.a].c}" data-a="les:${l.id}"><span>${AR[l.a].e}</span><div class="grow"><b>${esc(l.n)}</b><div class="cap">${AR[l.a].n} · ${LVN[l.lv]}</div></div><span class="cap">▶</span></div>`).join('')}</div>${D.length>3?`<p class="cap" style="margin:8px 0 0">${D.length-3} más en espera: van apareciendo a medida que avanzas.</p>`:''}</div>`}
 // Recordatorio de reevaluación: cada área evaluada hace más de 21 días
 const EVD=21;
 function evDue(){return AK.map(a=>{const e=evLast(a);return e?{a,d:Math.floor((Date.now()-e.t)/864e5),s:e.s}:null}).filter(x=>x&&x.d>=EVD).sort((x,y)=>y.d-x.d)}
-function dueCard(){const D=evDue();if(!D.length)return'';
-  return`<div class="card" style="background:var(--accent-soft);border-color:rgba(215,119,87,.4)"><h3>📏 Toca volver a evaluarte</h3><p class="sub" style="margin:4px 0 8px">Medirte cada 3 semanas te muestra si de verdad avanzas.</p>
-   <div class="alts">${D.slice(0,3).map(x=>`<div class="alt" style="--c:${AR[x.a].c}" data-a="ev:${x.a}"><span>${AR[x.a].e}</span><div class="grow"><b>${AR[x.a].n}</b><div class="cap">Hace ${x.d} días · última nota ${x.s}%</div></div><span class="cap">▶ Evaluar</span></div>`).join('')}</div>${D.length>3?`<p class="cap" style="margin:8px 0 0">Y ${D.length-3} área${D.length-3>1?'s':''} más en Evaluar.</p>`:''}</div>`}
-function homeHTML(){
-  if(Pua.guided()){$('#app').innerHTML=Pua.dashboard();return}
-  const pl=plan(st.mins),h=today(),dn=pl.filter(b=>h.done&&h.done[b[0]]).length,all=dn===pl.length,sk=streak();
-  const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const e=st.hist[dk(d)];days.push({l:d.toLocaleDateString('es-CL',{weekday:'narrow'}).toUpperCase(),m:e?Math.round(e.sec/60):0,t:i===0})}
-  const mx=Math.max(20,...days.map(d=>d.m)),tip=TIPS[Math.floor(Date.now()/864e5)%TIPS.length];
-  const noEv=AK.filter(a=>!evLast(a)).length,S=strengths();
-  $('#app').innerHTML=`<div class="split"><div>
-   ${noEv===AK.length&&!Ruta.data().goal?`<div class="card hero" style="--c:var(--cyan)"><span class="badge" style="--c:var(--cyan)">Primer paso</span><div class="t">📊 Haz tu diagnóstico</div><p class="sub">Evalúa tus 12 áreas (unos minutos cada una) para que la app sepa tus puntos fuertes y débiles y te sugiera lecciones a tu medida.</p><button class="btn cyan" style="margin-top:12px" data-a="tab:eval">Ir a evaluaciones</button></div>`:''}
-   ${dueCard()}
-   ${planCard(pl,h,dn,all)}
-   ${repasoCard()}
-  </div><div>
-   <div class="card"><div class="row"><div class="grow"><div class="stat">🔥 ${sk}</div><p class="sub" style="margin-top:4px">${sk===1?'día seguido':'días seguidos'} · ${sk?'no cortes la racha':'empieza hoy'}</p></div></div>
-    <div class="week" style="margin-top:14px">${days.map(d=>`<div class="${d.t?'today':''}"><i><b style="height:${Math.round(d.m/mx*100)}%"></b></i>${d.l}</div>`).join('')}</div></div>
-   <div class="card"><div class="row"><h3 class="grow">Tu mapa de habilidades</h3><button class="btn sm plain" data-a="tab:eval">Ver detalle</button></div>${radarSVG()}
-    ${S.length?`<div class="g2" style="grid-template-columns:1fr 1fr;margin-top:6px"><div><p class="cap" style="margin:0 0 4px">💪 Más fuerte</p><b>${AR[S[0].a].e} ${AR[S[0].a].n}</b></div><div><p class="cap" style="margin:0 0 4px">🎯 A mejorar</p><b>${AR[S[S.length-1].a].e} ${AR[S[S.length-1].a].n}</b></div></div>`:'<p class="cap" style="text-align:center">Evalúate para llenar el mapa.</p>'}</div>
-   <div class="card"><h3>💡 Consejo del día</h3><p class="sub" style="margin-top:6px">${tip}</p></div>
-  </div></div>`;
-}
+// Lecciones por repasar y áreas por volver a medir, en una sola lista corta
+function repasoCard(){
+  const D=repasos(),V=evDue(),n=D.length+V.length;if(!n)return'';
+  const filas=[...D.map(l=>[l.a,'les:'+l.id,l.n,'Repaso · '+AR[l.a].n]),...V.map(x=>[x.a,'ev:'+x.a,AR[x.a].n,'Evaluación · hace '+x.d+' días, '+x.s+'%'])].slice(0,4);
+  return`<div class="card" style="--c:var(--cyan)"><h3>Para repasar</h3><p class="sub" style="margin:4px 0 8px">Volver sobre lo aprobado es lo que lo deja fijo.</p>
+   <div class="alts">${filas.map(([a,act,t,d])=>`<div class="alt" style="--c:${AR[a].c}" data-a="${act}"><span>${AR[a].e}</span><div class="grow"><b>${esc(t)}</b><div class="cap">${d}</div></div><span class="cap">▶</span></div>`).join('')}</div>${n>4?`<p class="cap" style="margin:8px 0 0">${n-4} más en espera.</p>`:''}</div>`}
+function homeHTML(){$('#app').innerHTML=Pua.dashboard()}
+let nivF=0;
 function escuelaHTML(){
-  const pills=`<div class="pills" style="margin-bottom:14px"><button class="pill ${escF==='all'?'on':''}" data-a="ef:all">Todas</button>${AK.map(a=>`<button class="pill ${escF===a?'on':''}" style="--c:${AR[a].c}" data-a="ef:${a}">${AR[a].e} ${AR[a].n}</button>`).join('')}</div>`;
-  let head='';
-  if(escF==='all'){
-    head=`<div class="g3" style="margin-bottom:6px">${AK.map(a=>{const v=areaLevel(a),A=AR[a];return`<div class="card click strip" style="--c:${A.c}" data-a="ef:${a}"><div class="row"><span style="font-size:20px">${A.e}</span><div class="grow"><b>${A.n}</b><div class="cap">Nivel ${LVN[v.u]} · ${v.p}/${v.n} lecciones</div></div></div><div class="bar" style="margin-top:10px"><i style="width:${v.pct}%"></i></div></div>`}).join('')}</div>`;
-  }else{
-    const A=AR[escF],v=areaLevel(escF),sc=areaScore(escF);
-    head=`<div class="card hero" style="--c:${A.c}"><div class="row"><span style="font-size:30px">${A.e}</span><div class="grow"><div class="t" style="margin:0">${A.n}</div><p class="sub">Nivel ${LVN[v.u]} · ${v.p}/${v.n} lecciones · evaluación: ${sc==null?'sin hacer':sc+'%'}</p></div><button class="btn sm soft" data-a="ev:${escF}">📊 Evaluar</button></div>
-     <div class="bar" style="margin-top:12px"><i style="width:${v.pct}%"></i></div><div class="why"><b>Cómo progresar:</b> ${esc(A.how)}<br>${esc(nextMilestone(escF))}</div></div>`;
-  }
-  const ls=LES.filter(l=>escF==='all'||l.a===escF);
-  const secs=[1,2,3].map(lv=>{const x=ls.filter(l=>l.lv===lv);return x.length?`<div class="h">${LVN[lv]} · ${x.filter(l=>passed(l.id)).length}/${x.length}</div><div class="g3">${x.map(l=>lesCard(l)).join('')}</div>`:''}).join('');
-  const folk=['all','rasgueo','arpegio'].includes(escF)?`<button class="fl-entry" data-a="tab:folclore"><span>Folclore latinoamericano<small>Rasgueos y arpegios · Guitarra y ukelele</small></span><span aria-hidden="true">→</span></button>`:'';
-  $('#app').innerHTML=folk+pills+head+secs;
+  const lv=nivF||nivel(),N=PROGRAMA[lv],v=avanceNivel(lv),mio=nivel()===lv;
+  const ls=LES.filter(l=>l.lv===lv&&(escF==='all'||l.a===escF)),areas=AK.filter(a=>ls.some(l=>l.a===a));
+  const prox=recommend().map(x=>x.l).filter(l=>l.lv===lv);
+  const sig=(Pua.guided()&&lv===1?Pua.steps.map(x=>LBY[x[0]]).filter(l=>!passed(l.id)):prox.length?prox:LES.filter(l=>l.lv===lv&&!passed(l.id)&&!l.opt)).slice(0,3);
+  const canciones=Ruta.list().filter(a=>N.canciones.includes(a.level)).sort((a,b)=>(Ruta.current(a.id).best||0)-(Ruta.current(b.id).best||0)||a.level-b.level).slice(0,4);
+  const check=(ok,t)=>`<li class="${ok?'ok':''}"><i>${ok?'✓':''}</i>${t}</li>`;
+  $('#app').innerHTML=`<div class="seg es-niveles" role="group" aria-label="Nivel">${[1,2,3].map(n=>`<button data-a="niv:${n}" class="${n===lv?'on':''}" aria-pressed="${n===lv}">${LVN[n]}${n===nivel()?' · tu nivel':''}</button>`).join('')}</div>
+  <section class="es-programa"><div><h3>${N.meta}</h3><p class="cap">Al terminar sabrás</p><ul>${N.saber.map(x=>`<li>${x}</li>`).join('')}</ul>${mio?'':`<button class="btn sm soft" data-a="miniv:${lv}">Usar ${LVN[lv]} como mi nivel</button>`}</div>
+   <div><p class="cap">Para terminar el nivel</p><ul class="es-check">${check(v.ok>=v.meta,`Aprueba ${v.meta} de las ${v.n} lecciones · llevas ${v.ok}`)}${check(v.song,N.prueba)}</ul><div class="bar"><i style="width:${Math.min(100,Math.round(v.ok/v.meta*100))}%"></i></div>${v.listo?`<p class="sub" style="margin-top:10px"><b>Nivel terminado.</b> ${lv<3?'Sigue con '+LVN[lv+1]+'.':'Elige canciones nuevas y mantén el repaso.'}</p>`:''}</div></section>
+  ${sig.length?`<div class="h">Sigue con</div><div class="g3">${sig.map(l=>lesCard(l)).join('')}</div>`:''}
+  <div class="h">Canciones de este nivel</div><div class="es-canciones">${canciones.map(a=>`<button data-open="${esc(a.id)}"><span>${Ruta.art(a.art)}</span><b>${esc(a.title)}</b><small>${esc(a.artist)}</small></button>`).join('')}</div>
+  <div class="row es-areas"><div class="h grow">Todas las lecciones · ${LVN[lv]}</div><select id="es-area" aria-label="Área"><option value="all">Todas las áreas</option>${AK.map(a=>`<option value="${a}" ${escF===a?'selected':''}>${AR[a].n}</option>`).join('')}</select></div>
+  ${areas.map(a=>{const x=ls.filter(l=>l.a===a),ok=x.filter(l=>passed(l.id)).length;return`<details class="es-area" style="--c:${AR[a].c}" ${escF===a?'open':''}><summary><span>${AR[a].e}</span><b>${AR[a].n}</b><small>${ok} de ${x.length}</small></summary><p class="cap">${esc(AR[a].how)}</p><div class="g3">${x.map(l=>lesCard(l,false)).join('')}</div><button class="btn sm plain" data-a="ev:${a}">Evaluar esta área</button></details>`}).join('')}`;
+  $('#es-area').onchange=e=>{escF=e.target.value;render();$('.es-areas').scrollIntoView({block:'start'})};
 }
 function evalHTML(){
   const S=strengths(),strong=S.filter(x=>x.s>=70).slice(0,3),weak=S.slice().reverse().filter(x=>x.s<70).slice(0,3);
@@ -1296,7 +1273,7 @@ function evalHTML(){
     <div class="h">Todas las áreas</div><div class="g2">${rows}</div></div>
    <div>
     <div class="card" style="--c:var(--green)"><h3>💪 Puntos fuertes</h3>${strong.length?strong.map(x=>`<div class="arow" style="margin-top:10px;--c:${AR[x.a].c}"><span>${AR[x.a].e} ${AR[x.a].n}</span><div class="bar"><i style="width:${x.s}%"></i></div><b>${x.s}%</b></div>`).join('')+`<p class="cap" style="margin-top:10px">Úsalos: un área fuerte es una buena excusa para tocar canciones y disfrutar.</p>`:'<p class="sub" style="margin-top:6px">Aún no hay áreas sobre 70%. ¡Vamos que se puede!</p>'}</div>
-    <div class="card"><h3>🎯 Puntos débiles y cómo mejorarlos</h3>${weak.length?weak.map(x=>`<div style="margin-top:14px"><div class="arow" style="--c:${AR[x.a].c}"><span><b>${AR[x.a].e} ${AR[x.a].n}</b></span><div class="bar"><i style="width:${x.s}%"></i></div><b>${x.s}%</b></div>${tipFor(x.a)}${nextIn(x.a)}</div>`).join(''):'<p class="sub" style="margin-top:6px">'+(S.length?'¡Ningún área bajo 70%! Sube de nivel en la Escuela.':'Haz tu primera evaluación para ver aquí qué mejorar.')+'</p>'}</div>
+    <div class="card"><h3>🎯 Puntos débiles y cómo mejorarlos</h3>${weak.length?weak.map(x=>`<div style="margin-top:14px"><div class="arow" style="--c:${AR[x.a].c}"><span><b>${AR[x.a].e} ${AR[x.a].n}</b></span><div class="bar"><i style="width:${x.s}%"></i></div><b>${x.s}%</b></div>${tipFor(x.a)}${nextIn(x.a)}</div>`).join(''):'<p class="sub" style="margin-top:6px">'+(S.length?'¡Ningún área bajo 70%! Sigue con el nivel que viene en Aprender.':'Haz tu primera evaluación para ver aquí qué mejorar.')+'</p>'}</div>
     <div class="card"><h3>Cómo funciona</h3><p class="sub" style="margin-top:6px"><b>Técnica:</b> tocas un ejercicio guiado con metrónomo y te calificas en 4 criterios (No / A veces / Sí). Cada criterio flojo te da un consejo concreto.</p><p class="sub" style="margin-top:6px"><b>Teoría y oído:</b> quiz que se corrige solo.</p><p class="sub" style="margin-top:6px">Con eso la app ordena tus prioridades y sugiere la siguiente lección.</p></div>
    </div></div>`;
 }
@@ -1306,7 +1283,7 @@ function dedosHTML(){
   let secs='',cur='',grid='';
   D.forEach((x,i)=>{if(x.sec!==cur){if(grid)secs+=`<div class="g3">${grid}</div>`;grid='';cur=x.sec;secs+=`<div class="h">${esc(cur)}</div>`}
     const m=i<p.lvl,c=i===p.lvl;
-    grid+=`<div class="card click" data-a="dlv:${i}" style="${c?'border-color:var(--accent)':''}"><div style="max-width:200px;margin:0 auto">${patSVG(x.seq,x.rows)}</div><h3 style="font-size:14px;margin-top:6px">${i+1}. ${esc(x.n)}</h3><p class="cap" style="margin:2px 0">${x.b[0]}→${x.b[1]} bpm</p><p class="cap" style="color:${m?'var(--green)':c?'var(--accent)':'var(--faint)'};font-weight:700;margin:0">${m?'✓ Dominado':c?'● Tu nivel actual':'🔒 Por desbloquear'}</p></div>`});
+    grid+=`<div class="card click" data-a="dlv:${i}" style="${c?'border-color:var(--accent)':''}"><div style="max-width:200px;margin:0 auto">${patSVG(x.seq,x.rows)}</div><h3 style="font-size:14px;margin-top:6px">${i+1}. ${esc(x.n)}</h3><p class="cap" style="margin:2px 0">${x.b[0]}→${x.b[1]} bpm</p><p class="cap" style="color:${m?'var(--green)':c?'var(--accent)':'var(--faint)'};font-weight:700;margin:0">${m?'✓ Dominado':c?'● Tu nivel actual':'Por practicar'}</p></div>`});
   secs+=`<div class="g3">${grid}</div>`;
   const strip=D.map((x,i)=>`<i style="background:${i<p.lvl?'var(--green)':i===p.lvl?'var(--accent)':'var(--surface3)'}" title="${i+1}"></i>`).join('');
   const rec=tests.slice(-12);
@@ -1330,31 +1307,31 @@ function toolsHTML(){
    <div class="seg" style="margin-bottom:12px">${[2,3,4,6].map(b=>`<button data-a="tbeats:${b}" class="${T.beats===b?'on':''}">${b}/4</button>`).join('')}</div>
    <div class="row"><button class="btn" data-a="tmet">${Met.on&&inKit()?'⏹ Parar':'▶ Iniciar'}</button><button class="btn plain" data-a="ttap" style="width:40%">Tap</button></div></div>
   ${jamHTML()}</div>
-  <div class="h">Acordes en el mástil</div><div class="card">${vizHTML(framesChords(['Em','Am','C','G','D','A','E','Dm','F','Bm','G7','D7','E7','A7','Am7','Dm7','Em7','Cmaj7'],['D','','',''],1).filter((x,i)=>i%4===0),'Recorre los acordes')}</div>
-  <div class="h">Acordes mayores y menores</div><div class="chordgrid">${['Em','Am','C','G','D','A','E','Dm','Fmini','F','Bm'].map(k=>`<div class="card">${chordSVG(k)}<b>${lab(k)}</b></div>`).join('')}</div>
-  <div class="h">Con séptima</div><div class="chordgrid">${['G7','D7','E7','A7','Am7','Dm7','Em7','Cmaj7'].map(k=>`<div class="card">${chordSVG(k)}<b>${lab(k)}</b></div>`).join('')}</div>
-  <div class="h">Escalas</div>${Object.keys(SC).map(k=>`<div class="card" style="margin-bottom:12px">${vizHTML(framesScale(k),SC[k].l)}</div>`).join('')}
+  <div class="h">Consulta rápida</div>
+  <details class="es-area"><summary><b>Acordes</b><small>19 posiciones</small></summary><div class="chordgrid">${['Em','Am','C','G','D','A','E','Dm','Fmini','F','Bm','G7','D7','E7','A7','Am7','Dm7','Em7','Cmaj7'].map(k=>`<div class="card">${chordSVG(k)}<b>${lab(k)}</b></div>`).join('')}</div></details>
+  <details class="es-area"><summary><b>Escalas</b><small>${Object.keys(SC).length} posiciones</small></summary>${Object.keys(SC).map(k=>`<div class="card" style="margin-bottom:12px">${vizHTML(framesScale(k),SC[k].l)}</div>`).join('')}</details>
   <p class="cap" style="margin-top:12px">× = no tocar · ○ = al aire · números = dedos (1 índice, 2 medio, 3 anular, 4 meñique) · naranja = nota raíz.</p>`;
 }
 function bindTools(){const T=toolsHTML,r=$('#tr');if(r)r.oninput=e=>{T.bpm=+e.target.value;$('#tb').textContent=T.bpm;if(Met.on)Met.bpm=T.bpm}}
 function progHTML(){
   const hs=Object.values(st.hist),tot=Math.round(hs.reduce((a,h)=>a+(h.sec||0),0)/60),ds=hs.filter(active).length,dn=LES.filter(l=>passed(l.id)).length,ne=AK.reduce((s,a)=>s+(st.ev[a]||[]).length,0);
-  setTimeout(estadoSonidos,0);
   $('#app').innerHTML=`<div class="g3" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">${[[streak(),'racha actual'],[tot,'minutos totales'],[ds,'días practicados'],[dn+'/'+LES.length,'lecciones aprobadas'],[ne,'evaluaciones']].map(x=>`<div class="card"><div class="stat">${x[0]}</div><p class="sub">${x[1]}</p></div>`).join('')}</div>
-  <div class="split"><div><div class="h">Avance por área</div><div class="card"><div class="areas">${AK.map(a=>{const v=areaLevel(a);return`<div class="arow" style="--c:${AR[a].c}"><span>${AR[a].e} ${AR[a].n}</span><div class="bar"><i style="width:${v.pct}%"></i></div><b>${v.p}/${v.n}</b></div>`}).join('')}</div></div>
-  <div class="h">Rutina diaria · niveles</div><div class="g2">${Object.keys(SK).map(s=>{const p=pr(s),L=LV[s][p.lvl],n=LV[s].length;return`<div class="card"><div class="row"><div class="ico">${SK[s].e}</div><div class="grow"><h3>${SK[s].n}</h3><p class="sub">Nivel ${p.lvl+1} de ${n}${L.b?' · '+p.bpm+' bpm':''}</p></div><button class="btn sm plain" data-a="lv:${s}:-1" ${p.lvl===0?'disabled':''}>◀</button><button class="btn sm plain" data-a="lv:${s}:1" ${p.lvl===n-1?'disabled':''}>▶</button></div><p class="sub" style="margin:8px 0">${esc(L.n)}</p><div class="bar"><i style="width:${Math.round((p.lvl+(L.b?(p.bpm-L.b[0])/(L.b[1]-L.b[0]):0))/n*100)}%"></i></div></div>`}).join('')}</div></div>
-  <div><div class="h">Ajustes</div><div class="card" style="margin-bottom:12px"><h3>Sonidos de guitarra</h3><p class="sub" style="margin:4px 0 10px">Grabaciones reales de guitarra acústica (52 MB). Se descargan a medida que suenan; guárdalas todas para practicar sin internet.</p><button class="btn sm" data-a="sonidos" id="bsonidos">Guardar para usar sin internet</button><p class="cap" id="esonidos" role="status" aria-live="polite"></p></div><div class="card"><h3 style="margin-bottom:8px">Tema</h3><div class="seg">${[['dark','Estudio (oscuro)'],['light','Claro'],['auto','Auto']].map(t=>`<button data-a="theme:${t[0]}" class="${st.theme===t[0]?'on':''}">${t[1]}</button>`).join('')}</div>
+  <div class="h">Avance por área</div><div class="card"><div class="areas">${AK.map(a=>{const v=areaLevel(a);return`<div class="arow" style="--c:${AR[a].c}"><span>${AR[a].e} ${AR[a].n}</span><div class="bar"><i style="width:${v.pct}%"></i></div><b>${v.p}/${v.n}</b></div>`}).join('')}</div></div>`;
+}
+function ajustesHTML(){
+  setTimeout(estadoSonidos,0);
+  $('#app').innerHTML=`<div class="split"><div><div class="card" style="margin-bottom:12px"><h3>Sonidos de guitarra</h3><p class="sub" style="margin:4px 0 10px">Grabaciones reales de guitarra acústica (52 MB). Se descargan a medida que suenan; guárdalas todas para practicar sin internet.</p><button class="btn sm" data-a="sonidos" id="bsonidos">Guardar para usar sin internet</button><p class="cap" id="esonidos" role="status" aria-live="polite"></p></div><div class="card"><h3 style="margin-bottom:8px">Tema</h3><div class="seg">${[['dark','Estudio (oscuro)'],['light','Claro'],['auto','Auto']].map(t=>`<button data-a="theme:${t[0]}" class="${st.theme===t[0]?'on':''}">${t[1]}</button>`).join('')}</div>
   </div>
   <div class="card"><h3>Respaldo y otros dispositivos</h3><p class="sub" style="margin-top:6px">El progreso se guarda en cada dispositivo por separado. Para pasarlo de la tablet al celular (o viceversa): exporta aquí, envíate el archivo e impórtalo en el otro. Incluye cuadernos, ensayos y datos del estudio. Las tomas se exportan aparte. Para recuperarlas usa Importar. Guarda estos archivos en privado.</p>
    <div class="row" style="flex-wrap:wrap" style="margin-top:12px"><button class="btn soft" data-a="exp">⬇ Exportar progreso</button><button class="btn plain" data-a="imp">⬆ Importar</button><button class="btn sm soft" data-a="audioexp">Exportar tomas</button></div>
    <input type="file" id="impf" accept="application/json,.json" hidden></div>
   <div class="card" style="margin-bottom:12px"><p class="sub" id="version-app">Versión de la app: ${String(window.APP_VERSION||'').replace('gd-','')}</p></div>
-  <div class="card"><button class="btn plain" data-a="reset">Borrar todo mi progreso</button></div></div></div>`;
+  <div class="card"><button class="btn plain" data-a="reset">Borrar todo mi progreso</button></div></div><div><div class="h">Rutina diaria · niveles</div><div class="g2">${Object.keys(SK).map(s=>{const p=pr(s),L=LV[s][p.lvl],n=LV[s].length;return`<div class="card"><div class="row"><div class="ico">${SK[s].e}</div><div class="grow"><h3>${SK[s].n}</h3><p class="sub">Nivel ${p.lvl+1} de ${n}${L.b?' · '+p.bpm+' bpm':''}</p></div><button class="btn sm plain" data-a="lv:${s}:-1" ${p.lvl===0?'disabled':''}>◀</button><button class="btn sm plain" data-a="lv:${s}:1" ${p.lvl===n-1?'disabled':''}>▶</button></div><p class="sub" style="margin:8px 0">${esc(L.n)}</p><div class="bar"><i style="width:${Math.round((p.lvl+(L.b?(p.bpm-L.b[0])/(L.b[1]-L.b[0]):0))/n*100)}%"></i></div></div>`}).join('')}</div></div></div>`;
   $('#impf').onchange=e=>{const f=e.target.files[0];if(f)importData(f)};
 }
 /* ============ CUADERNO (bitácora, pendientes, ideas, canciones, generador) ============ */
 let nbTab='mano',nbEdit=null,CL=null;
-const NBT={song:'songs',gen:'gen',idea:'ideas'},NBL={song:'Abrir Mis canciones',gen:'Abrir el Generador de progresiones',idea:'Anotar en Ideas'};
+const NBT={song:'songs',gen:'ideas',idea:'ideas'},NBL={song:'Abrir Mis canciones',gen:'Abrir el Generador de progresiones',idea:'Anotar en Ideas'};
 const NEXTS=['Repetir esta lección','Subir el tempo','Pasar a la lección sugerida','Llevarlo a una canción','Resolver mi duda'];
 const COMF=['','1 · Muy difícil','2 · Me costó bastante','3 · Llevadero','4 · Cómodo','5 · Muy cómodo'];
 const ITYPES=['Progresión','Riff','Melodía','Letra','Idea suelta'];
@@ -1384,7 +1361,7 @@ function diagRow(list){const u=[...new Set(list)].filter(k=>CH[k]);return u.leng
 // Cierre de sesión: igual que en Lumen, cada duda queda como pendiente con seguimiento
 function closeFormHTML(ctx,saved){
   CL=ctx;
-  if(saved)return`<div class="pc" style="border-color:var(--green)"><h3>📓 Guardado en tu bitácora</h3><p class="sub" style="margin-top:4px">Tus dudas quedaron en Cuaderno → Pendientes.</p></div>`;
+  if(saved)return`<div class="pc" style="border-color:var(--green)"><h3>📓 Guardado en tu bitácora</h3><p class="sub" style="margin-top:4px">Tus dudas quedaron por resolver en Cuaderno → Bitácora.</p></div>`;
   return`<div class="pc"><span class="badge" style="--c:var(--cyan)">📓 Cierre en el cuaderno</span><h3 style="margin-top:8px">¿Qué te dejó esta práctica?</h3><p class="cap" style="margin:4px 0 0">Completa lo que te sirva. Cada duda queda como pendiente para retomarla.</p>
    <label class="f">¿Qué trabajé o qué noté?<textarea id="cl-notes" rows="2" placeholder="Anota un acierto de esta práctica…"></textarea></label>
    <label class="f">¿Qué me costó o qué duda quedó? (una por línea)<textarea id="cl-doubts" rows="2" placeholder="Anota lo que quieras revisar…"></textarea></label>
@@ -1408,25 +1385,82 @@ function nbInsight(){
   if(top)t+=` Tus dudas abiertas se concentran en ${AR[top].e} ${AR[top].n} (${by[top]}).`;
   return t;
 }
+function genHTML(){
+  const G=nbHTML.g=nbHTML.g||{k:7,p:0,bpm:80},ch=PATS[G.p][1].map(d=>EN[(G.k+MAJ[d])%12]+DQE[d]),es=PATS[G.p][1].map(d=>nota(G.k,G.k+MAJ[d])+(DQE[d]==='dim'?'°':DQE[d]));
+  return`<h3>Generador de progresiones</h3>
+      <div class="fg" style="margin-top:6px"><label class="f">Tono (mayor)<select id="g-k">${NOTE.map((_,i)=>`<option value="${i}" ${G.k===i?'selected':''}>${nota(i,i)} (${EN[i]})</option>`).join('')}</select></label>
+      <label class="f">Patrón<select id="g-p">${PATS.map((p,i)=>`<option value="${i}" ${G.p===i?'selected':''}>${p[0]}</option>`).join('')}</select></label>
+      <label class="f">bpm<input type="number" id="g-bpm" value="${G.bpm}"></label></div>
+      ${chipsHTML(ch,1)}<p class="cap" style="margin:6px 0 0">${es.join(' – ')}</p>${diagRow(ch)}
+      <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn cyan" style="flex:1" data-a="gplay">▶ Escuchar</button><button class="btn plain" style="flex:1" data-a="grnd">🎲 Sorpréndeme</button><button class="btn" style="flex:1" data-a="gsave">💡 Guardar en Ideas</button></div>
+   <details style="margin-top:12px"><summary>Cómo usarlo para componer</summary><ol class="steps" style="font-size:13.5px"><li>Escucha la progresión y tócala en la guitarra (si un acorde es difícil, busca otro tono o usa capo).</li><li>Cambia UN acorde por otro de la tonalidad: I, ii, iii, IV, V, vi.</li><li>Tararea una melodía encima: en el tiempo 1 usa una nota del acorde.</li><li>Guárdala en Ideas con una frase sobre lo que te hace sentir.</li></ol>
+      <p class="cap">Grados en ${nota(G.k,G.k)} mayor: ${[0,1,2,3,4,5,6].map(d=>ROM[d]+' = '+nota(G.k,G.k+MAJ[d])+(DQE[d]==='dim'?'°':DQE[d])).join(' · ')}</p></details>`;
+}
+function pintarGen(){
+  const c=$('#genbox');if(!c)return;c.innerHTML=genHTML();
+  ['g-k','g-p','g-bpm'].forEach(id=>$('#'+id).onchange=()=>{const G=nbHTML.g;G.k=+$('#g-k').value;G.p=+$('#g-p').value;G.bpm=Math.max(40,Math.min(200,+$('#g-bpm').value||80));pintarGen()});
+}
+function misCancionesHTML(){
+  let h='';
+  const E=nbEdit&&nbEdit.k==='song'?nbEdit:null,d=E?E.d:{};
+  const lists=SSTAT.map((s,i)=>{const x=st.nb.songs.filter(z=>(z.st|0)===i);return x.length?`<div class="h">${s} · ${x.length}</div>${x.map(z=>{const ch=splitCh(z.chords);return`<div class="card entry" style="--c:${['var(--faint)','var(--accent)','var(--cyan)','var(--green)'][i]}"><div class="row"><div class="grow"><b>${esc(z.name)}</b>${z.own?' <span class="badge" style="--c:var(--purple)">Propia</span>':''}<div class="cap">${esc(z.artist||'')}${z.key?' · '+esc(z.key):''}${z.capo?' · capo '+z.capo:''}</div></div>
+    <button class="btn sm plain" data-a="sst:${z.id}:-1" ${i===0?'disabled':''}>◀</button><button class="btn sm plain" data-a="sst:${z.id}:1" ${i===3?'disabled':''}>▶</button><button class="btn sm plain" data-a="sedit:${z.id}">✎</button><button class="btn sm plain" data-a="sdel:${z.id}">🗑</button></div>
+    ${z.struct?`<p class="cap"><b>Estructura:</b> ${esc(z.struct)}</p>`:''}${ch.length?chipsHTML(ch)+diagRow(ch):''}${z.notes?`<p style="white-space:pre-wrap">${esc(z.notes)}</p>`:''}</div>`}).join('')}`:''}).join('');
+  h+=`<div class="split"><div>${lists||`<div class="card"><h3>Tu repertorio</h3><p class="sub" style="margin-top:6px">Agrega las canciones que quieres tocar y muévelas de "Quiero aprenderla" a "La canto y toco". Meta: 5 canciones listas para cuando te pidan una.</p></div>`}</div>
+   <div><div class="card"><h3>${E&&E.id?'Editar canción':'Agregar canción'}</h3>
+    <label class="f">Canción<input type="text" id="s-name" value="${esc(d.name||'')}"></label>
+    <div class="fg"><label class="f">Artista<input type="text" id="s-artist" value="${esc(d.artist||'')}"></label><label class="f">Estado<select id="s-st">${SSTAT.map((x,i)=>`<option value="${i}" ${(d.st|0)===i?'selected':''}>${x}</option>`).join('')}</select></label></div>
+    <div class="fg"><label class="f">Tono<input type="text" id="s-key" value="${esc(d.key||'')}" placeholder="Ej.: Sol"></label><label class="f">Capo<input type="number" id="s-capo" value="${d.capo||''}" placeholder="0"></label></div>
+    <label class="f">Estructura<input type="text" id="s-struct" value="${esc(d.struct||'')}" placeholder="Intro – Estrofa – Coro – Estrofa – Coro – Puente – Coro"></label>
+    <label class="f">Acordes que usa<input type="text" id="s-chords" value="${esc(d.chords||'')}" placeholder="G D Em C"></label>
+    <label class="f">Notas (rasgueo, partes difíciles…)<textarea id="s-notes" rows="3">${esc(d.notes||'')}</textarea></label>
+    <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="s-own" ${d.own?'checked':''} style="width:auto;margin:0"> Es una canción mía</label>
+    <div class="row" style="margin-top:12px"><button class="btn" data-a="ssave">Guardar</button>${E?`<button class="btn plain" style="width:40%" data-a="scancel">Cancelar</button>`:''}</div>
+    <p class="cap" style="margin-top:10px">Las letras no se guardan aquí automáticamente: escríbelas tú o búscalas aparte.</p></div></div></div>`;
+  $('#app').innerHTML=h+tabsPropias();
+  const f=$('#js-file');f.onchange=()=>{const a=f.files[0];if(a)a.text().then(t=>$('#js-t').value=t).catch(()=>toast('No pude leer el archivo.'))};
+}
+/* Canciones propias con tablatura: el mismo formato de la biblioteca, en JSON */
+const EJEMPLO={id:'mi-cancion',title:'Mi canción',artist:'Yo',
+  chords:{Em:{name:'Mi menor',orig:{frets:[0,2,2,0,0,0],fingers:['-','2','3','-','-','-']}},Am:{name:'La menor',orig:{frets:[-1,0,2,2,1,0],fingers:['-','-','2','3','1','-']}}},
+  sections:[{id:'estrofa',name:'Estrofa',type:'chords',baseBpm:80,chordMeasures:[{num:1,chord:'Em',beats:4,strum:'↓ ↓ ↓ ↓'},{num:2,chord:'Am',beats:4,strum:'↓ ↓ ↓ ↓'}]},
+    {id:'punteo',name:'Punteo',type:'tab',baseBpm:80,tabMeasures:[{num:1,beats:4,events:[{beat:0,dur:1,notes:[{s:1,f:0,finger:0}]},{beat:1,dur:1,notes:[{s:1,f:3,finger:3}]},{beat:2,dur:2,notes:[{s:2,f:1,finger:1}]}]}]}],
+  form:['estrofa','punteo','estrofa']};
+const propias=()=>{const l=Ruta.read(Ruta.aux[1],[]);return Array.isArray(l)?l:[]};
+function tabsPropias(){
+  const P=propias();
+  return`<div class="h">Con tablatura o acordes por compás</div><div class="card"><p class="sub">Las que agregas aquí aparecen en la biblioteca y se practican igual que las demás.</p>
+   ${P.map((x,i)=>{const e=Ruta.songError(x);return`<div class="row" style="margin-top:10px;flex-wrap:wrap"><div class="grow"><b>${esc(x?.title||'Sin nombre')}</b>${e?`<div class="cap">${esc(e)}</div>`:''}</div>${e?'':`<button class="btn sm soft" data-open="${esc(x.id)}">Practicar</button>`}<button class="btn sm plain" data-a="jget:${i}">Descargar</button><button class="btn sm plain" data-a="jdel:${i}">Borrar</button></div>`}).join('')}
+   <details style="margin-top:12px"><summary>Agregar una canción</summary><p class="cap" style="margin:8px 0">Pega el JSON de la canción o elige un archivo. El ejemplo trae una estrofa con acordes y un punteo.</p>
+   <textarea id="js-t" rows="9" spellcheck="false" aria-label="JSON de la canción"></textarea><input type="file" id="js-file" accept=".json,application/json" style="margin:10px 0">
+   <div class="row" style="flex-wrap:wrap"><button class="btn" style="flex:1" data-a="jadd">Agregar</button><button class="btn plain" style="flex:1" data-a="jeje">Poner el ejemplo</button></div></details></div>`;
+}
+function jsonAct(k,x){
+  const P=propias(),guarda=l=>{try{localStorage.setItem(Ruta.aux[1],JSON.stringify(l));return true}catch(e){toast('No hay espacio para guardarla.');return false}};
+  if(k==='jeje'){$('#js-t').value=JSON.stringify(EJEMPLO,null,1);return}
+  if(k==='jget'){const a=document.createElement('a'),c=P[+x];if(!c)return;a.href=URL.createObjectURL(new Blob([JSON.stringify(c,null,1)],{type:'application/json'}));a.download=String(c.id||'cancion').replace(/[^\w.-]/g,'')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);return}
+  if(k==='jdel'){if(!confirm('¿Borrar esta canción de este dispositivo?'))return;P.splice(+x,1);if(guarda(P))render();return}
+  let c;try{c=JSON.parse($('#js-t').value)}catch(e){return toast('El texto no es un JSON válido.')}
+  const e=Ruta.songError(c);if(e)return toast(e);
+  const i=P.findIndex(y=>y?.id===c.id);
+  if((i>=0||Ruta.list().some(a=>a.id===c.id))&&!confirm('Ya existe una canción con ese id. ¿Usar esta en su lugar?'))return;
+  if(i>=0)P[i]=c;else P.push(c);
+  if(guarda(P)){render();toast('Canción agregada.')}
+}
 function nbHTML(){
   const open=st.nb.pend.filter(p=>!p.done).length;
-  const tabs=[['mano','✍️ A mano'],['audio','🎙 Grabaciones'],['log','📓 Bitácora'],['pend','❓ Pendientes'+(open?' · '+open:'')],['ideas','💡 Ideas'],['songs','🎤 Mis canciones'],['gen','🎛️ Generador']];
+  const tabs=[['mano','A mano'],['log','Bitácora'+(open?' · '+open+' pendiente'+(open>1?'s':''):'')],['ideas','Ideas'],['audio','Grabaciones']];
+  if(!tabs.some(t=>t[0]===nbTab))nbTab='mano';
   let h=`<div class="pills" style="margin-bottom:14px">${tabs.map(t=>`<button class="pill ${nbTab===t[0]?'on':''}" data-a="nbt:${t[0]}">${t[1]}</button>`).join('')}</div>`;
   if(nbTab==='mano'){h+=cuadernosHTML()}
   else if(nbTab==='audio'){h+=`<div class="split"><div class="card"><h3 style="margin-bottom:6px">Todas tus tomas</h3>${recHTML('*')}</div><div class="card"><h3>Cómo usar las grabaciones</h3><ol class="steps" style="font-size:13.5px"><li>Graba la misma lección el primer día y cuando sientas que ya sale.</li><li>Escucha las dos seguidas: el progreso se nota más de oído que de memoria.</li><li>Escúchate antes de calificarte: tu autoevaluación será más justa.</li></ol><p class="cap">Las grabaciones quedan solo en este dispositivo y no entran en el respaldo (pesan mucho). Si quieres guardar una, descárgala desde los ⋮ del reproductor.</p></div></div>`}
   else if(nbTab==='log'){
-    const L=st.nb.log.slice().reverse();
-    h+=`<div class="split"><div><div class="h">Tus cierres</div>${L.length?L.map(x=>{const A=AR[x.a];return`<div class="card entry" style="--c:${A?A.c:'var(--line)'}"><div class="row"><div class="grow"><b>${esc(x.what)}</b><div class="cap">${fdate(x.t)}${A?' · '+A.e+' '+A.n:''}</div></div>${x.score!=null?`<span class="badge" style="--c:${x.score>=70?'var(--green)':'var(--accent)'}">${x.score}%</span>`:''}${x.comf?`<span class="lvtag">Comodidad ${x.comf}/5</span>`:''}</div>
+    const L=st.nb.log.slice().reverse(),P0=st.nb.pend.filter(p=>!p.done).reverse(),P1=st.nb.pend.filter(p=>p.done).reverse(),R=recommend();
+    h+=`<div class="split"><div>${P0.length?'<div class="h">Por resolver</div>'+P0.map(p=>{const A=AR[p.a],r=p.a&&R.find(x=>x.l.a===p.a);return`<div class="card entry" style="--c:${A?A.c:'var(--accent)'}"><b>${esc(p.q)}</b><div class="cap">${fdate(p.t)} · ${esc(p.ctx||'')}</div>
+      <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px"><button class="btn sm soft" data-a="pdone:${p.id}">✓ Resuelta</button>${r?`<button class="btn sm plain" data-a="les:${r.l.id}">▶ ${esc(r.l.n)}</button>`:''}<button class="btn sm plain" data-a="pdel:${p.id}">🗑</button></div></div>`}).join(''):''}${P1.length?`<details><summary>${P1.length} resuelta${P1.length>1?'s':''}</summary>${P1.map(p=>`<div class="card" style="opacity:.6;margin-top:8px"><s>${esc(p.q)}</s> <span class="cap">· ${fdate(p.t)}</span> <button class="btn sm plain" data-a="pdone:${p.id}">↺</button></div>`).join('')}</details>`:''}<div class="h">Tus cierres</div>${L.length?L.map(x=>{const A=AR[x.a];return`<div class="card entry" style="--c:${A?A.c:'var(--line)'}"><div class="row"><div class="grow"><b>${esc(x.what)}</b><div class="cap">${fdate(x.t)}${A?' · '+A.e+' '+A.n:''}</div></div>${x.score!=null?`<span class="badge" style="--c:${x.score>=70?'var(--green)':'var(--accent)'}">${x.score}%</span>`:''}${x.comf?`<span class="lvtag">Comodidad ${x.comf}/5</span>`:''}</div>
       ${x.notes?`<p><b>Trabajé:</b> ${esc(x.notes)}</p>`:''}${x.doubts?`<p><b>Dudas:</b> ${esc(x.doubts).replace(/\n/g,' · ')}</p>`:''}${x.next?`<p class="cap"><b>Siguiente paso:</b> ${esc(x.next)}</p>`:''}</div>`}).join(''):`<div class="card"><h3>Tu bitácora está por comenzar</h3><p class="sub" style="margin-top:6px">Al terminar cada lección o sesión diaria aparece un cierre: qué trabajaste, qué te costó y qué sigue.</p></div>`}</div>
      <div><div class="card hero" style="--c:var(--cyan)"><span class="badge" style="--c:var(--cyan)">Lectura de tu ritmo</span><p style="margin:10px 0 0">${esc(nbInsight())}</p></div>
-      <div id="clbox">${closeFormHTML({what:'Práctica libre'}).replace('class="pc"','class="card"')}</div></div></div>`;
-  }else if(nbTab==='pend'){
-    const P0=st.nb.pend.filter(p=>!p.done).reverse(),P1=st.nb.pend.filter(p=>p.done).reverse(),R=recommend();
-    h+=`<div class="split"><div>${P0.length?P0.map(p=>{const A=AR[p.a],r=p.a&&R.find(x=>x.l.a===p.a);return`<div class="card entry" style="--c:${A?A.c:'var(--accent)'}"><b>${esc(p.q)}</b><div class="cap">${fdate(p.t)} · ${esc(p.ctx||'')}</div>
-      <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px"><button class="btn sm soft" data-a="pdone:${p.id}">✓ Resuelta</button>${r?`<button class="btn sm plain" data-a="les:${r.l.id}">▶ ${esc(r.l.n)}</button>`:''}<button class="btn sm plain" data-a="pdel:${p.id}">🗑</button></div></div>`}).join(''):`<div class="card"><h3>Sin pendientes 🎉</h3><p class="sub" style="margin-top:6px">Las dudas que anotes al cerrar una práctica aparecen aquí hasta que las resuelvas.</p></div>`}
-      ${P1.length?`<details><summary>${P1.length} resuelta${P1.length>1?'s':''}</summary>${P1.map(p=>`<div class="card" style="opacity:.6;margin-top:8px"><s>${esc(p.q)}</s> <span class="cap">· ${fdate(p.t)}</span> <button class="btn sm plain" data-a="pdone:${p.id}">↺</button></div>`).join('')}</details>`:''}</div>
-     <div><div class="card"><h3>Agregar pendiente</h3><label class="f">Duda, técnica o canción que quieres resolver<input type="text" id="pq" placeholder="Ej.: entender el compás de 6/8"></label><label class="f">Área<select id="pa"><option value="">Sin área</option>${AK.map(a=>`<option value="${a}">${AR[a].e} ${AR[a].n}</option>`).join('')}</select></label><button class="btn" style="margin-top:12px" data-a="padd">Agregar</button></div>
-      <div class="card"><h3>Cómo resolverlas</h3><ol class="steps" style="font-size:13.5px"><li>Busca la lección del área (botón ▶).</li><li>Pruébalo lento con metrónomo.</li><li>Si sigue costando, conviértela en tu siguiente paso de la bitácora.</li></ol></div></div></div>`;
+      <div id="clbox">${closeFormHTML({what:'Práctica libre'}).replace('class="pc"','class="card"')}</div><div class="card"><h3>Agregar pendiente</h3><label class="f">Duda, técnica o canción que quieres resolver<input type="text" id="pq" placeholder="Ej.: entender el compás de 6/8"></label><label class="f">Área<select id="pa"><option value="">Sin área</option>${AK.map(a=>`<option value="${a}">${AR[a].e} ${AR[a].n}</option>`).join('')}</select></label><button class="btn" style="margin-top:12px" data-a="padd">Agregar</button></div></div></div>`;
   }else if(nbTab==='ideas'){
     const I=st.nb.ideas.slice().reverse(),E=nbEdit&&nbEdit.k==='idea'?nbEdit:null,d=E?E.d:{};
     h+=`<div class="split"><div>${I.length?I.map(x=>{const ch=splitCh(x.chords);return`<div class="card entry" style="--c:var(--purple)"><div class="row"><div class="grow"><b>${esc(x.title)}</b><div class="cap">${esc(x.type)}${x.key?' · tono '+esc(x.key):''}${x.bpm?' · '+x.bpm+' bpm':''} · ${fdate(x.t)}</div></div>
@@ -1438,38 +1472,12 @@ function nbHTML(){
       <label class="f">Acordes (sepáralos con espacios)<input type="text" id="i-chords" value="${esc(d.chords||'')}" placeholder="Ej.: G D Em C"></label>
       <label class="f">Notas, letra o tablatura<textarea id="i-notes" rows="5" placeholder="Qué sentimiento busca, letra, tab del riff, estructura…">${esc(d.notes||'')}</textarea></label>
       <div class="row" style="margin-top:12px"><button class="btn" data-a="isave">Guardar idea</button>${E?`<button class="btn plain" style="width:40%" data-a="icancel">Cancelar</button>`:''}</div>
-      <button class="btn sm cyan" style="margin-top:10px" data-a="iprev">▶ Escuchar los acordes</button></div></div></div>`;
-  }else if(nbTab==='songs'){
-    const E=nbEdit&&nbEdit.k==='song'?nbEdit:null,d=E?E.d:{};
-    const lists=SSTAT.map((s,i)=>{const x=st.nb.songs.filter(z=>(z.st|0)===i);return x.length?`<div class="h">${s} · ${x.length}</div>${x.map(z=>{const ch=splitCh(z.chords);return`<div class="card entry" style="--c:${['var(--faint)','var(--accent)','var(--cyan)','var(--green)'][i]}"><div class="row"><div class="grow"><b>${esc(z.name)}</b>${z.own?' <span class="badge" style="--c:var(--purple)">Propia</span>':''}<div class="cap">${esc(z.artist||'')}${z.key?' · '+esc(z.key):''}${z.capo?' · capo '+z.capo:''}</div></div>
-      <button class="btn sm plain" data-a="sst:${z.id}:-1" ${i===0?'disabled':''}>◀</button><button class="btn sm plain" data-a="sst:${z.id}:1" ${i===3?'disabled':''}>▶</button><button class="btn sm plain" data-a="sedit:${z.id}">✎</button><button class="btn sm plain" data-a="sdel:${z.id}">🗑</button></div>
-      ${z.struct?`<p class="cap"><b>Estructura:</b> ${esc(z.struct)}</p>`:''}${ch.length?chipsHTML(ch)+diagRow(ch):''}${z.notes?`<p style="white-space:pre-wrap">${esc(z.notes)}</p>`:''}</div>`}).join('')}`:''}).join('');
-    h+=`<div class="split"><div>${lists||`<div class="card"><h3>Tu repertorio</h3><p class="sub" style="margin-top:6px">Agrega las canciones que quieres tocar y muévelas de "Quiero aprenderla" a "La canto y toco". Meta: 5 canciones listas para cuando te pidan una.</p></div>`}</div>
-     <div><div class="card"><h3>${E&&E.id?'Editar canción':'Agregar canción'}</h3>
-      <label class="f">Canción<input type="text" id="s-name" value="${esc(d.name||'')}"></label>
-      <div class="fg"><label class="f">Artista<input type="text" id="s-artist" value="${esc(d.artist||'')}"></label><label class="f">Estado<select id="s-st">${SSTAT.map((x,i)=>`<option value="${i}" ${(d.st|0)===i?'selected':''}>${x}</option>`).join('')}</select></label></div>
-      <div class="fg"><label class="f">Tono<input type="text" id="s-key" value="${esc(d.key||'')}" placeholder="Ej.: Sol"></label><label class="f">Capo<input type="number" id="s-capo" value="${d.capo||''}" placeholder="0"></label></div>
-      <label class="f">Estructura<input type="text" id="s-struct" value="${esc(d.struct||'')}" placeholder="Intro – Estrofa – Coro – Estrofa – Coro – Puente – Coro"></label>
-      <label class="f">Acordes que usa<input type="text" id="s-chords" value="${esc(d.chords||'')}" placeholder="G D Em C"></label>
-      <label class="f">Notas (rasgueo, partes difíciles…)<textarea id="s-notes" rows="3">${esc(d.notes||'')}</textarea></label>
-      <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="s-own" ${d.own?'checked':''} style="width:auto;margin:0"> Es una canción mía</label>
-      <div class="row" style="margin-top:12px"><button class="btn" data-a="ssave">Guardar</button>${E?`<button class="btn plain" style="width:40%" data-a="scancel">Cancelar</button>`:''}</div>
-      <p class="cap" style="margin-top:10px">Las letras no se guardan aquí automáticamente: escríbelas tú o búscalas aparte.</p></div></div></div>`;
-  }else{
-    const G=nbHTML.g=nbHTML.g||{k:7,p:0,bpm:80},ch=PATS[G.p][1].map(d=>EN[(G.k+MAJ[d])%12]+DQE[d]),es=PATS[G.p][1].map(d=>nota(G.k,G.k+MAJ[d])+(DQE[d]==='dim'?'°':DQE[d]));
-    h+=`<div class="split"><div class="card hero" style="--c:var(--cyan)"><span class="badge" style="--c:var(--cyan)">Generador de progresiones</span>
-      <div class="fg" style="margin-top:6px"><label class="f">Tono (mayor)<select id="g-k">${NOTE.map((_,i)=>`<option value="${i}" ${G.k===i?'selected':''}>${nota(i,i)} (${EN[i]})</option>`).join('')}</select></label>
-      <label class="f">Patrón<select id="g-p">${PATS.map((p,i)=>`<option value="${i}" ${G.p===i?'selected':''}>${p[0]}</option>`).join('')}</select></label>
-      <label class="f">bpm<input type="number" id="g-bpm" value="${G.bpm}"></label></div>
-      ${chipsHTML(ch,1)}<p class="cap" style="margin:6px 0 0">${es.join(' – ')}</p>${diagRow(ch)}
-      <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn cyan" style="flex:1" data-a="gplay">▶ Escuchar</button><button class="btn plain" style="flex:1" data-a="grnd">🎲 Sorpréndeme</button><button class="btn" style="flex:1" data-a="gsave">💡 Guardar en Ideas</button></div></div>
-     <div class="card"><h3>Cómo usarlo para componer</h3><ol class="steps" style="font-size:13.5px"><li>Escucha la progresión y tócala en la guitarra (si un acorde es difícil, busca otro tono o usa capo).</li><li>Cambia UN acorde por otro de la tonalidad: I, ii, iii, IV, V, vi.</li><li>Tararea una melodía encima: en el tiempo 1 usa una nota del acorde.</li><li>Guárdala en Ideas con una frase sobre lo que te hace sentir.</li></ol>
-      <p class="cap">Grados en ${nota(G.k,G.k)} mayor: ${[0,1,2,3,4,5,6].map(d=>ROM[d]+' = '+nota(G.k,G.k+MAJ[d])+(DQE[d]==='dim'?'°':DQE[d])).join(' · ')}</p></div></div>`;
+      <button class="btn sm cyan" style="margin-top:10px" data-a="iprev">▶ Escuchar los acordes</button></div><div class="card" id="genbox"></div></div></div>`;
   }
   $('#app').innerHTML=h;
   if(nbTab==='mano')miniaturas();
   if(nbTab==='audio'||nbTab==='ideas')refreshRec();
-  if(nbTab==='gen'){const G=nbHTML.g;['g-k','g-p','g-bpm'].forEach(id=>$('#'+id).onchange=()=>{G.k=+$('#g-k').value;G.p=+$('#g-p').value;G.bpm=Math.max(40,Math.min(200,+$('#g-bpm').value||80));render()})}
+  if(nbTab==='ideas')pintarGen();
 }
 function genChords(){const G=nbHTML.g;return PATS[G.p][1].map(d=>EN[(G.k+MAJ[d])%12]+DQE[d])}
 function nbAct(k,x,y){
@@ -1491,8 +1499,8 @@ function nbAct(k,x,y){
   else if(k==='ssave'){const name=v('s-name');if(!name)return toast('Escribe el nombre de la canción.');const d={name,artist:v('s-artist'),st:+v('s-st')||0,key:v('s-key'),capo:+v('s-capo')||'',struct:v('s-struct'),chords:v('s-chords'),notes:v('s-notes'),own:v('s-own')};
     const prev=nbEdit&&S.songs.find(z=>z.id===nbEdit.id);if(prev)Object.assign(prev,d);else S.songs.push(Object.assign({id:uid(),t:Date.now()},d));nbEdit=null;save();toast('Canción guardada 🎤')}
   else if(k==='gplay'){playProg(genChords(),nbHTML.g.bpm);return}
-  else if(k==='grnd'){const G=nbHTML.g;G.k=pick(KEYS.concat([5,10,3]));G.p=rnd(PATS.length-1);}
-  else if(k==='gsave'){const G=nbHTML.g;nbTab='ideas';nbEdit={k:'idea',id:null,d:{title:PATS[G.p][0].split(' (')[0]+' en '+nota(G.k,G.k),type:'Progresión',key:nota(G.k,G.k)+' mayor',bpm:G.bpm,chords:genChords().join(' '),notes:''}};toast('Revisa y guarda tu idea 💡')}
+  else if(k==='grnd'){const G=nbHTML.g;G.k=pick(KEYS.concat([5,10,3]));G.p=rnd(PATS.length-1);return pintarGen()}
+  else if(k==='gsave'){const G=nbHTML.g;nbEdit={k:'idea',id:null,d:{title:PATS[G.p][0].split(' (')[0]+' en '+nota(G.k,G.k),type:'Progresión',key:nota(G.k,G.k)+' mayor',bpm:G.bpm,chords:genChords().join(' '),notes:''}};toast('Revisa y guarda tu idea 💡');render();$('#i-title').scrollIntoView({block:'center'});return}
   render();
 }
 /* ============ CUADERNO A MANO (motor de Repaso Enfermería, con papeles musicales) ============ */
@@ -1759,7 +1767,7 @@ function renderPlayer(){
     el.innerHTML=`<div class="in" style="max-width:640px"><div class="ptop"><span></span><button class="x" data-a="close">✕</button></div><div class="ptitle" style="text-align:center;margin-top:30px">¡Sesión terminada! 🎸</div>
     <p class="sub" style="text-align:center">Hoy llevas ${Math.max(1,Math.round(h.sec/60))} min de práctica y ${streak()} ${streak()===1?'día':'días'} de racha.</p>
     ${P.changes.length?`<div class="pc" style="margin-top:14px"><h3>Cambios de hoy</h3>${P.changes.map(c=>`<p class="sub" style="margin:6px 0">${SK[c[0]].e} ${esc(c[1])}</p>`).join('')}</div>`:''}
-    ${!lesHoy()&&recommend()[0]?`<div class="pc" style="margin-top:14px;--c:var(--cyan)"><p class="cap" style="margin:0">Último paso del plan de hoy</p><h3 style="margin:4px 0 10px">📚 ${esc(recommend()[0].l.n)}</h3><button class="btn" data-a="les:${recommend()[0].l.id}">▶ Seguir con la lección</button></div>`:''}
+    ${!lesHoy()&&siguiente()?`<div class="pc" style="margin-top:14px;--c:var(--cyan)"><p class="cap" style="margin:0">Último paso del plan de hoy</p><h3 style="margin:4px 0 10px">📚 ${esc(recommend()[0].l.n)}</h3><button class="btn" data-a="les:${recommend()[0].l.id}">▶ Seguir con la lección</button></div>`:''}
     <div style="margin-top:14px">${closeFormHTML({what:'Rutina diaria · '+st.mins+' min'},P.closed)}</div>
     <button class="btn" style="margin-top:20px" data-a="close">Listo</button></div>`;return;
   }
@@ -1779,7 +1787,7 @@ function renderPlayer(){
    <button class="btn" id="go" data-a="go" style="margin-top:8px">${P.running?'⏸ Pausa':(P.ela?'▶ Seguir':'▶ Empezar')}</button>
    ${cueHTML(L)}
   </div></div><div>
-  ${s==='song'?`<div class="pc">${Biblioteca.goal()?Biblioteca.action(Biblioteca.goal(),Ruta.current().seconds>P.min*60?"enlace":"continuar","Ensayar · "+esc(Biblioteca.goal().title),"main"):""}<p class="cap" style="margin:0 0 6px">Tu canción</p><input type="text" id="song" placeholder="Nombre de la canción" value="${esc(st.song)}" maxlength="80">${(r=>r?`<p class="cap" style="margin:10px 0 6px">¿Sin canción elegida? Del repertorio te toca:</p><button class="btn sm soft" data-a="les:${r.id}">⭐ ${esc(r.n)}</button>`:'')(LES.find(l=>l.rep&&!passed(l.id)&&l.lv<=unlocked('can')))}</div>`:''}
+  ${s==='song'?`<div class="pc"><p class="cap" style="margin:0 0 8px">Tu canción</p>${(a=>Biblioteca.action(a,'','Practicar · '+esc(a.title),'main'))(Biblioteca.goal()||Biblioteca.sugerida())}<label class="f">¿Otra? Anótala<input type="text" id="song" placeholder="Nombre de la canción" value="${esc(st.song)}" maxlength="80"></label></div>`:''}
   <div class="pc"><h3>Cómo hacerlo</h3><ol class="steps">${L.st.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><div class="tip">${esc(L.tip)}</div>${howExtra(L)}</div>
   <div class="pc"><h3>Cuándo subir</h3><p class="sub" style="margin:4px 0">${crit}</p><div class="good"><i class="${p.good>=1?'on':''}"></i><i class="${p.good>=2?'on':''}"></i><span class="cap">${p.good}/2 limpias</span></div>
    <button class="btn plain" style="margin-top:10px" data-a="ready">💪 Me siento preparado: subir ahora</button></div>
@@ -1839,7 +1847,6 @@ function startLesson(id){
   const L=LBY[id];if(!L)return;
   Pua.checkpoint();
   abonar();
-  if(L.lv>unlocked(L.a)&&!confirm(`Esta lección es de nivel ${LVN[L.lv]} y aún no lo desbloqueas en ${AR[L.a].n}. ¿Quieres hacerla igual?`))return;
   openL({mode:'les',L,a:L.a});
 }
 function startEval(a){const A=AR[a],L=Object.assign({n:A.ev.n,obj:'Evaluación de '+A.n,a},A.ev);openL({mode:'ev',L,a})}
@@ -2007,24 +2014,27 @@ document.addEventListener('click',e=>{
   if(a.startsWith('recdel:')){if(!confirm('¿Borrar esta toma?'))return;ADB.del(a.slice(7)).then(()=>refreshRec());return}
   if(a==='nlibre'){const t=prompt('Nombre del cuaderno','Ideas y tabs');if(t)abrirCuaderno('libre:'+uid(),t.slice(0,60),'var(--purple)');return}
   if(a==='abrircu'){const k=t.dataset.k,n=NOTAS[paginasDe(k)[0]];abrirCuaderno(k,(n&&n.titulo)||'Cuaderno',n&&n.c,1);return}
-  if(a.startsWith('nbgo:')){closePlayer();view='nb';nbTab=a.slice(5);nbEdit=null;render();window.scrollTo(0,0);return}
+  if(a.startsWith('nbgo:')){closePlayer();nbEdit=null;if(a==='nbgo:songs'){view='canciones';cTab='mias'}else{view='nb';nbTab=a.slice(5)}render();window.scrollTo(0,0);return}
   if(P&&!$('#player').hidden&&$('#player').contains(t))return playerAct(a);
   const[k,x,y]=a.split(':');
   if(['nbt','pdone','pdel','padd','iedit','icancel','idel','iplay','iprev','isave','sedit','scancel','sdel','sst','ssave','gplay','grnd','gsave'].includes(k))return nbAct(k,x,y);
+  if(['jadd','jget','jdel','jeje'].includes(k))return jsonAct(k,x);
   if(k==='audioexp')return Archivos.audio();
   if(k==='exp')return exportData();
   if(k==='imp'){const i=$('#impf');i.value='';i.click();return}
-  if(k==='tab'){if(!['hoy','ruta','mastil','escuela','folclore','eval','nb','practica','canciones','afin','prog','ukelele'].includes(x))return toast('Esta sección ya no está disponible.');if(view==='ukelele'||x==='ukelele'){Uke.leave();if(x==='ukelele'&&y&&Uke.course.some(l=>l.id===y))st.uke.id=y;st.uke.home=x==='ukelele';save()}if(x==='folclore'&&view==='ukelele')st.folk.uke=true;if(x!==view)Pua.clearQuiz();stopSounds();recStop();if(inKit())Met.stop();if(x!=='afin'&&Tn.on)tunerStop();if(x==='canciones'||x==='afin'){Met.stop();if(P)P.running=false}cTab='rep';view=x;render();window.scrollTo(0,0)}
-  else if(k==='ct'){if(x==='est'&&Biblioteca.goal())Biblioteca.open(Biblioteca.goal().id,'detalle');else Biblioteca.leave(true)}
+  if(k==='tab'){if(!['hoy','ruta','mastil','escuela','folclore','eval','nb','practica','canciones','afin','prog','ajustes','ukelele'].includes(x))return toast('Esta sección ya no está disponible.');if(view==='ukelele'||x==='ukelele'){Uke.leave();if(x==='ukelele'&&y&&Uke.course.some(l=>l.id===y))st.uke.id=y;st.uke.home=x==='ukelele';save()}if(x==='folclore'&&view==='ukelele')st.folk.uke=true;if(x!==view)Pua.clearQuiz();stopSounds();recStop();if(inKit())Met.stop();if(x!=='afin'&&Tn.on)tunerStop();if(x==='canciones'||x==='afin'){Met.stop();if(P)P.running=false}cTab='rep';view=x;render();window.scrollTo(0,0)}
+  else if(k==='ct'){if(x==='mias'){stopSounds();cTab='mias';view='canciones';nbEdit=null;render();window.scrollTo(0,0)}else if(x==='est'&&Biblioteca.goal())Biblioteca.open(Biblioteca.goal().id);else Biblioteca.leave(true)}
   else if(k==='ir'){stopSounds();recStop();if(Met.on)Met.stop();if(Tn.on)tunerStop();pTab=x==='tools'?'tools':'dedos';view='practica';render();window.scrollTo(0,0)}
   else if(k==='ptab'){stopSounds();if(inKit()&&x!=='tools'){Met.stop();if(Tn.on)tunerStop()}pTab=x==='tools'?'tools':'dedos';render()}
-  else if(k==='setup'){const pst=PRESETS[x==='uke'?'p':x];Object.keys(SK).forEach(s=>{const p=pr(s);p.lvl=pst.lv[s]||0;const L=LV[s][p.lvl];p.bpm=L.b?L.b[0]:60});st.study={guided:x!=='i'};if(x==='uke'){st.uke.home=true;view='ukelele'}st.setup=true;save();render()}
+  else if(k==='setup'){const pst=PRESETS[x==='uke'?'p':x];Object.keys(SK).forEach(s=>{const p=pr(s);p.lvl=Math.min(LV[s].length-1,pst.lv[s]||0);const L=LV[s][p.lvl];p.bpm=L.b?L.b[0]:60});st.study={guided:pst.nivel===1,nivel:pst.nivel};if(x==='uke'){st.uke.home=true;view='ukelele'}st.setup=true;save();render()}
   else if(k==='mins'){st.mins=+x;save();render()}
   else if(k==='run'){startRun(plan(st.mins),+x)}
-  else if(k==='startall'){const pl=plan(st.mins),h=today(),i=pl.findIndex(b=>!(h.done&&h.done[b[0]])),r=recommend()[0];if(i<0&&r&&!lesHoy())return startLesson(r.l.id);startRun(pl,i<0?0:i)}
+  else if(k==='startall'){const pl=plan(st.mins),h=today(),i=pl.findIndex(b=>!(h.done&&h.done[b[0]])),r=siguiente();if(i<0&&r&&!lesHoy())return startLesson(r.l.id);startRun(pl,i<0?0:i)}
   else if(k==='les'){startLesson(x)}
   else if(k==='ev'){startEval(x)}
   else if(k==='ef'){escF=x;if(view!=='escuela')view='escuela';render();window.scrollTo(0,0)}
+  else if(k==='niv'){nivF=+x;escF='all';render()}
+  else if(k==='miniv'){st.study??={};st.study.nivel=+x;if(+x>1)st.study.guided=false;nivF=0;recMemo=null;save();render();window.scrollTo(0,0);toast('Tu nivel es '+LVN[+x]+'. Las sugerencias parten desde ahí.')}
   else if(k==='lv'){const p=pr(x),n=p.lvl+ +y;if(n>=0&&n<LV[x].length){p.lvl=n;const L=LV[x][n];p.bpm=L.b?L.b[0]:60;p.good=0;p.hard=0;p.ready=false;save();render()}}
   else if(k==='dtest'){openTest()}
   else if(k==='dlv'){const p=pr('dedos'),n=+x;if(n===p.lvl)return;if(n>p.lvl&&!confirm('¿Saltar a este nivel? Lo ideal es subir pasando el test de cada uno.'))return;p.lvl=n;p.bpm=LV.dedos[n].b[0];p.good=0;p.hard=0;p.ready=false;save();render();window.scrollTo(0,0)}
@@ -2080,7 +2090,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   setTimeout(revisarVersion,3000);
 }
 // Accesos directos del ícono instalado: ?ir=afin, ?ir=canciones…
-const ir=new URLSearchParams(location.search).get('ir');if(st.setup&&['hoy','ukelele','mastil','ruta','escuela','folclore','eval','nb','canciones','afin','prog'].includes(ir))view=ir;else if(st.setup&&!ir&&st.uke.home)view='ukelele';
+const ir=new URLSearchParams(location.search).get('ir');if(st.setup&&['hoy','ukelele','mastil','ruta','escuela','folclore','eval','nb','canciones','afin','prog','ajustes'].includes(ir))view=ir;else if(st.setup&&!ir&&st.uke.home)view='ukelele';
 if(history.state&&history.state.gd)history.replaceState(null,'');
 const retomarEstudio=history.state?.gdStudy&&Ruta.list().some(a=>a.id===history.state.id);
 new MutationObserver(changes=>{if(changes.some(x=>[...x.addedNodes].some(n=>n.nodeType===1&&(n.matches('.viz')||n.querySelector('.viz')))))Pua.initVizes()}).observe(document.body,{childList:true,subtree:true});

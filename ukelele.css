@@ -1,16 +1,15 @@
 /* Ukelele · controles compartidos y práctica */
-.uk-start,.uk-link{display:flex;gap:14px;align-items:center;text-align:left;font-weight:650;cursor:pointer;border-radius:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line);padding:15px 20px;width:100%;margin:0 0 18px}
+.uk-start{display:flex;gap:14px;align-items:center;text-align:left;font-weight:650;cursor:pointer;border-radius:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line);padding:15px 20px;width:100%;margin:0 0 18px}
 .uk-start{background:#94e6cb;color:#112a2a;max-width:430px;margin-bottom:8px}
-.uk-start svg:last-child,.uk-link svg:last-child{margin-left:auto}
-.uk-link svg:first-child{color:var(--pu-mint);width:30px;height:30px}
-.uk-link small,.uk-path small,.uk-result small{display:block;color:var(--muted);font-size:12px;font-weight:450;margin-top:4px}
+.uk-start svg:last-child{margin-left:auto}
+.uk-path small,.uk-result small{display:block;color:var(--muted);font-size:12px;font-weight:450;margin-top:4px}
 .uk-root{--uk:var(--pu-mint);--uk-bg:color-mix(in srgb,var(--uk) 10%,var(--surface));color:var(--ink)}
 .uk-root h3{font:700 clamp(20px,2vw,26px)/1.2 var(--font);letter-spacing:-.04em;margin:7px 0 12px}
 .uk-root p{line-height:1.55;margin:7px 0 14px}
 .uk-root button:not(.pu-cell),.uk-root select{cursor:pointer;background:var(--surface2);color:var(--ink);border:1px solid var(--line);border-radius:12px;min-height:42px;font-size:13px;font-weight:600;padding:9px 13px}
 .uk-root button.pu-primary{background:var(--uk);color:var(--bg);border-color:transparent}
 .uk-root button[aria-pressed=true]{border-color:var(--uk);background:var(--uk-bg);color:var(--uk)}
-.uk-root button:not(.pu-cell):hover,.uk-link:hover{border-color:var(--pu-mint)}
+.uk-root button:not(.pu-cell):hover{border-color:var(--pu-mint)}
 .uk-head,.uk-modes,.uk-controls,.uk-speed,.uk-end,.uk-transport,.uk-question{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .uk-head,.uk-end,.uk-transport{justify-content:space-between}
 .uk-head{margin:0 0 18px}.uk-head label,.uk-end{font-size:13px;color:var(--muted)}
@@ -80,11 +79,11 @@
  .uk-string{font-size:40px}.uk-panel{padding:13px}.uk-diag,.uk-string{width:22vw}
  .uk-tuning,.uk-bank{gap:5px}.uk-bank{grid-template-columns:repeat(4,minmax(0,1fr))}
  .uk-tuning button:not(.pu-cell){font-size:11px;padding:10px 2px}
- .uk-link{margin:0 0 14px;padding:12px}.uk-tuning small{font-size:11px}
+ .uk-tuning small{font-size:11px}
  #uk-tab{gap:1px;padding:7px 3px}#uk-tab>*{font-size:13px}
  .uk-path button:not(.pu-cell){padding:10px}
 }
-@media(max-width:395px){.uk-tuning{grid-template-columns:1fr 1fr}.uk-speed{order:3;flex:1 0 100%}.uk-now h3{font-size:18px}.uk-hero{padding:15px}.uk-hero h2{font-size:24px}.uk-hero .pu-kicker{font-size:9px}.uk-link small{font-size:11px}}
+@media(max-width:395px){.uk-tuning{grid-template-columns:1fr 1fr}.uk-speed{order:3;flex:1 0 100%}.uk-now h3{font-size:18px}.uk-hero{padding:15px}.uk-hero h2{font-size:24px}.uk-hero .pu-kicker{font-size:9px}}
 
 .uk-hits{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;margin:6px 0;max-width:260px}
 .uk-hits span{text-align:center;background:var(--surface2);font:700 15px/1.7 var(--mono);border-radius:4px}

@@ -1,11 +1,4 @@
-/* Lección guiada · misma familia visual que la vista de ensayo */
-html.tu-open,html.tu-open body{overflow:hidden!important}
-html.tu-open body>:not(#leccion):not(#toast){visibility:hidden!important}
-.tu-entradas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.tu-entradas>button{margin:0;width:100%}
-.tu-entradas .en-enter{padding-inline:8px}
-.tu-entradas #btn-completa{grid-column:1/-1}
-@media(min-width:700px) and (max-width:1023px){.tu-entradas{grid-template-columns:repeat(3,1fr)}.tu-entradas #btn-completa{grid-column:auto}}
+/* Modo Simple */
 #leccion[hidden],#leccion [hidden]{display:none!important}
 #leccion{
  --accent:#92ead2;--text-faint:#b4c5cc;--text-muted:#c4d1d8;--text-main:#f7f6ef;--nut-color:#d0e0e5;--fret-line:#67818d;--string-line:#8ba2ae;--dot-text:#102127;
@@ -19,7 +12,7 @@ html.tu-open body>:not(#leccion):not(#toast){visibility:hidden!important}
 #leccion button:hover{filter:brightness(1.14)}
 #leccion button:focus-visible,#leccion input:focus-visible{outline:3px solid #ffc288;outline-offset:2px}
 #leccion button.main,#leccion .tu-play{background:var(--gd-mint);color:#0d272a;border-color:transparent}
-#leccion button.on,#leccion [aria-pressed=true]:not(.tu-play){background:#1b3b3e;color:var(--gd-mint);border-color:#498b82}
+#leccion button.on,#leccion [aria-pressed=true]:not(.tu-play){background:var(--study-active);color:var(--gd-mint);border-color:var(--study-hi)}
 #leccion small{color:var(--gd-muted);font-size:14px}
 #leccion h1{font:700 23px/1.2 var(--gd-serif);margin:0}
 #leccion h2{font:600 clamp(28px,3vw,42px)/1.1 var(--gd-serif);letter-spacing:-.03em;margin:0;text-wrap:balance}
@@ -34,7 +27,7 @@ html.tu-open body>:not(#leccion):not(#toast){visibility:hidden!important}
 /* Partes de la canción */
 .tu-parts{overflow:auto;padding:20px 8px 20px 18px;display:flex;flex-direction:column;gap:4px;scrollbar-width:thin;position:relative}
 #leccion .tu-parts button{display:flex;align-items:center;gap:12px;text-align:left;background:none;border-color:transparent;flex:none;padding:9px 10px}
-#leccion .tu-parts button.on{background:#1b3b3e;color:#f7f6ef}
+#leccion .tu-parts button.on{background:var(--study-active);color:#f7f6ef}
 .tu-parts span{line-height:1.25;overflow-wrap:anywhere}.tu-parts small{display:block;font-weight:500;margin-top:2px}
 .tu-parts i{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--gd-mint) var(--p),#2b3a48 0)}
 .tu-parts i b{width:31px;height:31px;border-radius:50%;background:#131d29;display:grid;place-items:center;font:700 14px var(--gd-type);font-style:normal}
@@ -69,7 +62,7 @@ html.tu-open body>:not(#leccion):not(#toast){visibility:hidden!important}
 .tu-seg{display:inline-flex;align-self:flex-start;gap:4px;padding:4px;border-radius:15px;background:#131d29;flex-wrap:wrap}
 .tu-big .tu-seg{align-self:center}
 #leccion .tu-seg button{border-color:transparent;background:none}
-#leccion .tu-seg button.on{background:#1b3b3e;border-color:#498b82}
+#leccion .tu-seg button.on{background:var(--study-active);border-color:var(--study-hi)}
 
 .tu-fingers{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:9px}
 .tu-fingers li{display:flex;align-items:center;gap:12px}
@@ -115,7 +108,7 @@ html.tu-open body>:not(#leccion):not(#toast){visibility:hidden!important}
 .tu-now:empty{display:none}
 .tu-line{display:flex;gap:6px;overflow:hidden}
 .tu-line span{flex:1 1 0;text-align:center;padding:7px 4px;border-radius:9px;background:#151f2b;color:var(--gd-muted);font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid transparent}
-.tu-line .on{background:#1b3b3e;color:var(--gd-mint);border-color:#498b82}.tu-line .edge{border-left:3px solid var(--tu-warm)}
+.tu-line .on{background:var(--study-active);color:var(--gd-mint);border-color:var(--study-hi)}.tu-line .edge{border-left:3px solid var(--tu-warm)}
 .tu-stage{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px}
 .tu-stage.tab{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
 .tu-stage .tu-card:not(.now) svg{opacity:.85}.tu-stage .tu-card:not(.now) .tu-chord svg{width:clamp(100px,10vw,140px)}

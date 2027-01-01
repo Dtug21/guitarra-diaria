@@ -53,9 +53,6 @@ const Uke=(()=>{
  const passed=()=>course.filter(l=>record(l).clean>0).length;
  const total=()=>Object.values(data().log).reduce((a,r)=>a+r.seconds,0);
  const icon='<svg class="pu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8 18 2l4 4-6 6c.7 3-1 3-2 4-1 1-1 6-6 6a6 6 0 0 1-6-6c0-5 5-5 6-6 1-1 1-2 4-2Z"/><circle cx="10" cy="14" r="2"/><path d="m5 16 3 3m4-7 7-7"/></svg>';
- function link(){
-   return `<button class="uk-link" data-a="tab:ukelele">${icon}<span><b>Ukelele</b><small>${passed()}/${course.length} pasos · ${cur().title} · ${fmt(total())}</small></span>${Pua.icon('arrow')}</button>`
- }
  const art=`<svg class="uk-art" viewBox="0 0 310 180" aria-hidden="true">
    <circle cx="170" cy="97" r="82" fill="#ffdb98"/><g fill="none" stroke="#d8ffed" opacity=".4">
    ${[93,102,111,120].map(r=>`<circle cx="170" cy="97" r="${r}"/>`).join('')}</g>
@@ -347,5 +344,5 @@ const Uke=(()=>{
    if(!document.querySelector('.uk-root'))return;
    halt();finish=false;feedback='';extra=0;tab='practice'
  }
- return {course,shapes,normalize,draw,link,leave,icon}
+ return {course,shapes,normalize,draw,leave,icon}
 })();

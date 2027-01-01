@@ -52,7 +52,7 @@ const Pua=(()=>{
    return `<div class="pu-intro">${brand()}<section class="pu-welcome">
      <div><div class="pu-kicker">Guitarra y ukelele</div>
      <h2>Aprende a tocar a tu ritmo.</h2><p>Elige tu punto de partida. Puedes cambiar de ruta cuando quieras.</p>
-     <div class="pu-choices">${Object.entries(PRESETS).map(([k,v])=>`<button data-a="setup:${k}"><span><strong>${esc(v.l)}</strong><small>${k==='p'?'De tu primera cuerda a una pieza completa':'Explora técnicas y ensaya tus canciones'}</small></span>${icon('arrow')}</button>`).join('')}</div>
+     <div class="pu-choices">${Object.entries(PRESETS).map(([k,v])=>`<button data-a="setup:${k}"><span><strong>${esc(v.l)}</strong><small>${esc(v.d)}</small></span>${icon('arrow')}</button>`).join('')}</div>
      <button class="uk-start" data-a="setup:uke">${Uke.icon} Empezar con ukelele ${icon('arrow')}</button>
      <button class="pu-link" data-a="imp">Recuperar mi respaldo</button><input id="impf" type="file" accept=".json" hidden></div>
      ${artwork()}</section><p class="pu-foot">Guardado en este navegador · Exporta tu progreso para llevarlo a otro dispositivo.</p></div>`
@@ -91,18 +91,18 @@ const Pua=(()=>{
     <h2>${title}</h2><p>${text}</p>
     <div class="pu-actions"><button class="pu-primary" data-a="les:${code}">${icon('go')} ${id===code?'Retomar':r?'Volver a intentar':'Empezar ejercicio'}</button><button class="pu-link" data-a="tab:afin">${icon('tune')} Afinar</button></div>
     <div class="pu-segments">${steps.map(([id],k)=>`<i class="${passed(id)?'ok':k===i?'next':''}"></i>`).join('')}</div>
-    <small>${n} de 12 pasos aprobados · ${chapters[Math.floor(i/4)]}</small></div></section>`
+    <div class="pu-rowhead"><small>${n} de 12 pasos aprobados · ${chapters[Math.floor(i/4)]}</small><button class="pu-link" data-a="tab:ruta">Ver los 12 pasos</button></div></div></section>`
  }
  const btn=(id,title,cls='pu-link')=>`<button class="${cls}" data-a="les:${id}">${esc(title)} ${icon('arrow')}</button>`;
- function path(full){
-   const first=due(),chapter=first<0?2:Math.floor(first/4);
-   return `<section class="pu-path"><div class="pu-rowhead"><h3>${full?'Desde cero':'Tu ruta'}</h3>${full?`<button class="pu-link" data-pu="guide">${guided()?'Priorizar canciones':'Priorizar esta ruta'}</button>`:'<button class="pu-link" data-a="tab:ruta">Ver 12 pasos →</button>'}</div>
-   ${full?'<p class="sub">Aprueba con 70 % o más. En los ejercicios con pulso cuenta las vueltas limpias. Puedes volver a practicar cualquier paso.</p>':''}
-   ${chapters.map((chapterName,j)=>!full&&chapter!==j?'':`<div class="pu-group"><div class="pu-kicker">0${j+1} / ${chapterName}</div>${steps.slice(j*4,j*4+4).map(([id,n],pos)=>{
+ function path(){
+   const first=due();
+   return `<section class="pu-path"><div class="pu-rowhead"><h3>Desde cero</h3><button class="pu-link" data-pu="guide">${guided()?'Priorizar canciones':'Priorizar esta ruta'}</button></div>
+   <p class="sub">Aprueba con 70 % o más. En los ejercicios con pulso cuenta las vueltas limpias. Puedes volver a practicar cualquier paso.</p>
+   ${chapters.map((chapterName,j)=>`<div class="pu-group"><div class="pu-kicker">0${j+1} / ${chapterName}</div>${steps.slice(j*4,j*4+4).map(([id,n],pos)=>{
       const i=j*4+pos,r=st.les[id],ok=passed(id);
       return `<button class="pu-step ${ok?'done':i===first?'active':''}" data-a="les:${id}"><i>${ok?icon('check'):i+1}</i><span><b>${n}</b><small>${esc(AR[LBY[id].a].n)}${r?' · Mejor '+r.best+' %':''}</small></span>${i===first?'<em>Ahora</em>':icon('arrow')}</button>`
     }).join('')}</div>`).join('')}
-    ${first<0?'<button class="pu-primary" data-a="tab:canciones">Ensayar una canción</button>':''}</section>`
+    ${first<0?'<button class="pu-primary" data-a="tab:canciones">Elegir una canción</button>':''}</section>`
  }
  function weekly(){
    const week=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()+i-6);return {sec:st.hist[dk(d)]?.sec||0,label:d.toLocaleDateString('es-CL',{weekday:'short'}).replace('.','')}});
@@ -111,27 +111,20 @@ const Pua=(()=>{
    <div class="pu-chart">${week.map(d=>`<div aria-label="${d.label} ${fmt(d.sec)}"><small>${d.sec?fmt(d.sec):'–'}</small><div><i style="height:${100*d.sec/max}%"></i></div>${d.label}</div>`).join('')}</div>
    <div class="pu-rowhead"><span>Meta diaria</span><div class="pu-pills">${[10,20,30].map(m=>`<button aria-pressed="${st.mins===m}" data-a="mins:${m}">${m} min</button>`).join('')}</div></div></section>`
  }
+ // Hoy responde una pregunta: qué toco ahora. Lo demás vive en Aprender, Canciones y Progreso.
  function dashboard(){
-    const pl=plan(st.mins),h=today(),dn=pl.filter(b=>h.done?.[b[0]]).length;
-    const song=Biblioteca.goal();
-    return `${guide()}${draft()&&!steps.some(s=>s[0]===draft().id)?focusLesson():''}${song?`<div class="pu-resume"><span>Mi canción · ${esc(song.title)}</span>${Biblioteca.action(song,'continuar','Retomar ensayo','main')}</div>`:''}<div class="pu-home"><div>${path(false)}${repasoCard()}${dueCard()}</div>
-      <div>${weekly()}<button class="pu-explore" data-a="tab:mastil">${icon('neck')}<span><b>Explorar el mástil</b><small>Escucha notas y ponte a prueba</small></span>${icon('arrow')}</button></div></div>
-      <details class="pu-extra"><summary>Rutina de ${st.mins} minutos y lecciones sugeridas</summary>${planCard(pl,h,dn,dn===pl.length)}</details>`
+   const pl=plan(st.mins),h=today(),dn=pl.filter(b=>h.done?.[b[0]]).length,g=guided(),song=Biblioteca.goal(),rutina=planCard(pl,h,dn,dn===pl.length);
+   return `${g?guide():Biblioteca.hero()}${draft()&&!(g&&steps.some(s=>s[0]===draft().id))?focusLesson():''}${g&&song?`<div class="pu-resume"><span>Mi canción · ${esc(song.title)}</span>${Biblioteca.action(song,'','Practicar')}</div>`:''}
+   <div class="pu-home"><div>${g?`${repasoCard()}<details class="pu-extra"><summary>Rutina de ${st.mins} minutos</summary>${rutina}</details>`:rutina}</div><div>${weekly()}${g?'':repasoCard()}</div></div>`
  }
  function focusLesson(){
-   const id=draft()?.id||latest(),l=LBY[id];if(!l)return '';
-   return `<div class="pu-resume"><span>${draft()?'En curso':'Último ejercicio'} · ${esc(l.n)}</span>${btn(l.id,draft()?'Retomar':'Repetir')}</div>`
+   const l=LBY[draft()?.id];
+   return l?`<div class="pu-resume"><span>Ejercicio en curso · ${esc(l.n)}</span>${btn(l.id,'Retomar')}</div>`:''
  }
  function adapt(){
    if(!st.setup)return;
    const app=$('#app');
-   if(view==='hoy'&&!guided())app.insertAdjacentHTML('afterbegin',focusLesson());
-   if(view==='escuela'&&escF==='all')app.insertAdjacentHTML('afterbegin',`<div class="pu-resume"><span>Desde cero · ${progress()} / 12 pasos</span><button class="pu-link" data-a="tab:ruta">Ver ruta →</button></div>`);
-   if(view==='prog'){app.insertAdjacentHTML('afterbegin',metrics());fillMetric()}
-   if(view==='hoy'||view==='prog'){
-     const hero=app.querySelector('.pu-hero,.gd-hero,.pu-metrics');
-     if(hero)hero.insertAdjacentHTML('afterend',Uke.link());else app.insertAdjacentHTML('afterbegin',Uke.link())
-   }
+   if(view==='prog'){app.insertAdjacentHTML('beforeend',metrics());fillMetric()}
    if(view==='afin'&&guided())app.insertAdjacentHTML('afterbegin',`<div class="pu-resume"><span>¿Ya afinaste las seis cuerdas?</span>${btn(steps[due()][0],'Seguir mi ruta')}</div>`);
    if(view!=='mastil')quiz=null;
    else if(quiz&&$('#pu-mapview'))app.querySelector('.subnav')?.remove();
@@ -186,7 +179,7 @@ const Pua=(()=>{
  }
  function metrics(){
    const ids=LES.filter(l=>st.les[l.id]).sort((a,b)=>st.les[b.id].t-st.les[a.id].t);
-   return `<section class="pu-metrics"><div class="pu-rowhead"><h3>Tu evolución</h3><button data-a="tab:ruta" class="pu-link">Ruta · ${progress()}/12 →</button></div>
+   return `<section class="pu-metrics"><div class="pu-rowhead"><h3>Evolución por lección</h3></div>
    ${ids.length?`<label class="pu-select">Ejercicio<select id="pu-which">${ids.map(l=>`<option value="${l.id}">${esc(l.n)}</option>`).join('')}</select></label><div id="pu-results"></div>`:
     '<p class="sub">Aquí verás la primera comparación al completar dos intentos de una lección.</p>'+btn(steps[0][0],'Empezar desde cero','pu-primary')}
    <p class="cap">${quizText()} · <button class="pu-link" data-a="tab:mastil">Practicar notas</button></p>
@@ -331,7 +324,7 @@ const Pua=(()=>{
        pausePractice();const el=$('#player .viz');if(el)vzShow(el,0,true);
        checkpoint();break
      }
-     case 'guide':st.study??={};st.study.guided=!guided();save();view='hoy';render();window.scrollTo(0,0);break;
+     case 'guide':st.study??={};st.study.guided=!guided();recMemo=null;save();view='hoy';render();window.scrollTo(0,0);break;
      case 'listen':sound(...chosen);break;
      case 'songs':closePlayer();break;
      case 'chord':vzSound({n:CH[chord].f.map((f,i)=>[i,f]).filter(x=>x[1]>=0)});break;

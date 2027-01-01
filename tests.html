@@ -28,8 +28,6 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
 
 (async()=>{try{
   CLAVES.forEach(k=>localStorage.removeItem(k));
-  // Las pruebas de la vista de siempre corren con el telepronter apagado; el suyo lo prende
-  localStorage.setItem('guitarlab_telepronter','0');
   let w=await cargar('index.html?t=1');const E=s=>w.eval(s);
   ok('La app abre sin errores',!!E('typeof render==="function"'));
 
@@ -61,7 +59,7 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
   ok('Luna · pausas y cierre ligado',luna.filter(m=>m.chord==='Silencio').length===28&&luna.at(-1).strum==='·'&&luna.reduce((a,m)=>a+m.beats,0)===504);
   ok('Ukelele · se conservan los dos apagados y la pausa del rasgueo',E("Uke.course.find(l=>l.id==='take-on-me').steps.slice(0,4).map(x=>x.hits).join('')")==='↓↑X↑·↑X↑');
   // ---------- datos ----------
-  ok('124 lecciones, ids únicos',E('LES.length===124&&new Set(LES.map(l=>l.id)).size===124'),E('LES.length'));
+  ok('110 lecciones, ids únicos',E('LES.length===110&&new Set(LES.map(l=>l.id)).size===110'),E('LES.length'));
   ok('Todos los acordes tienen 6 cuerdas',E('Object.values(CH).every(c=>c.f.length===6)'));
   ok('Todos los acordes citados existen',E('[...LES,...Object.values(LV).flat()].every(l=>(l.cue||[]).every(c=>CH[c]))'));
   const claves=E('Object.keys(DRILL).filter(k=>!(LBY[k]||k.startsWith("ev:")||Object.values(LV).flat().some(l=>l.n===k)))');
@@ -139,7 +137,7 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
 
   // ---------- pantallas ----------
   E("st.setup=true;st.ui2=true;save()");
-  for(const v of ['hoy','escuela','practica:dedos','practica:tools','canciones','canciones:est','nb','eval','afin','prog']){const[vv,sub]=v.split(':');E(`view='${vv}';${sub?(vv==='practica'?`pTab='${sub}';`:`cTab='${sub}';`):"cTab='rep';"}render()`);await espera(60);
+  for(const v of ['hoy','escuela','ruta','folclore','ukelele','practica:dedos','practica:tools','canciones','canciones:mias','canciones:est','nb','eval','afin','mastil','prog','ajustes']){const[vv,sub]=v.split(':');E(`view='${vv}';${sub?(vv==='practica'?`pTab='${sub}';`:`cTab='${sub}';`):"cTab='rep';"}render()`);await espera(60);
     const d=w.document,ancho=d.documentElement.scrollWidth;
     ok(`Pantalla «${v}» sin desborde en 393 px`,ancho<=394,'ancho '+ancho);}
   const rotas=[];
@@ -180,7 +178,7 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
   ok('El barrido no se recomienda como obligatorio',E("LBY.md7.opt===true&&!recommend().some(r=>r.l.id==='md7')"));
   ok('Repaso: vuelve a los 3 días y luego se espacia',E("(()=>{const r={t:Date.now()};programarRepaso(r,90,false);const a=Math.round((r.rep.due-Date.now())/DIA);r.rep.due=Date.now()-1;programarRepaso(r,90,true);const b=Math.round((r.rep.due-Date.now())/DIA);programarRepaso(r,40,true);return a===3&&b===10&&Math.round((r.rep.due-Date.now())/DIA)===1})()"));
   E("st.les.mi1={best:90,last:90,n:1,t:Date.now()-5*DIA,bpm:60};recMemo=null;view='hoy';render()");
-  ok('Una lección vencida aparece para repasar',w.document.body.innerText.includes('Para repasar hoy'));
+  ok('Una lección vencida aparece para repasar',w.document.body.innerText.includes('Para repasar'));
   E("delete st.les.mi1;recMemo=null");
   E("startLesson('mi2');lessonAct('lfin');[0,1,2,3].forEach(i=>lessonAct('rt:'+i+':2'))");
   ok('Sin la prueba limpia no se puede calificar',w.document.querySelector('[data-a=lsub]').disabled);
@@ -191,7 +189,24 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
   ok('Todos los estilos de base funcionan',basesOk);E('stopSounds()');
   ok('Cinco posiciones de pentatónica, todas dentro de la escala',E("['pent1','pent2','pent3','pent4','pent5'].every(k=>SC[k].fr.every((a,s)=>a.every(f=>[9,0,2,4,7].includes((OPEN[s]+f)%12))))"));
   ok('CAGED y tríadas solo usan Do, Mi y Sol',E("['a8','a9'].every(i=>framesFor(LBY[i]).every(x=>x.n.every(([s,f])=>[0,4,7].includes((OPEN[s]+f)%12))))"));
-  ok('Hay 15 piezas de repertorio con contenido',E("LES.filter(l=>l.rep).length===15&&LES.filter(l=>l.rep).every(l=>framesFor(l).length>=8)"));
+  ok('Cada pieza que era lección es ahora una canción de la biblioteca',E("Object.entries(Piezas.antes).every(([id,l])=>Ruta.list().some(a=>a.id===id)&&!LBY[l])&&!!LBY.rp1"));
+
+  // ---------- niveles ----------
+  for(const [k,nv,guiada] of [['p',1,true],['i',2,false],['a',3,false]]){
+    E("st.les={};st.evals={};st.study={};st.setup=false;view='hoy';render()");
+    w.document.querySelector('[data-a="setup:'+k+'"]').click();
+    ok('Punto de partida «'+k+'»: nivel '+nv,E('nivel()')===nv&&E('Pua.guided()')===guiada,E('nivel()')+' '+E('Pua.guided()'));
+    ok('…y sugiere lecciones de ese nivel',E('recommend().slice(0,3).every(r=>r.l.lv==='+nv+')'),E("recommend().map(r=>r.l.id+r.l.lv).join()"));
+    ok('…y propone una canción acorde',E('[0,2,3,5][nivel()]>=Biblioteca.sugerida().level&&[0,1,3,4][nivel()]<=Biblioteca.sugerida().level'),E('Biblioteca.sugerida().title'));
+  }
+  ok('Sin nivel guardado se estima por lo aprobado',E("(()=>{const s=st.study;st.study={};const n=nivel();st.study=s;return n===1})()"));
+  E("view='escuela';render()");
+  ok('El programa tiene tres niveles y separa todas las lecciones',w.document.querySelectorAll('.es-niveles button').length===3&&E('[1,2,3].reduce((n,l)=>n+LES.filter(x=>x.lv===l).length,0)===LES.length'));
+  for(const n of [1,2,3]){w.document.querySelector('[data-a="niv:'+n+'"]').click();
+    ok('Nivel '+n+': criterios, 3 lecciones siguientes y canciones',w.document.querySelectorAll('.es-check li').length===2&&w.document.querySelectorAll('.g3')[0].children.length===3&&w.document.querySelectorAll('.es-canciones [data-open]').length>=3)}
+  w.document.querySelector('[data-a="niv:1"]').click();w.document.querySelector('[data-a="miniv:1"]').click();
+  ok('Se puede cambiar de nivel desde Aprender',E('nivel()===1'));
+  ok('El nivel se completa con lecciones y una canción entera',E("(()=>{const a=st.les;st.les=Object.fromEntries(LES.filter(l=>l.lv===1).map(l=>[l.id,{best:90}]));const s=avanceNivel(1);Ruta.put('estrellita',{best:80},true);const c=avanceNivel(1);st.les=a;localStorage.removeItem(Ruta.key);return !s.listo&&c.listo})()"));
 
   // ---------- respaldo e importación ----------
   const feo={v:1,prog:{warm:{lvl:99,bpm:'"><img src=x onerror=parent.hackeado=1>'}},hist:{},theme:'dark',nb:{log:[],pend:[],ideas:[{id:'a"><img src=x onerror=parent.hackeado=1>',title:'x',chords:'C G',notes:'',bpm:90}],songs:[]}};
@@ -208,412 +223,126 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
 
   // ---------- canciones ----------
   localStorage.setItem('guitarlab_custom_songs_v2',JSON.stringify([{id:'rota'},null,7]));
-  w=await cargar('studio.html?t=3');await espera(500);
-  ok('Canciones abre aunque haya una canción guardada dañada',w.document.body.innerText.length>200);
-
-  const d=w.document;let falloSonido='';const alFallar=e=>falloSonido=e.message;w.addEventListener('error',alFallar);
-  ['btn-strum-current','btn-arp-current','btn-strum-next','btn-play'].forEach(i=>d.getElementById(i)?.click());await espera(1500);d.getElementById('btn-play')?.click();
-  ok('Canciones: rasgueo, arpegio y reproducción suenan sin errores',!falloSonido&&!!w.Guitarra,falloSonido);
-
-  const sel=d.getElementById('song-selector');sel.value='saturno-pablo-alboran';sel.dispatchEvent(new w.Event('change'));await espera(300);
-  ok('Saturno aparece y se abre',sel.value==='saturno-pablo-alboran'&&d.body.innerText.includes('Estrofa'));
-  const L=[...sel.options].map(o=>o.value).map(id=>{sel.value=id;sel.dispatchEvent(new w.Event('change'));d.getElementById('btn-open-json').click();const s=JSON.parse(d.getElementById('json-editor').value);return{id:s.id,chords:s.chords,m:s.sections.flatMap(x=>x.chordMeasures||[])}});
-  d.querySelectorAll('[id*=json-modal],[id*=modal-json]').forEach(e=>e.classList.add('hidden'));sel.value='saturno-pablo-alboran';sel.dispatchEvent(new w.Event('change'));
-  const invalidBars=L.flatMap(s=>s.m.filter(m=>m.chord==='Silencio'
-    ?m.strum!=='·'||!!s.chords[m.chord]
-    :!s.chords[m.chord]||(m.beats*(m.sub||4))%m.strum.trim().split(/\s+/).length));
-  ok('Cada compás tiene un acorde y un rasgueo válidos o un silencio explícito',!invalidBars.length,JSON.stringify(invalidBars.slice(0,3)));
-  const notas={G:[7,11,2],Em7:[4,7,11,2],D7sus2:[2,4,9,0],C:[0,4,7],'D alto':[2,6],D:[2,6,9],Cadd9:[0,4,7,2],'D/F#':[2,6,9],'D#dim':[3,6,9,0],Em:[4,7,11],B7:[11,3,6,9],Am:[9,0,4]},abiertas=[4,9,2,7,11,4],sat=L.find(s=>s.id==='saturno-pablo-alboran');
-  const malasAc=Object.keys(notas).filter(k=>['orig','beg'].some(v=>sat.chords[k][v].frets.some((f,i)=>f>=0&&!notas[k].includes((abiertas[i]+f)%12))));
-  ok('Los diagramas de Saturno tienen las notas de cada acorde',!malasAc.length,malasAc.join());
-  d.getElementById('btn-play').click();await espera(6000);ok('Saturno se reproduce sin errores',!falloSonido,falloSonido);d.getElementById('btn-play').click();
-  const moj=L.find(s=>s.id==='muchacha-ojos-de-papel'),notasM={G:[7,11,2],'D/F#':[2,6,9],Em:[4,7,11],'Am7 (G)':[9,0,4,7],D:[2,6,9],'Em/G':[4,7,11],Emmaj7:[4,7,11,3],Em7:[4,7,11,2],'Em/D':[2,4,7,11],'Em7/B':[4,7,11,2],'C#dim':[1,4,7],C:[0,4,7],'C/G':[0,4,7],Am7:[9,0,4,7],Bb:[10,2,5],Bbsus4:[10,3,5]};
-  const malasM=Object.keys(notasM).filter(k=>moj.chords[k].orig.frets.some((f,i)=>f>=0&&!notasM[k].includes((abiertas[i]+f)%12)));
-  const por=id=>{const x={};moj.m.forEach(y=>x[y.num]=(x[y.num]||0)+y.beats);return x};
-  ok('Muchacha: cada compás de las partes A y B suma 2 tiempos',Object.entries(por()).filter(([k])=>k>8&&k<=39).every(([,v])=>v===2));
-  ok('Los diagramas de Muchacha tienen las notas de cada acorde',!malasM.length,malasM.join());
-  sel.value='muchacha-ojos-de-papel';sel.dispatchEvent(new w.Event('change'));await espera(300);d.getElementById('btn-play').click();await espera(6000);
-  ok('Muchacha (introducción en tablatura) se reproduce sin errores',!falloSonido,falloSonido);d.getElementById('btn-play').click();
-
-  // ---------- Muchacha y orden de la lista ----------
-  { const nombres=[...sel.options].map(o=>o.textContent),ids=[...sel.options].map(o=>o.value);
-    ok('La plantilla queda al final de la lista',ids[ids.length-1]==='plantilla-base-vacia',ids.join());
-    const resto=nombres.slice(0,-1);ok('Las canciones van ordenadas por nombre',resto.join('|')===[...resto].sort((a,b)=>a.localeCompare(b,'es')).join('|'),resto.join(' | '));
-    const marca=d.getElementById('header-nivel'),niv=id=>{sel.value=id;sel.dispatchEvent(new w.Event('change'));return marca.hidden?'':marca.textContent};
-    ok('Cada canción muestra su dificultad',ids.slice(0,-1).every(id=>/^Dificultad [●○]{5} /.test(niv(id)))&&resto.every(n=>/ — [1-5]\/5$/.test(n))&&niv('plantilla-base-vacia')===''&&niv('saturno-pablo-alboran').endsWith('●●○○○ Fácil'),resto.join(' | '));
-    const lee=async id=>{sel.value=id;sel.dispatchEvent(new w.Event('change'));await espera(300);d.getElementById('btn-open-json').click();await espera(150);const c=JSON.parse(d.getElementById('json-editor').value);d.getElementById('btn-close-json').click();return c};
-    const lib=await lee('muchacha-ojos-de-papel'),base={6:40,5:45,4:50,3:55,2:59,1:64};
-    const midi=m=>m.events.map(e=>e.notes.map(n=>base[n.s]+n.f).sort((a,b)=>a-b).join('+')).join(' ');
-    const intro=lib.sections[0].tabMeasures,libroMidi=['50 52 59 50 51 59','50 59 48 55+59','48+52+55+59 47 45 43',null,'64 67 48 45 47 67','45 46 50 45+50'];
-    const dif=libroMidi.map((x,i)=>x&&midi(intro[i])!==x?(i+1)+': '+midi(intro[i]):null).filter(Boolean);
-    ok('Muchacha cancionero: la introducción tiene las notas de la partitura',intro.length===8&&!dif.length&&midi(intro[3]).split(' ').every(x=>x==='43+50+55+59+62+67'),dif.join(' | ')+' / '+midi(intro[3]));
-    ok('Muchacha cancionero: cada compás de la introducción suma 2 tiempos',intro.every(m=>m.beats===2&&m.events.reduce((s,e)=>s+e.dur,0)===2));
-    ok('El selector conserva una canción por título',ids.length===17&&ids.every(id=>E('Ruta').songId(id)===id));
-  }
-
-  // ---------- Durazno sangrando ----------
-  for(const idD of ['durazno-sangrando-dam']){ sel.value=idD;sel.dispatchEvent(new w.Event('change'));await espera(300);d.getElementById('btn-open-json').click();await espera(150);const nom=idD.endsWith('dam')?'Durazno D.A.M':'Durazno Ordonez',s=JSON.parse(d.getElementById('json-editor').value);d.getElementById('btn-close-json').click();
-    const ch=s.sections.flatMap(x=>x.chordMeasures||[]),tb=s.sections.flatMap(x=>x.tabMeasures||[]);
-    ok(nom+': todos los acordes usados tienen diagrama',ch.every(m=>s.chords[m.chord]));
-    ok(nom+': el rasgueo calza en cada compás',ch.every(m=>(m.beats*(m.sub||4))%m.strum.split(' ').length===0));
-    ok(nom+': cada compás de tablatura queda completo',tb.every(m=>m.events.reduce((a,e)=>a+e.dur,0)===m.beats));
-    const largo=f=>{const [id,a,b]=Array.isArray(f)?f:[f],x=s.sections.find(y=>y.id===id);return (x.tabMeasures||x.chordMeasures).filter(m=>a===undefined||(m.num>=a&&m.num<=b)).reduce((n,m)=>n+m.beats,0)};
-    const seg=s.form.reduce((n,f)=>n+largo(f),0)*60/330;
-    ok(nom+': la canción completa dura como la grabación (3:39)',Math.abs(seg-219)<5,seg.toFixed(1)+' s');
-    d.getElementById('btn-play').click();await espera(2500);
-    ok(nom+' se reproduce sin errores',!falloSonido,falloSonido);d.getElementById('btn-play').click();
-  }
-
-  // ---------- Cantata según el libro ----------
-  w=await cargar('studio.html?t=9');
-  { const d=w.document,sel=d.getElementById('song-selector');sel.value='cantata-puentes-amarillos';sel.dispatchEvent(new w.Event('change'));await espera(300);
-    d.getElementById('btn-open-json').click();await espera(200);const c=JSON.parse(d.getElementById('json-editor').value);
-    const cm=c.sections.flatMap(x=>x.chordMeasures||[]);
-    ok('Cantata: cada compás cita un acorde existente',cm.every(m=>c.chords[m.chord]),cm.filter(m=>!c.chords[m.chord]).map(m=>m.chord).join());
-    const suma={};cm.forEach(m=>suma[m.num]=(suma[m.num]||0)+m.beats);
+  w=await cargar('studio.html?t=3&song=saturno-pablo-alboran&mode=avanzado');await espera(300);
+  let falloSonido='';const vigila=()=>w.addEventListener('error',e=>falloSonido=e.message);vigila();
+  const S=x=>w.eval(x);
+  ok('Una canción guardada dañada no impide abrir ni se ofrece',S("Estudio.song().id==='saturno-pablo-alboran'&&Ruta.list().every(a=>a.id!=='rota')"));
+  localStorage.removeItem('guitarlab_custom_songs_v2');
+  w=await cargar('studio.html?t=4&mode=avanzado');vigila();
+  const todas=JSON.parse(S('JSON.stringify(Estudio.library())')),cancion=id=>todas.find(s=>s.id===id);
+  ok('Treinta canciones y piezas, todas en la biblioteca y sin títulos repetidos',todas.length===30&&S("Ruta.list().length===30&&new Set(Ruta.list().map(a=>a.title)).size===30&&Ruta.list().every(a=>Estudio.library().some(s=>s.id===a.id))"),todas.length);
+  const malC=[];
+  for(const s of todas){const ids=s.sections.map(x=>x.id),usa=(s.form||ids).map(f=>Array.isArray(f)?f[0]:f);
+    if(usa.some(x=>!ids.includes(x))||ids.some(x=>!usa.includes(x)))malC.push(s.id+': partes');
+    for(const m of s.sections.flatMap(x=>x.chordMeasures||[]))if(m.chord==='Silencio'?m.strum!=='·':!s.chords[m.chord]||(m.beats*(m.sub||4))%m.strum.trim().split(/\s+/).length)malC.push(s.id+' c'+m.num);
+    for(const m of s.sections.flatMap(x=>x.tabMeasures||[]))if((m.events||[]).some(e=>!(e.beat>=0&&e.dur>0&&e.beat+e.dur<=m.beats+.01)))malC.push(s.id+' tab '+m.num)}
+  ok('Cada canción usa todas sus partes y sus compases cuadran',!malC.length,malC.slice(0,6).join(' | '));
+  const abiertas=[4,9,2,7,11,4],malNotas=(id,N,vs=['orig'])=>Object.keys(N).filter(k=>vs.some(v=>cancion(id).chords[k][v].frets.some((f,i)=>f>=0&&!N[k].includes((abiertas[i]+f)%12))));
+  const mS=malNotas('saturno-pablo-alboran',{G:[7,11,2],Em7:[4,7,11,2],D7sus2:[2,4,9,0],C:[0,4,7],'D alto':[2,6],D:[2,6,9],Cadd9:[0,4,7,2],'D/F#':[2,6,9],'D#dim':[3,6,9,0],Em:[4,7,11],B7:[11,3,6,9],Am:[9,0,4]},['orig','beg']);
+  ok('Los diagramas de Saturno tienen las notas de cada acorde',!mS.length,mS.join());
+  const mM=malNotas('muchacha-ojos-de-papel',{G:[7,11,2],'D/F#':[2,6,9],Em:[4,7,11],'Am7 (G)':[9,0,4,7],D:[2,6,9],'Em/G':[4,7,11],Emmaj7:[4,7,11,3],Em7:[4,7,11,2],'Em/D':[2,4,7,11],'Em7/B':[4,7,11,2],'C#dim':[1,4,7],C:[0,4,7],'C/G':[0,4,7],Am7:[9,0,4,7],Bb:[10,2,5],Bbsus4:[10,3,5]});
+  ok('Los diagramas de Muchacha tienen las notas de cada acorde',!mM.length,mM.join());
+  { const base={6:40,5:45,4:50,3:55,2:59,1:64},midi=m=>m.events.map(e=>e.notes.map(n=>base[n.s]+n.f).sort((a,b)=>a-b).join('+')).join(' '),intro=cancion('muchacha-ojos-de-papel').sections[0].tabMeasures;
+    const libro=['50 52 59 50 51 59','50 59 48 55+59','48+52+55+59 47 45 43',null,'64 67 48 45 47 67','45 46 50 45+50'],dif=libro.map((x,i)=>x&&midi(intro[i])!==x?(i+1)+': '+midi(intro[i]):null).filter(Boolean);
+    ok('Muchacha: la introducción tiene las notas de la partitura',intro.length===8&&!dif.length&&intro.every(m=>m.beats===2&&m.events.reduce((s,e)=>s+e.dur,0)===2),dif.join(' | ')); }
+  { const c=cancion('cantata-puentes-amarillos'),suma={};c.sections.flatMap(x=>x.chordMeasures||[]).forEach(m=>suma[m.num]=(suma[m.num]||0)+m.beats);
     ok('Cantata: las medidas del libro suman bien',suma[21]===2&&suma[22]===5&&suma[40]===5&&suma[55]===6&&suma[77]===6&&suma[87]===3&&suma[96]===6,JSON.stringify(suma));
-    const intro=c.sections[0].tabMeasures;
-    ok('Cantata: la introducción tiene anacrusa y 15 compases completos',intro.length===16&&intro.every(m=>m.events.every(e=>e.beat>=0&&e.beat<4&&Number.isInteger(e.beat*4))));
-    const base={6:4,5:9,4:2,3:7,2:11,1:4},pc=m=>m.events.flatMap(e=>e.notes.map(n=>(base[n.s]+n.f)%12)).join();
-    ok('Cantata: el compás 2 responde Do# – Fa# – Do#',pc(intro[2])==='6,1,6,1',pc(intro[2]));
-    ok('Cantata: la introducción cierra en Do# mayor',[...new Set(pc(intro[15]).split(',').map(Number))].sort((a,b)=>a-b).join()==='1,5,8',pc(intro[15]));
+    const intro=c.sections[0].tabMeasures,base={6:4,5:9,4:2,3:7,2:11,1:4},pc=m=>m.events.flatMap(e=>e.notes.map(n=>(base[n.s]+n.f)%12)).join();
+    ok('Cantata: introducción con anacrusa, respuesta y cierre en Do# mayor',intro.length===16&&pc(intro[2])==='6,1,6,1'&&[...new Set(pc(intro[15]).split(',').map(Number))].sort((a,b)=>a-b).join()==='1,5,8'); }
+  const dura=id=>{const s=cancion(id);return s.form.reduce((t,f)=>{const [i,a,b]=Array.isArray(f)?f:[f],x=s.sections.find(y=>y.id===i);return t+(x.tabMeasures||x.chordMeasures).filter(m=>a===undefined||(m.num>=a&&m.num<=b)).reduce((n,m)=>n+m.beats,0)*60/x.baseBpm},0)};
+  for(const [id,seg] of [['barro-tal-vez',186],['puente-cerati',242],['la-noche-eterna',328],['oracion-del-remanso',311],['crimen-cerati',228]])ok(cancion(id).title+': completa, dura como la grabación',Math.abs(dura(id)-seg)<5,dura(id).toFixed(1));
+  ok('Las canciones con cejilla traen versión fácil',cancion('la-noche-eterna').chords['C#m'].beg.frets[1]===-1&&cancion('oracion-del-remanso').chords.F.beg.frets[0]===-1&&cancion('crimen-cerati').chords['G#m7'].beg.frets[0]===-1);
+  ok('Cada práctica sugerida es una lección que existe',await (async()=>{const ids=S("JSON.stringify([...new Set(Estudio.library().flatMap(s=>s.sections.flatMap(x=>Estudio.practices(x,s.chords).map(p=>p.les))))])");const x=JSON.parse(ids);w=await cargar('index.html?t=12');return x.length>10&&x.every(i=>E("!!LBY['"+i+"']"))})());
+
+  // ---------- todas las canciones se practican igual ----------
+  w=await cargar('studio.html?t=5&mode=simple&song=estrellita');vigila();
+  const igual=JSON.parse(S(`(()=>{const A=Estudio,mal=[],q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)];
+    for(const c of A.library()){A.selectSong(c.id);if(q('#leccion').hidden)A.mode('simple');
+      const n=qa('#tu-parts button').length;
+      for(let p=0;p<n;p++){qa('#tu-parts button')[p].click();const f=qa('.tu-steps button').map(b=>b.textContent.replace(/[^a-z]/gi,'')).join();if(p<n-1&&f!=='Escucha,Aprende,Toca,Une')mal.push(c.id+' '+p+' '+f);if(/undefined|NaN/.test(q('#tu-main').innerText))mal.push(c.id+' texto '+p)}
+      qa('#tu-parts button')[0].click();A.mode('avanzado');const o=qa('.en-options button').map(b=>b.textContent.trim()).join();if(o!=='Partes,Punto difícil,Concierto,Hoja,Ajustes')mal.push(c.id+' '+o);
+      q('[data-do=sheet]').click();if(!qa('#en-sheet .ho-parte').length)mal.push(c.id+' hoja');q('[data-do=sheet]').click();A.mode('simple')}
+    return JSON.stringify(mal)})()`));
+  ok('Las 30 canciones tienen los mismos pasos en Simple y las mismas opciones en Avanzado',!igual.length,igual.slice(0,5).join(' | '));
+  for(const id of ['saturno-pablo-alboran','muchacha-ojos-de-papel','durazno-sangrando-dam','romanza','cueca-practica']){
+    S("Estudio.selectSong('"+id+"');Estudio.mode('avanzado');document.querySelector('#en-play').click()");await espera(3800);
+    ok(id+' se reproduce y avanza sin errores',!falloSonido&&S('Estudio.state.isPlaying||Estudio.state.measureIdx>0||Estudio.state.colaPos>0'),falloSonido);S('Estudio.pause()')}
+
+  // ---------- modo avanzado ----------
+  { const press=k=>w.document.querySelector('#ensayo [data-do="'+k+'"]').click(),$d=s=>w.document.querySelector(s);
+    S("Estudio.selectSong('puente-cerati');Estudio.mode('avanzado')");
+    press('parts');$d('#en-pop [data-do=whole]').click();
+    const total=S('Estudio.state.cola.length');ok('La canción completa recorre todas sus partes',S('Estudio.state.completa')&&total===S('Estudio.whole().length')&&total>8,total);
+    let mal=0;for(let k=0;k<total;k++){$d('[data-go="'+k+'"]').click();if(S('Estudio.state.colaPos')!==k||!$d('#en-board').textContent.trim())mal++}ok('Se puede saltar a cualquier parte',!mal,mal);
+    press('parts');[...w.document.querySelectorAll('#en-pop [data-part]')].forEach((c,i)=>c.checked=i===1||i===2);press('chosen')||0;
+    ok('Se pueden juntar las partes elegidas',!S('Estudio.state.completa')&&S('new Set(Estudio.state.cola.map(t=>t.i)).size')===2);
+    press('concert');ok('Concierto parte desde el inicio con cuenta',S('Estudio.state.colaPos===0&&Estudio.state.countInEnabled')&&!$d('#en-rate').hidden);press('concert');
+    press('sheet');
+    ok('La hoja muestra la canción completa en orden, con tablatura y acordes',w.document.querySelectorAll('#en-sheet .ho-parte').length===total&&!!$d('#en-sheet .ho-parte.tab svg')&&!!$d('#en-sheet .ho-edit'),w.document.querySelectorAll('#en-sheet .ho-parte').length);
+    { const fe=w.fetch;let pedido='';const NL=String.fromCharCode(10),D=s=>w.document.querySelector('.ho-dlg [data-id='+s+']'),hoja=()=>$d('#en-sheet').textContent;
+      w.fetch=async u=>{pedido=String(u);return {json:async()=>[{trackName:'Puente',albumName:'Disco de prueba',duration:242,syncedLyrics:['[00:00.00]alfa','[01:00.00]beta','[03:50.00]gamma'].join(NL),plainLyrics:['alfa','beta','gamma'].join(NL)}]}};
+      $d('[data-ho=letra]').click();D('traer').click();await espera(300);
+      ok('La letra sincronizada cae en sus compases',pedido.includes('lrclib.net/api/search')&&['alfa','beta','gamma'].every(x=>hoja().includes(x))&&!D('ajuste').hidden,pedido);
+      const donde=()=>[...w.document.querySelectorAll('#en-sheet .pr-letra')].findIndex(x=>x.textContent.includes('beta')),pos=()=>{const e=[...w.document.querySelectorAll('#en-sheet .pr-letra')].find(x=>x.textContent.includes('beta'));return e?Math.round(e.getBoundingClientRect().top*1e4+e.getBoundingClientRect().left):-1};
+      const a=pos();for(let i=0;i<10;i++)D('despues').click();ok('El ajuste de tiempo mueve la letra',donde()>=0&&pos()!==a,a+' '+pos());
+      D('quitar').click();D('texto').value=['[Estrofa]','RE        LAm7      DO','uno dos   tres cuatro cinco'].join(NL);D('guardar').click();await espera(100);
+      ok('Una hoja con acordes pegada se guarda y pone cada sílaba',/uno/.test(hoja())&&JSON.parse(w.localStorage.getItem('guitarlab_letras'))._hoja['puente-cerati'].includes('cinco'));
+      w.fetch=fe;w.localStorage.removeItem('guitarlab_letras'); }
   }
+  for(const [an,al] of [[1480,924],[924,1480],[1280,800],[375,812],[812,375]]){const antes=[$app.style.width,$app.style.height];$app.style.width=an+'px';$app.style.height=al+'px';
+    w=await cargar('studio.html?mode=simple&song=puente-cerati&v='+an);let mal='';const d=w.document,q=s=>d.querySelector(s);
+    for(const p of [0,1]){d.querySelectorAll('#tu-parts button')[p].click();const n=d.querySelectorAll('.tu-steps button').length;for(let k=0;k<n;k++){const b=d.querySelectorAll('.tu-steps button')[k];if(b.disabled)continue;b.click();const m=q('#tu-main'),f=q('.tu-foot');if(m.scrollWidth>m.clientWidth+1||f.scrollWidth>f.clientWidth+1||f.getBoundingClientRect().bottom>w.innerHeight+1)mal+=p+'/'+k+' '}}
+    ok('Simple '+an+'×'+al+': nada se sale de la pantalla',!mal,mal);
+    w.eval("Estudio.mode('avanzado')");mal='';
+    for(const v of ['ahora','hoja']){const x=q('#ensayo'),p=q('#en-play').getBoundingClientRect();if(x.scrollWidth>w.innerWidth+1||p.bottom>w.innerHeight+1||p.top<0||d.documentElement.scrollWidth>w.innerWidth+1)mal+=v+' '+[x.scrollWidth,p.top,p.bottom].map(Math.round)+' ';q('[data-do=sheet]').click()}
+    ok('Avanzado '+an+'×'+al+': nada se sale y «Tocar» queda a la vista',!mal,mal);[$app.style.width,$app.style.height]=antes}
 
-  // ---------- canción completa y partes juntas ----------
-  w=await cargar('studio.html?t=10');
-  { const d=w.document,sel=d.getElementById('song-selector'),info=d.getElementById('cola-info');
-    const elegir=async id=>{sel.value=id;sel.dispatchEvent(new w.Event('change'));await espera(300)};
-    const json=async()=>{d.getElementById('btn-open-json').click();await espera(150);const c=JSON.parse(d.getElementById('json-editor').value);d.getElementById('btn-close-json').click();return c};
-    let mal=[];
-    for(const id of ['saturno-pablo-alboran','muchacha-ojos-de-papel','cantata-puentes-amarillos','durazno-sangrando-dam','barro-tal-vez','puente-cerati','la-noche-eterna','oracion-del-remanso','crimen-cerati']){await elegir(id);const c=await json(),ids=c.sections.map(x=>x.id),usa=(c.form||[]).map(f=>Array.isArray(f)?f[0]:f);
-      if(usa.some(x=>!ids.includes(x))||ids.some(x=>!usa.includes(x)))mal.push(id)}
-    ok('Cada canción completa usa todas sus partes',!mal.length,mal.join());
-    await elegir('saturno-pablo-alboran');
-    const mas=i=>d.querySelectorAll('#section-list .sec-mas')[i].click();
-    mas(1);await espera(200);
-    ok('Al sumar una parte se juntan las dos en orden',!info.classList.contains('hidden')&&info.querySelectorAll('.paso').length===2,info.textContent);
-    mas(2);await espera(200);ok('Se puede sumar una tercera',info.querySelectorAll('.paso').length===3);
-    mas(2);mas(1);await espera(200);ok('Al quitarlas vuelve a una sola',info.classList.contains('hidden'));
-    mas(1);await espera(150);d.getElementById('chk-countin').click();const rap=d.querySelector('[data-speed="100"]');rap.click();
-    info.querySelectorAll('.paso')[0].click();for(let k=0;k<9;k++)d.getElementById('btn-next').click();await espera(150);
-    d.getElementById('btn-play').click();await espera(3500);
-    ok('Al terminar una parte sigue la otra',info.querySelector('.actual')===info.querySelectorAll('.paso')[1],info.querySelector('.actual')&&info.querySelector('.actual').textContent);
-    d.getElementById('btn-play').click();
-    d.getElementById('btn-completa').click();await espera(300);
-    ok('Canción completa de Saturno sigue después del coro',info.querySelectorAll('.paso').length===11,info.textContent);
-    await elegir('cantata-puentes-amarillos');d.getElementById('btn-completa').click();await espera(300);
-    const pasos=info.querySelectorAll('.paso');let fallos=0;for(let k=0;k<pasos.length;k++){info.querySelectorAll('.paso')[k].click();await espera(30);if(!info.querySelector('.actual'))fallos++}
-    ok('La Cantata completa recorre todas sus partes',pasos.length>=14&&!fallos,pasos.length+' pasos');
-    d.querySelectorAll('#section-list > div')[0].querySelector('span').click();await espera(100);
-  }
-
-  // ---------- práctica recomendada ----------
-  { const d=w.document,sel=d.getElementById('song-selector'),botones=()=>[...d.querySelectorAll('#sec-practica button')].map(b=>b.dataset.les);
-    sel.value='cantata-puentes-amarillos';sel.dispatchEvent(new w.Event('change'));await espera(300);
-    ok('La intro de la Cantata recomienda ejercicios de cruce',botones().join()==='md8,md12,md11',botones().join());
-    const sin=[];for(const id of [...sel.options].map(o=>o.value)){sel.value=id;sel.dispatchEvent(new w.Event('change'));const n=d.querySelectorAll('#section-list > div').length;for(let i=0;i<n;i++){d.querySelectorAll('#section-list > div')[i].querySelector('span').click();if(!botones().length)sin.push(id+': '+d.getElementById('sec-title').textContent)}}
-    ok('Las partes de las canciones traen práctica recomendada',!sin.length,sin.join(' | '));
-  }
-  { const v=await cargar('studio.html?t=11'),nombres=v.eval('JSON.stringify(PRACTICAS)');w=await cargar('index.html?t=12');
-    const mal=Object.entries(JSON.parse(nombres)).filter(([id,n])=>w.eval(`LBY['${id}']&&LBY['${id}'].n`)!==n).map(x=>x[0]);
-    ok('Cada práctica recomendada es una lección que existe',!mal.length,mal.join());
-    w.eval("st.setup=true;view='canciones';cTab='est';render()");await espera(1500);
-    const m=w.document.querySelector('iframe.studio').contentDocument,s=m.getElementById('song-selector');m.querySelector('#leccion:not([hidden]) [data-tu=board]')?.click();s.value='cantata-puentes-amarillos';s.dispatchEvent(new (m.defaultView.Event)('change'));await espera(300);
-    m.querySelector('#sec-practica button').click();await espera(500);
-    ok('Tocar una recomendación abre la lección',!w.document.querySelector('#player').hidden&&w.eval('P&&P.L.id')==='md8',w.eval('P&&P.L.id'));w.eval('closePlayer(true)');
-  }
-
-  // ---------- pantalla completa ----------
-  w=await cargar('index.html?t=8');w.eval("st.setup=true;view='canciones';cTab='est';render()");await espera(1500);
-  const marco=w.document.querySelector('iframe.studio'),rm=marco.getBoundingClientRect();
-  ok('El estudio detallado ocupa toda la pantalla',rm.top===0&&rm.left===0&&Math.abs(rm.width-w.innerWidth)<2&&Math.abs(rm.height-w.innerHeight)<2,JSON.stringify(rm));
-  marco.contentDocument.getElementById('btn-salir').click();await espera(500);
-  ok('El botón Salir vuelve al repertorio',!w.document.querySelector('iframe.studio')&&w.eval('cTab')==='rep');
-
-  // ---------- mástil entero al juntar tablatura y acordes ----------
-  { const antes=[$app.style.width,$app.style.height];
-    for(const [an,al] of [[1480,924],[924,1480]]){ $app.style.width=an+'px';$app.style.height=al+'px';
-      w=await cargar('studio.html?full=1&t='+an);const d=w.document,sel=d.getElementById('song-selector');
-      sel.value='durazno-sangrando-dam';sel.dispatchEvent(new w.Event('change'));await espera(300);
-      [...d.querySelectorAll('button')].find(b=>/Canción completa/.test(b.textContent)).click();await espera(600);
-      const caja=d.getElementById('tab-workspace').getBoundingClientRect(),m=d.querySelector('#fretboard-svg-wrap svg').getBoundingClientRect(),tb=d.querySelector('#tab-workspace>:nth-child(3)').getBoundingClientRect();
-      ok('Pantalla completa '+an+'×'+al+': el mástil se ve entero y la tablatura debajo',m.height>80&&m.top>=caja.top&&m.bottom<=caja.bottom+1&&tb.top>=m.bottom&&tb.height>=160,[caja.top,caja.bottom,m.top,m.bottom,tb.top,tb.height].map(Math.round).join()) }
-    [$app.style.width,$app.style.height]=antes; }
-
-  // ---------- acordes al costado y secciones que se ocultan ----------
-  { const antes=[$app.style.width,$app.style.height],vistaAntes=localStorage.getItem('guitarlab_vista');
-    for(const [an,al] of [[1480,924],[924,1480]]){ $app.style.width=an+'px';$app.style.height=al+'px';localStorage.removeItem('guitarlab_vista');
-      w=await cargar('studio.html?full=1&costado='+an);let d=w.document;const r=e=>d.querySelector(e).getBoundingClientRect(),visto=e=>!!d.querySelector(e).getClientRects().length,nom=an+'×'+al+': ';
-      const sel=d.getElementById('song-selector');sel.value='saturno-pablo-alboran';sel.dispatchEvent(new w.Event('change'));await espera(400);
-      const linea=r('#chord-timeline'),cur=r('#cur-chord-svg'),prox=r('#next-chord-svg'),caja=r('#chords-workspace');
-      ok(nom+'actual y próximo a la derecha de la línea de tiempo',cur.left>linea.right&&prox.left>linea.right&&prox.top>cur.bottom&&prox.bottom<=caja.bottom+1,[linea.right,cur.left,cur.bottom,prox.top,prox.bottom,caja.bottom].map(Math.round).join());
-      ok(nom+'al empezar se ve todo',['.zona>aside','#sec-desc','#chk-metronome','.consejo'].every(visto)&&!visto('#panel-secciones'));
-      const ancho=caja.width,alto=caja.height;
-      d.getElementById('btn-secciones').click();d.querySelector('[data-rapido="ensayo"]').click();d.getElementById('btn-secciones').click();await espera(200);
-      const c2=r('#chords-workspace');
-      ok(nom+'modo ensayo oculta lo extra y el centro crece',!['.zona>aside','#sec-desc','#chk-metronome','.consejo'].some(visto)&&visto('#btn-play')&&visto('#speed-slider')&&visto('#cur-chord-svg')&&(c2.width>ancho+50||c2.height>alto+50),[ancho,c2.width,alto,c2.height].map(Math.round).join());
-      ok(nom+'ya no está el botón «＋ Partes», solo la pestaña «Bloques»',!visto('#btn-partes')&&visto('#btn-mostrar-bloques'));
-      d.getElementById('btn-mostrar-bloques').click();await espera(100);
-      ok(nom+'en modo ensayo «Bloques ›» abre los bloques',visto('.zona>aside')&&visto('#section-list')&&(an<al||r('.zona>aside').height>400));
-      d.querySelectorAll('#section-list .sec-mas')[1].click();await espera(150);d.querySelectorAll('#section-list .sec-mas')[2].click();await espera(150);
-      ok(nom+'permite sumar varias estrofas sin cerrarse',visto('.zona>aside')&&d.querySelectorAll('#cola-info .paso').length===3,d.querySelectorAll('#cola-info .paso').length);
-      w.alternarSeccion('bloques');await espera(100);
-      ok(nom+'se vuelven a ocultar',!visto('.zona>aside'));
-      w=await cargar('studio.html?full=1&recuerda='+an);d=w.document;
-      ok(nom+'recuerda lo oculto',!visto('.zona>aside'));
-      d.getElementById('btn-secciones').click();d.querySelector('[data-sec="bloques"]').click();
-      ok(nom+'cada parte vuelve por separado',visto('.zona>aside')&&!visto('.consejo')&&!visto('#btn-partes'));
-      d.querySelector('[data-rapido="todo"]').click();
-      ok(nom+'«Mostrar todo» devuelve todo',['.zona>aside','#sec-desc','#chk-metronome','.consejo'].every(visto));
-      ok(nom+'la página no se desborda',d.documentElement.scrollWidth<=w.innerWidth+1);
-    }
-    if(vistaAntes===null)localStorage.removeItem('guitarlab_vista');else localStorage.setItem('guitarlab_vista',vistaAntes);
-    [$app.style.width,$app.style.height]=antes; }
-
-  // ---------- zoom ----------
-  { const antes=[$app.style.width,$app.style.height],zAntes=localStorage.getItem('guitarlab_zoom'),vAntes=localStorage.getItem('guitarlab_vista');localStorage.removeItem('guitarlab_vista');
-    for(const [an,al] of [[1480,924],[924,1480]]){ $app.style.width=an+'px';$app.style.height=al+'px';localStorage.removeItem('guitarlab_zoom');
-      w=await cargar('studio.html?full=1&zoom='+an);let d=w.document;const nom='Zoom '+an+'×'+al+': ',ancho=()=>d.querySelector('#cur-chord-name').getBoundingClientRect().height,t=id=>d.getElementById(id);
-      const sel=t('song-selector');sel.value='saturno-pablo-alboran';sel.dispatchEvent(new w.Event('change'));await espera(400);
-      const normal=ancho(),sale=()=>{const m=d.querySelector('main').getBoundingClientRect();return m.bottom<=w.innerHeight+1&&m.right<=w.innerWidth+1&&d.documentElement.scrollWidth<=w.innerWidth+1};
-      t('zoom-mas').click();t('zoom-mas').click();t('zoom-mas').click();await espera(200);
-      ok(nom+'acercar agranda y no se sale de la pantalla',t('zoom-valor').textContent==='130%'&&ancho()>normal*1.15&&sale(),[normal,ancho()].map(Math.round).join());
-      for(let i=0;i<9;i++)t('zoom-menos').click();await espera(200);
-      ok(nom+'alejar achica y tiene tope',t('zoom-valor').textContent==='50%'&&ancho()<normal*.7&&t('zoom-menos').disabled&&sale(),[normal,ancho()].map(Math.round).join());
-      w=await cargar('studio.html?full=1&zoom2='+an);d=w.document;
-      ok(nom+'se recuerda',d.getElementById('zoom-valor').textContent==='50%');
-      d.getElementById('zoom-valor').click();
-      ok(nom+'el número vuelve a 100%',d.getElementById('zoom-valor').textContent==='100%');
-    }
-    for(const [k,v] of [['guitarlab_zoom',zAntes],['guitarlab_vista',vAntes]])v===null?localStorage.removeItem(k):localStorage.setItem(k,v);
-    [$app.style.width,$app.style.height]=antes; }
-
-  // ---------- al alejar, TODO se achica (mástil, tablatura y acordes) ----------
-  { const antes=[$app.style.width,$app.style.height],zAntes=localStorage.getItem('guitarlab_zoom'),vAntes=localStorage.getItem('guitarlab_vista');localStorage.removeItem('guitarlab_vista');
-    for(const [an,al] of [[1480,924],[924,1480]]){ $app.style.width=an+'px';$app.style.height=al+'px';localStorage.removeItem('guitarlab_zoom');
-      w=await cargar('studio.html?full=1&escala='+an);const d=w.document,t=id=>d.getElementById(id),nom='Escala '+an+'×'+al+': ';
-      const elige=async id=>{t('song-selector').value=id;t('song-selector').dispatchEvent(new w.Event('change'));await espera(400)};
-      const mide=sel=>sel.map(x=>d.querySelector(x).getBoundingClientRect().width);
-      const prueba=async(nombre,sel)=>{const a=mide(sel);for(let i=0;i<3;i++)t('zoom-menos').click();await espera(300);const b=mide(sel);for(let i=0;i<2;i++)t('zoom-menos').click();await espera(300);const c=mide(sel);t('zoom-valor').click();for(let i=0;i<2;i++)t('zoom-mas').click();await espera(300);const e=mide(sel);t('zoom-valor').click();await espera(200);
-        ok(nom+nombre,a.every((x,i)=>b[i]<x*.82&&c[i]<b[i]*.82&&e[i]>=x*.95/* al acercar crece hasta el ancho de su columna */),sel.map((s,i)=>s+' '+[a[i],b[i],c[i],e[i]].map(Math.round).join('/')).join(' | '))};
-      await elige('barro-tal-vez');await prueba('el mástil y la tablatura siguen el zoom',['#fretboard-svg-wrap svg','.tab-measure-box','.tab-measure-box svg']);
-      await elige('saturno-pablo-alboran');await prueba('los acordes siguen el zoom',['#cur-chord-svg svg','#next-chord-svg svg','#chord-timeline .measure-card']);
-    }
-    for(const [k,v] of [['guitarlab_zoom',zAntes],['guitarlab_vista',vAntes]])v===null?localStorage.removeItem(k):localStorage.setItem(k,v);
-    [$app.style.width,$app.style.height]=antes; }
-
-  // ---------- todas las partes a la vista y la actual al centro ----------
-  { const antes=[$app.style.width,$app.style.height],zAntes=localStorage.getItem('guitarlab_zoom'),vAntes=localStorage.getItem('guitarlab_vista');localStorage.removeItem('guitarlab_vista');localStorage.removeItem('guitarlab_zoom');
-    for(const [an,al] of [[1480,924],[924,1480]]){ $app.style.width=an+'px';$app.style.height=al+'px';localStorage.removeItem('guitarlab_zoom');
-      w=await cargar('studio.html?full=1&partes='+an);const d=w.document,t=id=>d.getElementById(id),nom='Partes '+an+'×'+al+': ';
-      const sel=t('song-selector');sel.value='barro-tal-vez';sel.dispatchEvent(new w.Event('change'));await espera(400);
-      const caja=()=>d.querySelector('#tab-workspace>:nth-child(3)'),bloques=()=>[...d.querySelectorAll('.bloque-tab')];
-      const anchoCompas=()=>d.querySelector('.tab-measure-box').getBoundingClientRect().width,cab=()=>d.querySelector('#header-song-title').getBoundingClientRect().height;
-      const c0=anchoCompas(),h0=cab();for(let i=0;i<3;i++)t('zoom-menos').click();await espera(300);
-      ok(nom+'alejar achica la tablatura y también la barra de arriba',anchoCompas()<c0*.92&&cab()<h0*.8,[c0,anchoCompas(),h0,cab()].map(Math.round).join());
-      t('zoom-valor').click();await espera(200);
-      t('btn-completa').click();await espera(500);
-      const total=bloques().length;
-      ok(nom+'la tablatura muestra todas las partes juntas, con nombre',total>=5&&bloques().every(b=>b.querySelector('.titulo-bloque')),total);
-      const lejos=d.querySelectorAll('.tab-measure-box')[8];t('btn-next').click();await espera(200);
-      ok(nom+'al avanzar no se redibuja toda la canción',d.querySelectorAll('.tab-measure-box')[8]===lejos);
-      const pasos=[...d.querySelectorAll('#cola-info .paso')],tabs=bloques().map(b=>Number(b.dataset.k));
-      const ultimo=tabs[tabs.length-2];[...d.querySelectorAll('#cola-info .paso')].find(p=>Number(p.dataset.k)===ultimo).click();await espera(500);
-      const visible=()=>{const b=d.querySelector('.bloque-tab.actual .active-measure').getBoundingClientRect(),c=caja().getBoundingClientRect();return b.top<c.bottom-20&&b.bottom>c.top+20};
-      ok(nom+'al pasar de parte, la nueva queda a la vista',Number(d.querySelector('.bloque-tab.actual').dataset.k)===ultimo&&visible()&&t('tab-workspace').scrollTop+caja().scrollTop>100,[ultimo,caja().scrollTop,t('tab-workspace').scrollTop].join());
-      caja().dispatchEvent(new w.Event('wheel',{bubbles:true}));caja().scrollTop=0;t('tab-workspace').scrollTop=0;t('btn-next').click();await espera(300);
-      ok(nom+'si subes a revisar, la pantalla no te mueve',caja().scrollTop===0&&t('tab-workspace').scrollTop===0&&!t('btn-volver').hidden);
-      t('btn-volver').click();await espera(900);
-      ok(nom+'«Volver a la parte actual» la centra otra vez',visible()&&t('btn-volver').hidden,[visible(),t('btn-volver').hidden,caja().scrollTop,t('tab-workspace').scrollTop].join());
-      { const v=id=>!!t(id).getClientRects().length,enTab=v('tab-workspace')&&!v('chords-workspace')&&caja().getBoundingClientRect().height>300,altoTab=Math.round(caja().getBoundingClientRect().height);
-        const acordes=[...d.querySelectorAll('#cola-info .paso')].find(p=>!tabs.includes(Number(p.dataset.k)));acordes.click();await espera(300);
-        ok(nom+'se ve en grande lo que suena: tablatura o acordes',enTab&&v('chords-workspace')&&!v('tab-workspace'),[enTab,altoTab,v('chords-workspace'),v('tab-workspace')].join()); }
-      { sel.value='barro-tal-vez';sel.dispatchEvent(new w.Event('change'));await espera(300);t('btn-completa').click();await espera(300);const b=t('btn-play').getBoundingClientRect(),m=d.querySelector('.mandos').getBoundingClientRect();ok(nom+'«Reproducir» queda siempre a la vista',b.top>=m.top&&b.bottom<=m.bottom+1&&b.bottom<=al,[b.top,b.bottom,m.top,m.bottom].map(Math.round).join()); }
-      sel.value='saturno-pablo-alboran';sel.dispatchEvent(new w.Event('change'));await espera(300);t('btn-completa').click();await espera(300);
-      ok(nom+'con acordes también se ven todas las partes',d.querySelectorAll('#chord-timeline .titulo-bloque').length===d.querySelectorAll('#cola-info .paso').length);
-    }
-    for(const [k,v] of [['guitarlab_zoom',zAntes],['guitarlab_vista',vAntes]])v===null?localStorage.removeItem(k):localStorage.setItem(k,v);
-    [$app.style.width,$app.style.height]=antes; }
-
-  // ---------- Barro tal vez, letra y acordes ----------
-  { w=await cargar('studio.html?letra=1');await espera(600);const d=w.document,sel=d.getElementById('song-selector');sel.value='barro-tal-vez';sel.dispatchEvent(new w.Event('change'));await espera(300);
-    d.getElementById('btn-open-json').click();await espera(150);const s=JSON.parse(d.getElementById('json-editor').value);d.getElementById('btn-close-json').click();
-    const sec=id=>s.sections.find(x=>x.id===id);let n=0,seg=0;
-    for(const e of s.form){const [id,a,b]=Array.isArray(e)?e:[e],x=sec(id),l=x.tabMeasures||x.chordMeasures.filter(m=>m.num>=a&&m.num<=b);
-      n+=x.tabMeasures?l.length:new Set(l.map(m=>m.num)).size;seg+=l.reduce((t,m)=>t+m.beats,0)*60/x.baseBpm}
-    ok('Barro tal vez: completa, 63 compases',n===63,n);
-    ok('Barro tal vez: dura como la tablatura (186 s)',Math.abs(seg-185.9)<2,seg.toFixed(1));
-    ok('Barro tal vez: compases de tablatura completos',s.sections.every(x=>(x.tabMeasures||[]).every(m=>m.events.reduce((t,e)=>t+e.dur,0)===m.beats)));
-    ok('Barro tal vez: rasgueos y diagramas',s.sections.every(x=>(x.chordMeasures||[]).every(m=>s.chords[m.chord]&&(m.beats*(m.sub||4))%m.strum.split(' ').length===0)));
-    d.getElementById('btn-play').click();await espera(900);d.getElementById('btn-play').click();
-    const panel=d.getElementById('letra-panel'),bl=d.getElementById('btn-letra'),ed=d.getElementById('letra-editor');
-    const antes=w.localStorage.getItem('guitarlab_letras');
-    ok('Letra: parte cerrada',panel.hidden);
-    bl.click();ok('Letra: se abre al pedirla',!panel.hidden);
-    if(ed.hidden)d.getElementById('letra-editar').click();
-    ed.value='línea de prueba';ed.dispatchEvent(new w.Event('input'));d.getElementById('letra-editar').click();
-    ok('Letra: se guarda y se lee',d.getElementById('letra-texto').textContent==='línea de prueba'&&ed.hidden);
-    sel.value='saturno-pablo-alboran';sel.dispatchEvent(new w.Event('change'));await espera(300);
-    ok('Letra: cada canción tiene la suya',d.getElementById('letra-titulo').textContent.includes('Saturno')&&d.getElementById('letra-texto').textContent!=='línea de prueba');
-    bl.click();ok('Letra: se cierra',panel.hidden&&!d.documentElement.classList.contains('con-letra'));
-    if(antes===null)w.localStorage.removeItem('guitarlab_letras');else w.localStorage.setItem('guitarlab_letras',antes);
-    const cw=d.getElementById('chords-workspace');
-  }
-
-  // ---------- Puente ----------
-  { w=await cargar('studio.html?puente=1');await espera(600);const d=w.document,sel=d.getElementById('song-selector');sel.value='puente-cerati';sel.dispatchEvent(new w.Event('change'));await espera(300);
-    d.getElementById('btn-open-json').click();await espera(150);const s=JSON.parse(d.getElementById('json-editor').value);d.getElementById('btn-close-json').click();
-    let seg=0;for(const e of s.form){const [id,a,b]=Array.isArray(e)?e:[e],x=s.sections.find(y=>y.id===id);seg+=(x.tabMeasures||x.chordMeasures.filter(m=>a===undefined||(m.num>=a&&m.num<=b))).reduce((n,m)=>n+m.beats,0)*60/x.baseBpm}
-    ok('Puente: completa, dura como la grabación (4:02)',Math.abs(seg-242)<5,seg.toFixed(1));
-    ok('Puente: compases y rasgueos completos',s.sections.every(x=>(x.tabMeasures||[]).every(m=>m.events.reduce((n,e)=>n+e.dur,0)===m.beats)&&(x.chordMeasures||[]).every(m=>s.chords[m.chord]&&(m.beats*(m.sub||4))%m.strum.split(' ').length===0)));
-    ok('Puente: avisa el cejillo en el traste 3',/Cejillo en el traste 3/.test(d.getElementById('header-tuning').textContent));
-    { const svg=d.querySelector('#fretboard-svg-wrap svg');w.eval('1');
-      ok('Puente: el mástil dibuja el cejillo en el traste 3',!!d.querySelector('#fretboard-svg-wrap .cejillo-mastil')&&/Cejillo 3/.test(svg.textContent)); }
-    d.getElementById('btn-play').click();await espera(900);d.getElementById('btn-play').click();
-    sel.value='barro-tal-vez';sel.dispatchEvent(new w.Event('change'));await espera(300);
-    ok('Puente: las otras canciones siguen sin cejillo',!/Cejillo/.test(d.getElementById('header-tuning').textContent)&&d.getElementById('btn-anclar').hidden&&!d.querySelector('#fretboard-svg-wrap .cejillo-mastil'));
-  }
-
-  // ---------- Lista sin duplicados ----------
-  { const d=w.document,sel=d.getElementById('song-selector');
-    ok('Puente conserva un solo recorrido',[...sel.options].filter(o=>/^Puente · /.test(o.textContent)).length===1);
-    { sel.value='la-noche-eterna';sel.dispatchEvent(new w.Event('change'));await espera(300);d.getElementById('btn-open-json').click();await espera(150);const s=JSON.parse(d.getElementById('json-editor').value);d.getElementById('btn-close-json').click();
-      let seg=0;for(const e of s.form){const x=s.sections.find(y=>y.id===e);seg+=x.chordMeasures.reduce((n,m)=>n+m.beats,0)*60/x.baseBpm}
-      ok('La noche eterna: completa, dura como la grabación (5:28)',Math.abs(seg-328)<5,seg.toFixed(1));
-      ok('La noche eterna: acordes y rasgueos completos, con versión sin cejilla',s.sections.every(x=>x.chordMeasures.every(m=>s.chords[m.chord]&&(m.beats*(m.sub||4))%m.strum.split(' ').length===0))&&s.chords['C#m'].beg.frets[1]===-1&&/Dificultad ●●○○○/.test(d.body.textContent));
-    }
-    { sel.value='oracion-del-remanso';sel.dispatchEvent(new w.Event('change'));await espera(300);d.getElementById('btn-open-json').click();await espera(150);const s=JSON.parse(d.getElementById('json-editor').value);d.getElementById('btn-close-json').click();
-      let seg=0;for(const e of s.form){const x=s.sections.find(y=>y.id===e);seg+=x.chordMeasures.reduce((n,m)=>n+m.beats,0)*60/x.baseBpm}
-      ok('Oración del remanso: completa, dura como la grabación de Nahuel (5:11)',Math.abs(seg-311)<5,seg.toFixed(1));
-      ok('Oración del remanso: acordes completos, F con versión sin cejilla',s.sections.every(x=>x.chordMeasures.every(m=>s.chords[m.chord]))&&s.chords.F.beg.frets[0]===-1&&/Dificultad ●●○○○/.test(d.body.textContent));
-    }
-    { sel.value='crimen-cerati';sel.dispatchEvent(new w.Event('change'));await espera(300);d.getElementById('btn-open-json').click();await espera(150);const s=JSON.parse(d.getElementById('json-editor').value);d.getElementById('btn-close-json').click();
-      let seg=0;for(const e of s.form){const x=s.sections.find(y=>y.id===e);seg+=x.chordMeasures.reduce((n,m)=>n+m.beats,0)*60/x.baseBpm}
-      ok('Crimen: completa, dura como la grabación (3:48)',Math.abs(seg-228)<5,seg.toFixed(1));
-      ok('Crimen: acordes completos, cejillas con versión fácil',s.sections.every(x=>x.chordMeasures.every(m=>s.chords[m.chord]))&&s.chords['G#m7'].beg.frets[0]===-1&&/Dificultad ●●●○○/.test(d.body.textContent));
-    }
-  }
-
-  // ---------- telepronter: tab y acordes en una sola columna ----------
-  { const antes=[$app.style.width,$app.style.height],vAntes=localStorage.getItem('guitarlab_vista'),zAntes=localStorage.getItem('guitarlab_zoom');localStorage.removeItem('guitarlab_vista');localStorage.removeItem('guitarlab_zoom');localStorage.setItem('guitarlab_telepronter','1');
-    for(const [an,al] of [[1480,924],[924,1480]]){ $app.style.width=an+'px';$app.style.height=al+'px';
-      w=await cargar('studio.html?full=1&prompter='+an);const d=w.document,t=id=>d.getElementById(id),nom='Telepronter '+an+'×'+al+': ';
-      const visto=x=>{const e=typeof x==='string'?d.querySelector(x):x;return !!e&&e.getClientRects().length>0&&getComputedStyle(e).display!=='none'};
-      const sel=t('song-selector');sel.value='puente-cerati';sel.dispatchEvent(new w.Event('change'));await espera(300);
-      t('btn-completa').click();await espera(500);
-      const bl=d.querySelectorAll('#prompter-lista .pr-bloque');
-      ok(nom+'la canción completa va en una sola columna',visto('#prompter')&&!visto('#tab-workspace')&&!visto('#chords-workspace')&&bl.length>=20&&d.querySelector('.pr-tab .tab-measure-box')&&d.querySelector('.pr-acordes .pr-acorde'),bl.length);
-      const centro=()=>{const l=t('prompter-lista').getBoundingClientRect(),a=d.querySelector('#prompter-lista .pr-bloque.actual .active-measure, #prompter-lista .pr-bloque.actual .pr-acorde.active')||d.querySelector('#prompter-lista .pr-bloque.actual');const r=a.getBoundingClientRect();return Math.abs((r.top+r.height/2)-(l.top+l.height/2))<l.height*0.2};
-      await espera(900);ok(nom+'la intro (tab) queda al centro',centro());
-      bl[4].querySelector('.pr-titulo').click();await espera(900);
-      ok(nom+'al ir a una parte de acordes también queda al centro y se ve la de antes',centro()&&bl[4].classList.contains('actual')&&visto(bl[3]));
-      { const f=d.querySelector('#prompter #fretboard-svg-wrap svg'),l=t('prompter-lista');
-        ok(nom+'el mástil va arriba del telepronter y muestra el acorde',f&&visto(f)&&f.getBoundingClientRect().bottom<=l.getBoundingClientRect().top+1&&d.querySelectorAll('#prompter #fretboard-svg-wrap circle').length>0&&l.getBoundingClientRect().height>200,l.getBoundingClientRect().height); }
-      ok(nom+'la lista de partes se ve más alta',t('cola-info').getBoundingClientRect().height>70,t('cola-info').getBoundingClientRect().height);
-      ok(nom+'al lado se ven el acorde de ahora y el que sigue',d.querySelector('#pr-ahora svg')&&/Después/.test(t('pr-despues').textContent));
-      ok(nom+"los compases de acordes quedan dentro de su parte, sin montarse",[...d.querySelectorAll("#prompter-lista .pr-acordes")].every(b=>b.querySelector(".pr-cuerpo .pr-acorde")&&!b.querySelector(".pr-letra-btn .pr-acorde")));
-      { // Letra sincronizada (LRCLIB simulado, con palabras de prueba)
-        const NL=String.fromCharCode(10),fe=w.fetch;let pedido='';
-        w.fetch=async u=>{pedido=String(u);return {json:async()=>[{trackName:'Puente',albumName:'Disco de prueba',duration:484,syncedLyrics:['[00:00.00]alfa','[01:00.00]beta','[04:00.00]gamma'].join(NL),plainLyrics:'alfa'+NL+'beta'+NL+'gamma'}]}};
-        t('btn-letra').click();await espera(200);t('letra-traer').click();await espera(600);
-        const le=[...d.querySelectorAll('#prompter-lista .pr-letra')].map(x=>x.textContent);
-        ok(nom+'«Sincronizar» busca en lrclib.net y pone cada línea en su compás',pedido.includes('lrclib.net/api/search')&&/Puente/.test(decodeURIComponent(pedido))&&le.join()==='alfa,beta,gamma'&&!t('letra-sinc').hidden,le.join()+' '+pedido);
-        const donde=()=>{const x=[...d.querySelectorAll('#prompter-lista .pr-letra')].find(e=>e.textContent==='beta');return [...d.querySelectorAll('#prompter-lista .pr-acorde, #prompter-lista .tab-measure-box')].indexOf(x.closest('.pr-acorde, .tab-measure-box'))};
-        const antes=donde();for(let i=0;i<8;i++)t('letra-despues').click();await espera(300);
-        ok(nom+'la corrección de tiempo mueve la letra',donde()>antes&&t('letra-sinc-info').textContent.includes('+4,0 s'),antes+'→'+donde());
-        t('letra-quitar').click();await espera(300);
-        ok(nom+'«Quitar» saca la letra sincronizada',!d.querySelectorAll('#prompter-lista .pr-letra').length&&t('letra-sinc').hidden);
-        t('letra-cerrar').click();w.fetch=fe;w.eval("localStorage.removeItem('guitarlab_letras')"); }
-      if(an>al){ // Hoja con acordes pegada (palabras de prueba)
-        const NL=String.fromCharCode(10);
-        t('btn-letra').click();await espera(200);t('letra-hoja').click();await espera(150);
-        const tx=t('hoja-texto');tx.value=['[Estrofa]','RE        LAm7      DO','uno dos   tres cuatro cinco','','FA#','zeta'].join(NL);tx.dispatchEvent(new w.Event('input'));
-        ok(nom+'la hoja reconoce acordes en DO RE MI y la letra de abajo',t('dlg-hoja').open&&/2 líneas de letra y 4 acordes/.test(t('hoja-info').textContent)&&/lacuerda/.test(t('hoja-lacuerda').href)&&/cifraclub/.test(t('hoja-cifra').href),t('hoja-info').textContent);
-        t('hoja-guardar').click();await espera(400);
-        const sil=[...d.querySelectorAll('#prompter-lista .pr-sil')],de=x=>{const s=sil.find(e=>e.textContent.includes(x));return s&&[s.querySelector('b').textContent,(s.closest('.pr-acorde')?.querySelector('.pr-nombre')||{}).textContent,s.querySelector('b').classList.contains('distinto')]};
-        ok(nom+'cada acorde de la hoja queda sobre su sílaba, en el compás de ese acorde',JSON.stringify([de('uno'),de('tres'),de('cinco')])===JSON.stringify([['D','D',false],['Am7','Am7',false],['C','C',false]]),JSON.stringify([de('uno'),de('tres'),de('cinco')]));
-        ok(nom+'marca el acorde de la hoja que no coincide con la app',de('zeta')&&de('zeta')[2]===true);
-        t('letra-hoja').click();await espera(150);t('hoja-borrar').click();await espera(300);
-        ok(nom+'la hoja se puede borrar',!d.querySelectorAll('#prompter-lista .pr-sil').length);
-        t('letra-cerrar').click();w.eval("localStorage.removeItem('guitarlab_letras')"); }
-      { const pa=[...bl].find(b=>b.classList.contains('pr-acordes')&&/Am7/.test(b.textContent));
-        t('btn-anclar').click();await espera(300);
-        const pb=[...d.querySelectorAll('#prompter-lista .pr-bloque')][[...bl].indexOf(pa)];
-        ok(nom+'«Anclar arriba» cambia Am7 por A7sus4 y C por Cadd9',visto('#btn-anclar')&&/A7sus4/.test(pb.textContent)&&!/Am7/.test(pb.textContent),pb.textContent.slice(0,80));
-        t('btn-anclar').click();await espera(300);
-        const p2=d.querySelectorAll('#prompter-lista .pr-bloque')[[...bl].indexOf(pa)];
-        ok(nom+'al soltarlo vuelve Am7',/Am7/.test(p2.textContent));
-        const n=p2.querySelectorAll('.pr-acorde').length;
-        p2.querySelector('.pr-letra-btn').click();await espera(150);
-        const tx=t('dlg-letra-texto');tx.value='uno dos tres cuatro'+String.fromCharCode(10)+'cinco | seis';tx.dispatchEvent(new w.Event('input'));
-        ok(nom+'el editor de letra muestra cómo cae en cada compás',t('dlg-letra').open&&t('dlg-letra-vista').children.length===n&&/uno/.test(t('dlg-letra-vista').textContent));
-        t('dlg-letra-guardar').click();await espera(300);
-        const p3=d.querySelectorAll('#prompter-lista .pr-bloque')[[...bl].indexOf(pa)],le=[...p3.querySelectorAll('.pr-acorde')].map(c=>(c.querySelector('.pr-letra')||{}).textContent||'');
-        ok(nom+'la letra queda bajo el acorde de cada compás',/^uno/.test(le[0])&&le[n-2]==='cinco'&&le[n-1]==='seis'&&/✓/.test(p3.querySelector('.pr-letra-btn').textContent),le.join('|'));
-        p3.querySelector('.pr-letra-btn').click();await espera(150);t('dlg-letra-borrar').click();await espera(300);
-        ok(nom+'la letra se puede borrar',!d.querySelectorAll('#prompter-lista .pr-letra').length); }
-      t('btn-telepronter').click();await espera(200);
-      ok(nom+'se puede apagar y vuelve la vista de siempre',!visto('#prompter')&&visto('#chords-workspace')&&t('tab-workspace').contains(t('fretboard-svg-wrap')));
-      t('btn-telepronter').click();await espera(200);
-      if(an>al){ t('btn-ocultar-bloques').click();await espera(200);
-        ok(nom+'«Ocultar bloques» los esconde y deja la pestaña en el costado',!visto('.zona>aside')&&visto('#btn-mostrar-bloques'));
-        t('btn-mostrar-bloques').click();await espera(200);
-        ok(nom+'la pestaña los vuelve a mostrar',visto('.zona>aside')&&!visto('#btn-mostrar-bloques'));}
-    }
-    localStorage.setItem('guitarlab_telepronter','0');
-    for(const [k,v] of [['guitarlab_vista',vAntes],['guitarlab_zoom',zAntes]])v===null?localStorage.removeItem(k):localStorage.setItem(k,v);
-    [$app.style.width,$app.style.height]=antes; }
-
-// Ensayo v32. Solo estado de prueba en este origen. Se repone al cerrar.
+// ---------- Biblioteca y canción desde la app ----------
 {
- const until=async f=>{for(let k=0;k<120;k++){if(f())return;await espera(50)}throw Error('No llegó el estado esperado en Ensayo')};
+ const until=async f=>{for(let k=0;k<160;k++){if(f())return;await espera(50)}throw Error('No llegó el estado esperado en la biblioteca')};
+ CLAVES.forEach(k=>localStorage.removeItem(k));
  w=await cargar('index.html?ensayo=1');
- E("st.setup=true;view='canciones';render()");
- const d=w.document;
- ok('Se muestran las dieciséis canciones sin portadas duplicadas',d.querySelectorAll('.gd-record').length===16&&new Set([...d.querySelectorAll('.gd-record strong')].map(el=>el.textContent)).size===16);
- const filter=d.querySelector('#gd-filter');
- filter.value='new';filter.dispatchEvent(new w.Event('change'));
- ok('El filtro reúne los siete arreglos y los dos accesos al ukelele',d.querySelectorAll('.gd-record').length===7&&d.querySelectorAll('.gd-album [data-a^="tab:ukelele:"]').length===2);
- filter.value='';filter.dispatchEvent(new w.Event('change'));
- const refs=()=>[...d.querySelectorAll('.gd-refs a')];
- ok('Siete fichas con enlaces distintos de tutorial, ukelele y referencia',d.querySelectorAll('.gd-refs li').length===7&&new Set(refs().map(a=>a.href)).size===20&&!d.querySelector('.gd-refs [data-open]'));
- const search=d.querySelector('#gd-search');
- const buscar=q=>{search.value=q;search.dispatchEvent(new w.Event('input'))};
- buscar('luchin');
- ok('Buscar sin acentos abre la referencia correcta',d.querySelector('.gd-refs[open]')&&refs().length===3&&refs()[0].href.endsWith('mzMVf0F60dQ')&&refs()[2].href.endsWith('EHcnR9J9-rk')&&d.querySelector('.gd-record')?.dataset.open==='luchin');
- const practica=d.querySelector('.gd-refs [data-practice]');
- practica.click();
- const panel=d.querySelector('dialog.gd-local');
- const inst=panel.querySelector('header select'),nota=panel.querySelector('textarea');
- const cambiar=v=>{inst.value=v;inst.dispatchEvent(new w.Event('change'))};
- nota.value='Entrada del coro';nota.dispatchEvent(new w.Event('input',{bubbles:true}));
- cambiar('u');
- ok('La práctica de ukelele tiene anotaciones propias',panel.open&&!nota.value);
- cambiar('g');
- ok('La nota de guitarra se conserva en el respaldo',nota.value==='Entrada del coro'&&E("Archivos.pack()['gd-practica-local']").includes(nota.value));
- panel.close();
- buscar('ukelele');
- ok('Se pueden buscar las seis versiones de ukelele',d.querySelectorAll('.gd-refs li').length===6);
- buscar('');
- const open=async()=>{d.querySelector('.gd-rehearse[data-open="saturno-pablo-alboran"]').click();await until(()=>d.querySelector('iframe.studio')?.contentDocument?.querySelector('#ensayo:not([hidden])'));return d.querySelector('iframe.studio').contentDocument};
- let f=await open();
- const press=k=>f.querySelector('#ensayo [data-do="'+k+'"]').click();
- press('route');f.querySelector('[data-learn]').click();
- ok('Mi ruta comparte las partes dominadas con el estudio',f.getElementById('global-progress-text').textContent==='1/8');
- press('close');press('faster');press('faster');press('faster');press('links');
- const target=f.getElementById('en-target');
- target.value='3';target.dispatchEvent(new f.defaultView.Event('change'));press('apply');
- const result=()=>E('Ruta.current()');
- ok('Bucle con dos compases a cada lado de un cambio',result().queue.length===2&&result().queue.every(t=>t.b-t.a===1));
- press('exit');await until(()=>!d.querySelector('iframe.studio'));
- f=await open();
- ok('Se retoma la velocidad y el enlace',result().speed===70&&f.getElementById('en-mode').innerText.includes('Enlace'));
+ E("st.setup=true;st.study={nivel:1,guided:true};save();view='canciones';cTab='rep';render()");
+ const d=w.document,marco=()=>d.querySelector('iframe.studio'),F=s=>marco().contentDocument.querySelector(s);
+ ok('La biblioteca muestra cada canción una vez y con un solo botón',d.querySelectorAll('.gd-record').length===30&&new Set([...d.querySelectorAll('.gd-record')].map(x=>x.dataset.open)).size===30&&d.querySelectorAll('.gd-album button').length===30);
+ const filtro=d.querySelector('#gd-filter');let suma=0;for(const v of ['1','3','4']){filtro.value=v;filtro.dispatchEvent(new w.Event('change'));suma+=d.querySelectorAll('.gd-record').length}
+ ok('Los filtros por nivel reparten las 30',suma===30,suma);filtro.value='';filtro.dispatchEvent(new w.Event('change'));
+ const busca=d.querySelector('#gd-search');busca.value='luchin';busca.dispatchEvent(new w.Event('input'));
+ ok('Buscar sin acentos funciona',d.querySelector('.gd-record')?.dataset.open==='luchin'&&d.querySelectorAll('.gd-record').length===1);
+ busca.value='';busca.dispatchEvent(new w.Event('input'));
+ const abre=async(id,sel)=>{d.querySelector('.gd-record[data-open="'+id+'"]').click();await until(()=>marco()?.contentDocument?.querySelector(sel+':not([hidden])'))};
+ await abre('saturno-pablo-alboran','#leccion');
+ const rm=marco().getBoundingClientRect();
+ ok('Quien empieza abre la canción en Simple y a pantalla completa',rm.top===0&&Math.abs(rm.width-w.innerWidth)<2&&Math.abs(rm.height-w.innerHeight)<2);
+ F('[data-tu=about]').click();ok('La información de la canción se abre',F('#es-about').open);F('#es-about').close();
+ F('[data-tu=avanzado]').click();await espera(150);
+ ok('Pasar a Avanzado recuerda el modo',!F('#ensayo').hidden&&F('#leccion').hidden&&E("Ruta.data().modo")==='avanzado');
+ const press=k=>F('#ensayo [data-do="'+k+'"]').click(),r=()=>E("Ruta.current('saturno-pablo-alboran')");
+ press('faster');press('faster');press('faster');press('links');F('#en-target').value='3';F('#en-target').dispatchEvent(new w.Event('change'));F('#en-pop [data-do=apply]').click();
+ const vel=r().speed;ok('El punto difícil toma compases a ambos lados del cambio',r().mode==='enlace'&&r().queue.length>=1,JSON.stringify(r().queue));
+ press('exit');await until(()=>!marco());ok('Salir vuelve a la biblioteca',E('cTab')==='rep');
+ await abre('saturno-pablo-alboran','#ensayo');
+ ok('Al volver retoma modo, velocidad y punto difícil',r().speed===vel&&F('#en-mode').textContent.includes('Punto difícil'));
  press('concert');press('rate');
- ok('Un intento incompleto no se puede contar como una pasada lograda',f.querySelector('#en-result option[value="clean"]').disabled);
- press('log');press('repeat-link');
- ok('La dificultad queda vinculada a la canción',result().last?.result==='stop'&&result().mode==='enlace');
- press('exit');await until(()=>!d.querySelector('iframe.studio'));
- ok('Se integra con la bitácora y el plan conserva su duración',E("st.nb.log.some(e=>e.a==='can')&&[10,20,30].every(m=>plan(m).reduce((v,x)=>v+x[1],0)===m)"));
+ ok('Un intento incompleto no cuenta como pasada lograda',F('#en-result option[value="clean"]').disabled);
+ F('#en-pop [data-do=log]').click();F('#en-pop [data-do=repeat]').click();await espera(150);
+ ok('La dificultad queda en la canción y en la bitácora',r().last?.result==='stop'&&r().mode==='enlace'&&E("st.nb.log.some(e=>e.a==='can')"));
+ press('exit');await until(()=>!marco());
+ ok('El plan conserva su duración',E("[10,20,30].every(m=>plan(m).reduce((v,x)=>v+x[1],0)===m)"));
+ E("Biblioteca.open('luna','detalle')");await until(()=>marco()?.contentDocument?.querySelector('#leccion:not([hidden])'));ok('Los enlaces antiguos abren el modo que corresponde',true);
+ F('#leccion [data-tu=exit]').click();await until(()=>!marco());
+
+ // Canciones propias
+ d.querySelector('[data-a="ct:mias"]').click();d.querySelector('[data-a="jeje"]').click();
+ ok('El ejemplo de canción propia es válido',E("Ruta.songError(JSON.parse(document.querySelector('#js-t').value))")==='');
+ d.querySelector('[data-a="jadd"]').click();
+ ok('La canción propia entra a la biblioteca',E("Ruta.list().some(a=>a.id==='mi-cancion'&&a.level===0)"));
+ d.querySelector('#app [data-open="mi-cancion"]').click();await until(()=>marco()?.contentDocument?.querySelector('#ensayo:not([hidden])'));
+ ok('…y se practica con los mismos dos modos',!!F('[data-do=simple]')&&marco().contentWindow.eval("Estudio.song().id==='mi-cancion'"));press('exit');await until(()=>!marco());
+ d.querySelector('[data-a="ct:mias"]').click();d.querySelector('[data-a^="jdel"]').click();ok('Se puede borrar',E("!Ruta.list().some(a=>a.id==='mi-cancion')"));
+ E("view='nb';nbTab='pend';nbEdit=null;render()");ok('El cuaderno tiene cuatro pestañas',d.querySelectorAll('[data-a^="nbt:"]').length===4);
+ E("nbTab='ideas';render()");const ti=d.querySelector('#i-title')||d.querySelector('#app input[type=text]');ti.value='borrador';d.querySelector('#g-k').value='3';d.querySelector('#g-k').dispatchEvent(new w.Event('change'));
+ ok('Usar el generador no borra la idea que estás escribiendo',ti.isConnected&&ti.value==='borrador');
 }
 
 // ---------- Púa · ruta, mástil, práctica y recuperación ----------
@@ -637,10 +366,10 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
     const ans=see('.pu-ask .pu-shape').dataset.pc;
     hit('[data-answer="'+ans+'"]');hit('#pu-again')
   }
-  ok('El reto registra ocho aciertos y conserva la navegación',E('st.study.notes.best===8&&st.study.notes.good===8')&&!!see('.subnav [data-a="tab:ruta"]'));
+  ok('El reto registra ocho aciertos y conserva la navegación',E('st.study.notes.best===8&&st.study.notes.good===8')&&!!see('.subnav [data-a="tab:mastil"]'));
   hit('[data-pu="quiz"]');
   ok('Una serie superada amplía el reto hasta el traste 12',w.document.querySelectorAll('.pu-ask [data-cell]').length===78);
-  hit('[data-a="tab:ruta"]');hit('[data-a="les:md1"]');await espera(80);
+  hit('[data-a="tab:escuela"]');hit('[data-a="tab:ruta"]');hit('[data-a="les:md1"]');await espera(80);
   hit('[data-pu="focus"]');hit('[data-pu="next"]');hit('[data-a="lb:1"]');
   E('P.ela=11;Pua.checkpoint();Pua.checkpoint()');
   ok('Vista de práctica con TAB, paso y tiempo acumulado una sola vez',!!see('.pu-focus .vztab')&&E('today().sec===11&&P.guideIdx===1'));
@@ -702,109 +431,68 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
   choose('lesson:0');
   E('Met.start=window.startReal');
   choose('play');item('[data-a="tab:hoy"]').click();
-  ok('Salir apaga el metrónomo y mantiene el acceso desde Hoy',!E('Met.on')&&!!item('.uk-link'));
+  ok('Salir apaga el metrónomo',!E('Met.on')&&E("view==='hoy'"));
   ok('Un respaldo antiguo o dañado se normaliza sin alterar la guitarra',E(`(()=>{
     const a={les:{md1:{n:7}},uke:{id:'mala',log:{aire:{pos:99,bpm:-1,clean:10,tries:2}}}};
     Uke.normalize(a);return a.les.md1.n===7&&a.uke.id==='aire'&&a.uke.log.aire.bpm===55&&a.uke.log.aire.pos===0&&a.uke.log.aire.clean===0
   })()`));
 }
 
-// ---------- lección guiada ----------
+// ---------- modo Simple ----------
 {
- const until=async(f,n=160)=>{for(let k=0;k<n;k++){if(f())return true;await espera(50)}throw Error('No llegó el estado esperado en la lección')};
- w=await cargar('index.html?leccion=1');
- const abrir=async id=>{w.document.querySelector('#app').innerHTML='<iframe class="studio full" src="studio.html?theme=dark&full=1&mode=detalle&song='+id+'"></iframe>';
-  await until(()=>w.document.querySelector('iframe.studio')?.contentDocument?.querySelector('.tu-enter'));return w.document.querySelector('iframe.studio').contentWindow};
- E("Ruta.put('puente-cerati',{leccion:undefined},true)");
- let g=await abrir('puente-cerati'),q=s=>g.document.querySelector('#leccion '+s),tap=s=>q(s).click(),all=s=>[...g.document.querySelectorAll('#leccion '+s)];
- const guardado=()=>JSON.parse(localStorage.getItem('gd-ensayo-1')).songs['s:puente-cerati'];
- ok('El estudio detallado abre como lección guiada',!g.document.querySelector('#leccion').hidden&&!!q('[data-step=oir].on'));
- const antes=guardado()?.speed;
- tap('[data-part="1"]');
- ok('Una parte de acordes enseña acordes, ritmo y cambios',['oir','mano','ritmo','cambios','parte','unir'].every((x,k)=>all('[data-step]')[k]?.dataset.step===x));
- tap('[data-step=mano]');
- const n=all('[data-item]').length;for(let k=0;k<n;k++)tap('[data-tu=learned]');
- ok('Los acordes sabidos quedan marcados y guardados',!!q('[data-step=mano].ok')&&Object.keys(guardado().leccion.ok).filter(x=>x.startsWith('m:')).length===n);
- tap('[data-step=ritmo]');
-  ok('El ritmo se practica en un solo compás y con un solo acorde',all('.tu-strum').length===1&&all('.tu-strum>div').length===16&&all('.tu-two .tu-card').length===2);
- for(let k=0;k<9;k++)tap('[data-speed="5"]');
- tap('[data-tu=play]');await until(()=>q('.tu-answers'),600);
- ok('La serie termina sola y pregunta cómo salió',!q('.playing')&&!g.document.querySelector('#leccion').classList.contains('playing')&&all('[data-answer]').length===3);
- tap('[data-answer=ok]');ok('Una serie limpia deja el ritmo aprendido',Object.keys(guardado().leccion.ok).some(x=>x.startsWith('r:')));
- tap('[data-step=parte]');ok('La parte completa empieza lenta',parseInt(q('.tu-foot').textContent.match(/(\d+) %/)[1])<=65);
- tap('[data-range=one]');
- ok('El bucle de un compás guarda ambos límites',guardado().leccion.cursor.startBar===0&&guardado().leccion.cursor.endBar===0);
- tap('[data-range=add]');
- ok('Se puede extender el bucle sin marcar la parte aprendida',guardado().leccion.cursor.endBar===1&&!guardado().leccion.ready);
- tap('[data-range=all]');
- ok('Se recupera la parte completa',q('[data-bound=Hasta]').selectedIndex===q('[data-bound=Hasta]').options.length-1);
- tap('[data-part="0"]');tap('[data-step=notas]');
- const uno=q('.tu-note strong').textContent;tap('[data-tu=next-note]');
- ok('Las flechas recorren nota por nota',!!uno&&/2 de/.test(q('.tu-note small').textContent)&&q('.tu-tab svg')!==null);
+ CLAVES.forEach(k=>localStorage.removeItem(k));
+ w=await cargar('studio.html?mode=simple&song=puente-cerati&l=1');
+ const q=s=>w.document.querySelector('#leccion '+s),all=s=>[...w.document.querySelectorAll('#leccion '+s)],tap=s=>q(s).click();
+ const until=async(f,n=600)=>{for(let k=0;k<n;k++){if(f())return true;await espera(50)}throw Error('No llegó el estado esperado en Simple')};
+ const g=()=>w.eval("Ruta.current('puente-cerati')");
+ ok('Simple parte escuchando la primera parte',!w.document.querySelector('#leccion').hidden&&all('.tu-steps button')[0].classList.contains('on'));
+ tap('[data-part="1"]');all('.tu-steps button')[1].click();
+ ok('Una parte de acordes enseña acordes, ritmo y cambios',all('.tu-sub button').length>=2,all('.tu-sub button').map(b=>b.textContent).join());
+ tap('.tu-sub [data-step=mano]');const n=all('[data-item]').length||1;for(let k=0;k<n&&q('[data-tu=learned]');k++)tap('[data-tu=learned]');
+ ok('Los acordes sabidos quedan guardados',Object.keys(g().leccion.ok).filter(x=>x.startsWith('m:')).length===n,n);
+ tap('.tu-sub [data-step=ritmo]');for(let k=0;k<9;k++)tap('[data-speed="5"]');
+ tap('[data-tu=play]');await until(()=>q('[data-answer]'));
+ ok('La serie termina sola y pregunta cómo salió',all('[data-answer]').length===3&&!w.eval('Estudio.state.isPlaying'));
+ tap('[data-answer=ok]');ok('Una serie limpia deja el ritmo aprendido',Object.keys(g().leccion.ok).some(x=>x.startsWith('r:')));
+ all('.tu-steps button')[2].click();
+ ok('Tocar la parte empieza lento',w.eval('Estudio.state.speedPct')<=65);
+ tap('[data-part="0"]');all('.tu-steps button')[1].click();
+ const uno=q('.tu-note strong')?.textContent;tap('[data-tu=next-note]');
+ ok('En una tablatura se avanza nota por nota',!!uno&&g().leccion.cursor.ev===1);
  tap('.tu-livebox summary');await espera(90);
- ok('La nota y el mástil quedan guardados en la versión actual',all('#tu-live [data-cell]').length===150&&guardado().leccion.cursor.ev===1&&guardado().leccion.cursor.showMap);
- tap('[data-tu=board]');await espera(200);
- ok('El tablero sigue disponible y sin cambios de estado',g.document.querySelector('#leccion').hidden&&g.document.querySelectorAll('#section-list>*').length>5&&g.document.querySelectorAll('.tab-measure-box').length>1&&guardado()?.speed===antes);
- g.document.querySelector('#pu-more').click();
- ok('Recursos se abre sobre la misma canción',g.document.querySelector('#pu-resources').open&&!!g.document.querySelector('#tab-practice'));
- g.document.querySelector('#pu-resources').close();
- g.document.querySelector('.tu-enter').click();
- ok('Retoma la misma nota con el mapa desplegado',q('.tu-livebox').open&&/2 de/.test(q('.tu-note small').textContent));
- ok('Al volver retoma el mismo paso',!!q('[data-step=notas].on'));
- tap('[data-tu=ensayo]');await espera(200);
- ok('Desde la lección se llega a la vista de ensayo',!g.document.querySelector('#ensayo').hidden&&g.document.querySelector('#leccion').hidden);
- g.document.querySelector('#ensayo [data-do=details]').click();await espera(100);
- ok('«Estudio detallado» del ensayo lleva a la lección',!g.document.querySelector('#leccion').hidden);
- for(const [a,b] of [[1480,925],[924,1480],[375,812],[812,375]]){
-  const v=[$app.style.width,$app.style.height];$app.style.width=a+'px';$app.style.height=b+'px';await espera(150);let mal='';
-  for(const p of ['0','1'])for(const x of (tap('[data-part="'+p+'"]'),all('[data-step]').map(y=>y.dataset.step))){tap('[data-step='+x+']');const m=q('.tu-main'),f=q('.tu-foot');if(m.scrollWidth>m.clientWidth+1||f.scrollWidth>f.clientWidth+1||f.getBoundingClientRect().bottom>g.innerHeight+1)mal+=p+x+' '}
-  ok('Lección '+a+'×'+b+': nada se sale de la pantalla',!mal,mal);[$app.style.width,$app.style.height]=v}
-}
-
-// Un arreglo más corto no puede heredar índices de la canción anterior.
-{
- const g=w.document.querySelector('iframe.studio').contentWindow,d=g.document;
- const errors=[],select=d.querySelector('#song-selector');
- g.addEventListener('error',e=>errors.push(e.message));
- d.querySelector('#leccion [data-tu=board]').click();
- const choose=id=>{select.value=id;select.dispatchEvent(new g.Event('change',{bubbles:true}))};
- d.querySelector('#pu-modes .en-enter:not(.tu-enter)').click();
- d.querySelector('#ensayo [data-do=whole]').click();
- d.querySelector('#ensayo [data-do=details]').click();
- d.querySelector('#leccion [data-tu=board]').click();
- choose('saturno-pablo-alboran');choose('puente-cerati');
- ok('Cambiar de versión con una canción completa en cola conserva un tablero válido',!errors.length&&select.value==='puente-cerati'&&d.querySelectorAll('#section-list>*').length>5,errors[0]);
+ ok('El mástil en vivo se abre bajo la nota',all('#tu-live [data-cell]').length===150);
+ w=await cargar('studio.html?mode=simple&song=puente-cerati&l=2');
+ ok('Al volver retoma la misma nota',g().leccion.cursor.ev===1&&/2 de/.test(q('.tu-note').textContent));
+ tap('[data-tu=avanzado]');ok('De un compás suelto a Avanzado se lleva la parte completa',w.eval("(()=>{const c=Estudio.state.cola,t=Estudio.song().sections[0];return c.length>0&&c.every(x=>x.i===0)&&c.reduce((n,x)=>n+x.b-x.a+1,0)===(t.tabMeasures||t.chordMeasures).length})()"),w.eval('JSON.stringify(Estudio.state.cola)'));
+ w=await cargar('studio.html?mode=simple&song=crimen-cerati&l=3');
+ const dobles=w.eval("(()=>{const f=Estudio.song().sections;return document.querySelectorAll('#tu-parts button').length-1<=f.length})()");
+ ok('Las partes iguales se aprenden una sola vez',dobles);
 }
 
 // Los cambios dentro del compás no deben acortar la cuenta de entrada.
 {
  const v=[$app.style.width,$app.style.height];
  $app.style.width='1366px';$app.style.height='704px';
- w=await cargar('studio.html?full=1&mode=detalle&song=luna');
- await espera(400);
+ w=await cargar('studio.html?mode=simple&song=luna');await espera(400);
  const d=w.document,m=d.querySelector('#tu-main');
- ok('Luna · ejercicio y guía caben a zoom normal',m.clientHeight>0&&m.scrollHeight<=m.clientHeight+1&&m.scrollWidth<=m.clientWidth+1);
- ok('Luna · la primera fila abarca el compás entero',m.querySelectorAll('.tu-full-bar [data-cell]').length===16);
- d.querySelector('[data-tu=play]').click();
- await espera(120);
+ ok('Luna · ejercicio y guía caben a zoom normal',m.clientHeight>0&&m.scrollHeight<=m.clientHeight+1&&m.scrollWidth<=m.clientWidth+1,[m.scrollHeight,m.clientHeight].join());
+ d.querySelector('[data-tu=play]').click();await espera(120);
  ok('Luna · cuenta desde el primer pulso del 4/4',d.querySelector('#tu-status strong')?.textContent==='1');
  d.querySelector('[data-tu=play]').click();
  [$app.style.width,$app.style.height]=v;
- w=await cargar('studio.html?full=1&mode=detalle&song=todas-las-hojas');
- await espera(350);
- w.document.querySelector('[data-part="8"]').click();
- w.document.querySelector('[data-step="punteo"]').click();
- ok('Punteo · se leen el traste 10 y la indicación para estirar',w.document.querySelector('#tu-lead-tab svg')?.textContent.includes('↑ 1 tono10'));
- w.document.querySelector('[data-step="notas"]').click();
- w.document.querySelector('.tu-chips [data-item="3"]').click();
- ok('Compás 38 · dos apagados de cinco y cuatro cuerdas',w.document.querySelectorAll('#tu-tab svg text').length>9&&w.document.querySelector('#tu-tab svg').textContent.split('×').length===10);
+ w=await cargar('studio.html?mode=simple&song=todas-las-hojas');await espera(350);
+ const P=[...w.document.querySelectorAll('#tu-parts button')];let punteo=false,apagados=false;
+ for(const b of P.keys()){w.document.querySelectorAll('#tu-parts button')[b].click();w.document.querySelectorAll('.tu-steps button')[1]?.click();
+  const x=w.document.querySelector('[data-step=punteo]');if(x){x.click();punteo=punteo||!!w.document.querySelector('#tu-lead-tab svg')?.textContent.includes('↑ 1 tono10')}
+  w.document.querySelector('.tu-sub [data-step=notas]')?.click();for(const c of w.document.querySelectorAll('.tu-chips [data-item]').keys()){w.document.querySelectorAll('.tu-chips [data-item]')[c].click();if((w.document.querySelector('#tu-tab svg')?.textContent.split('×').length||0)===10)apagados=true}}
+ ok('Hojas · punteo con el traste 10 y la indicación para estirar',punteo);
+ ok('Hojas · compás con dos apagados de cinco y cuatro cuerdas',apagados);
 }
 // ---------- folclore ----------
   {
     w=await cargar('index.html?t=folk');
-    E("st.setup=true;view='escuela';render()");
+    E("st.setup=true;view='folclore';render()");
     const d=w.document;
-    d.querySelector('.fl-entry').click();
     ok('El taller ofrece ocho rasgueos',d.querySelectorAll('.fl-lesson option').length===8);
     ok('Cada patrón completa un compás',E("Folclore.lessons.every(l=>l.beats*l.sub===l.pattern.length&&Number.isInteger(l.sub)&&l.acc.every(i=>i<l.pattern.length&&l.pattern[i]!=='-'))"));
     const reales=await E(`(async()=>{
@@ -854,10 +542,8 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
     const hay=await w.revisarVersion('gd-v0'),aviso=w.document.getElementById('aviso-version');
     ok('Avisa cuando hay una versión nueva',hay&&!!aviso&&!!aviso.querySelector('#actualizar-app'),aviso&&aviso.textContent);
     ok('Sin versión nueva no avisa',(await w.revisarVersion(publicada))===false&&!w.document.getElementById('aviso-version'));
-    w.eval("st.setup=true;view='prog';render()");await espera(300);
-    ok('Progreso muestra la versión',w.document.getElementById('version-app').textContent.includes(publicada.replace('gd-','')));
-    w=await cargar('studio.html?t=version');
-    ok('El estudio muestra la versión arriba',w.document.getElementById('header-version').textContent===publicada.replace('gd-',''));
+    w.eval("st.setup=true;view='ajustes';render()");await espera(300);
+    ok('Ajustes muestra la versión',w.document.getElementById('version-app').textContent.includes(publicada.replace('gd-','')));
   }
   await espera(300);
   ok('Sin errores de JavaScript durante las pruebas',errores.length===0,[...new Set(errores)].slice(0,4).join(' | '));

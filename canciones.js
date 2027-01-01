@@ -50,8 +50,9 @@ const Canciones=(()=>{
     });
     return events;
   }
+  // `index` señala una canción del catálogo; también acepta una fila propia (ver piezas.js).
   function arrange(index,bpm,capo,intro,bullets){
-    const [id,title,artist,version,level]=catalog[index], sections=[],chords={};
+    const [id,title,artist,version,level]=Array.isArray(index)?index:catalog[index], sections=[],chords={};
     let num=1;
     function add(name,description,type,measures,meterLabel){
       const start=measures[0].num,end=measures.at(-1).num;
@@ -377,5 +378,5 @@ const Canciones=(()=>{
     return a.finish();
   }
   const build=()=>[nubeVideo(),luchin(),hojasAcustica(),vista(),luna(),takeOnMe(),volarJara()];
-  return {catalog,build};
+  return {catalog,build,arrange,shapes};
 })();

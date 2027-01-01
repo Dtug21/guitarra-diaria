@@ -1,78 +1,39 @@
 /* Conecta la escuela con la práctica. El reloj del estudio abona solo reproducción. */
 const Biblioteca=(()=>{
   const {list,esc,current,data,rank,outcomes,art,hint}=Ruta;
-  let filter='',query='',back=false,request='',flow='detalle',offset=0,focusId='';
+  let filter='',query='',back=false,request='',flow='',offset=0,focusId='';
   const goal=()=>list().find(a=>a.id===data().goal);
-  const stats=r=>r.leccion?.where?[r.leccion.where,r.leccion.ready+' de '+r.leccion.total+' partes aprendidas'].map(esc).join('  ·  '):[r.speed? r.speed+' %':'55 %',r.section||'Primera sesión',r.seconds?fdur(r.seconds)+' aprox.':''].filter(Boolean).map(esc).join('  ·  ');
+  const stats=(a,r)=>r.leccion?.where?[r.leccion.where,r.leccion.ready+' de '+r.leccion.total+' partes aprendidas']:r.speed?[r.section,r.speed+' %',r.best?'Mejor pasada '+r.best+' %':'']:[a.version,'Parte 1 · Escucha'];
   const desc=a=>esc([a.artist,a.version].filter(Boolean).join('  ·  '));
   const action=(a,act,txt,cl='')=>`<button class="gd-b ${cl}" data-open="${esc(a.id)}" data-flow="${act}">${txt}</button>`;
-  function hero(home){
-    const a=goal()||list()[0],r=current(a.id),has=!!goal();
-    return `<section class="gd-hero">${art(a.art)}<div><span class="gd-label">${has?'Tu canción objetivo':'Para empezar'}  /  ${rank[a.level]}</span>
-    <h2>${esc(a.title)}</h2><p>${desc(a)}</p>
-    <div class="gd-strip">${stats(r)}</div>
-    ${home||r.last?`<p class="gd-tip">${esc(hint(r))}</p>`:''}
-    <div class="gd-line">${action(a,'detalle',r.leccion?'Retomar estudio':'Estudio detallado','main')}${action(a,'continuar','Ensayar')}
-    ${home&&!has?'<button class="gd-b" data-a="tab:canciones">Elegir otra</button>':action(a,r.last&&r.last.result!=='clean'?'enlace':'concierto',r.last&&r.last.result!=='clean'?'Practicar enlace':'Tocar completa')}</div></div></section>`
+  // Sin modo elegido: Simple para quien empieza, Avanzado para quien ya toca
+  const modo=()=>data().modo||(nivel()>1?'avanzado':'simple');
+  // Una canción para partir, según tu nivel
+  const sugerida=()=>list().find(a=>a.level===[0,1,3,4][nivel()]&&!current(a.id).best)||list()[0];
+  const costo=r=>r.last&&['back','stop'].includes(r.last.result);
+  function hero(){
+    const g=goal(),a=g||sugerida(),r=current(a.id);
+    return `<section class="gd-hero">${art(a.art)}<div><span class="gd-label">${g?'Tu canción':'Para empezar'}${a.level?'  /  '+rank[a.level]:''}</span>
+    <h2>${esc(a.title)}</h2><p>${esc(a.artist)}</p>
+    <div class="gd-strip">${stats(a,r).filter(Boolean).map(esc).join('  ·  ')}</div>
+    ${r.last?`<p class="gd-tip">${esc(hint(r))}</p>`:''}
+    <div class="gd-line">${action(a,'',g?'Seguir practicando':'Practicar','main')}${costo(r)?action(a,'enlace','Repetir el punto difícil'):view==='hoy'?'<button class="gd-b" data-a="tab:canciones">Elegir otra</button>':''}</div></div></section>`
   }
   function catalog(){
-    return hero(false)+`<div class="gd-tools"><h3>Tu biblioteca</h3><input id="gd-search" type="search" placeholder="Buscar canción o artista" aria-label="Buscar canción o artista" value="${esc(query)}">
-    <select id="gd-filter" aria-label="Filtrar la biblioteca">${[['','Todos los niveles'],['new','7 canciones nuevas'],['1','Fáciles'],['3','Intermedias'],['4','Difíciles'],['0','Personales']].map(([id,n])=>`<option value="${id}" ${filter===id?'selected':''}>${n}</option>`).join('')}</select></div><div class="gd-grid" id="gd-list">${rows()}</div>`
-  }
-  // Las referencias externas no tienen compases ni progreso en Ruta.
-  const references=[
-    {title:'Nubecita',artist:'Wuicho Kun',video:'UPbTubQqv4g',tutorial:'c3Q8JI1H3_s',teacher:'Wuicho Kun'},
-    {title:'Take On Me',artist:'a-ha',version:'MTV Unplugged · Summer Solstice',
-      uke:'FLIpAChjsNg',ukeInfo:'Tutorial de Flor Ansaldo',
-      video:'hyPudrPNSuQ',tutorial:'wNDTpU2k8kI',teacher:'EpicGuitarInstruction',note:'Guitarra acústica · En inglés'},
-    {title:'Luna',artist:'Zoé',version:'MTV Unplugged',
-      uke:'QsNeeag5YPo',ukeInfo:'Tutorial de Ukuleleria',
-      video:'6W4L2O-JQ-w',tutorial:'pTKa_LxG0Ec',teacher:'Jorge Benavides',note:'Versión Unplugged · Acordes y ritmo'},
-    {title:'A primera vista',artist:'Pedro Aznar',
-      uke:'z2av2nIi1nw',ukeInfo:'Tutorial de Hernán Miranda',
-      video:'zPZAYgzyJTw',tutorial:'YyIRm4Dh04o',teacher:'D.A.M',note:'Versión de Pedro Aznar · Acordes y arpegio'},
-    {title:'Deja la vida volar',artist:'Mercedes Sosa y Pedro Aznar',
-      uke:'Nbma8CDuEkM',ukeInfo:'Interpretación de Fatima & Ukepop',
-      video:'16HXNIyMOmo',tutorial:'szgHcdkQDS4',teacher:'Profe Janomarin',note:'El arreglo puede diferir del dúo.'},
-    {title:'Luchín',artist:'Víctor Jara',version:'Audio oficial',
-      uke:'VdrbK1k5F-I',ukeInfo:'Versión simplificada de marcealicia',
-      video:'EHcnR9J9-rk',tutorial:'mzMVf0F60dQ',teacher:'Entre Guitarras'},
-    {title:'Todas las hojas son del viento',artist:'Luis Alberto Spinetta',
-      uke:'SHCjKpf0G-A',ukeInfo:'Tutorial de Alejo Ukelele',
-      video:'b-u-bchAnW4',tutorial:'O6ILuZG-F9k',teacher:'D.A.M',note:'Acordes, rasgueo y punteo'}
-  ];
-  function referenceRows(matches){
-    const found=references.filter(a=>matches(a.title,a.artist,a.version,a.teacher,a.ukeInfo,a.uke?"ukelele":""));
-    if(!found.length)return '';
-    const link=(id,label,title)=>`<a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener noreferrer" aria-label="${label} de ${esc(title)} en YouTube">${label}<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a>`;
-    return `<details class="gd-refs" ${query.trim()?'open':''}>
-      <summary>Tutoriales de YouTube (${found.length})</summary>
-      <p>Practica a tu ritmo con o sin archivo. Los tutoriales se abren en YouTube. Abre un disco para aprender por partes.</p>
-      <ol>${found.map(a=>`<li>
-        <strong>${esc(a.title)}</strong><small>${desc(a)}</small>
-        <small>${a.video?'Guitarra':'Tutorial'} · ${esc(a.teacher)}${a.note?' · '+esc(a.note):''}</small>
-        ${a.uke?`<small>Ukelele · ${esc(a.ukeInfo)}</small>`:''}
-        <div>${link(a.tutorial,a.video?'Guitarra':'Tutorial',a.title)}${a.uke?link(a.uke,'Ukelele',a.title):''}${a.video?link(a.video,'Referencia',a.title):''}</div>
-        <button data-practice="${a.tutorial}" aria-label="Practicar ${esc(a.title)}">Practicar</button>
-      </li>`).join('')}</ol></details>`
+    return `<div class="gd-tools"><h3>${list().length} canciones y piezas</h3><input id="gd-search" type="search" placeholder="Buscar canción o artista" aria-label="Buscar canción o artista" value="${esc(query)}">
+    <select id="gd-filter" aria-label="Filtrar la biblioteca">${[['','Todas'],['1','Principiante'],['3','Intermedio'],['4','Avanzado'],['0','Propias']].map(([id,n])=>`<option value="${id}" ${filter===id?'selected':''}>${n}</option>`).join('')}</select></div><div class="gd-grid" id="gd-list">${rows()}</div>`
   }
   function rows(){
     const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
     const term=norm(query.trim());
     const matches=(...fields)=>norm(fields.join(' ')).includes(term);
-    const refs=filter?'':referenceRows(matches);
-    const recent=new Set(Canciones.catalog.map(([id])=>id));
-    const uke=new Set(Uke.course.filter(x=>recent.has(x.id)).map(x=>x.id));
-    const included=a=>filter==='new'?recent.has(a.id):!filter||String(a.level===2?1:a.level===5?4:a.level)===filter;
-    const songs=list().filter(a=>included(a)&&matches(a.title,a.artist,a.version,uke.has(a.id)?'ukelele':'')).sort((a,b)=>a.level-b.level).map(a=>{
-      const r=current(a.id);
-      return `<article class="gd-album"><button class="gd-record" data-flow="detalle" data-open="${esc(a.id)}"><span class="gd-cover">${art(a.art)}<span>${rank[a.level]} ${a.level?a.level+'/5':''}</span><b aria-hidden="true">↗</b></span>
-        <strong>${esc(a.title)}</strong><small>${desc(a)}</small>
-        <span class="gd-meta">${r.leccion?'Retomar estudio':'Estudiar paso a paso'} <i>→</i></span></button>
-        ${uke.has(a.id)?`<button class="gd-b gd-rehearse" data-a="tab:ukelele:${a.id}">Tocar en ukelele</button>`:''}
-        ${action(a,'continuar',r.speed?'Ensayar · '+esc(r.speed)+' %':'Ensayar','gd-rehearse')}</article>`
-    }).join('')
-    return refs+songs||'<p class="sub">No encontré esa versión. Prueba otro nombre o nivel.</p>'
+    const included=a=>!filter||String(a.level===2?1:a.level===5?4:a.level)===filter;
+    const estado=a=>{
+      const r=current(a.id),l=r.leccion,t=l?.total&&l.ready===l.total;
+      return r.best>=80||t?'✓ Aprendida':l?.total&&l.ready?l.ready+' de '+l.total+' partes':r.speed||l?'En curso':st.les[Piezas.antes[a.id]]?.best>=70?'✓ Aprobada antes':'Practicar'
+    };
+    return list().filter(a=>included(a)&&matches(a.title,a.artist,a.version)).sort((a,b)=>a.level-b.level).map(a=>`<article class="gd-album"><button class="gd-record" data-open="${esc(a.id)}"><span class="gd-cover">${art(a.art)}<span>${rank[a.level]}${a.level?' '+a.level+'/5':''}</span></span>
+        <strong>${esc(a.title)}</strong><small>${desc(a)}</small><span class="gd-meta">${esc(estado(a))} <i>→</i></span></button></article>`).join('')||'<p class="sub">No encontré esa canción. Prueba otro nombre o nivel.</p>'
   }
   function open(id,mode,forward=false){
     id=Ruta.songId(id);
@@ -80,9 +41,10 @@ const Biblioteca=(()=>{
     if(P&&back){closePlayer();return}
     if(P)closePlayer();
     if(!forward){offset=view==='canciones'?window.scrollY:0;focusId=id}
-    if(!['continuar','detalle','concierto','enlace','mesa'].includes(mode))mode='detalle';
+    mode={detalle:'simple',continuar:'avanzado',mesa:'avanzado'}[mode]||mode;
+    if(!['simple','avanzado','concierto','enlace'].includes(mode))mode=modo();
     stopSounds();recStop();Met.stop();if(Tn.on)tunerStop();
-    request=a.id;flow=mode||'continuar';view='canciones';cTab='est';back=false;
+    request=a.id;flow=mode;view='canciones';cTab='est';back=false;
     if(!forward&&window===top){
       const entry={gdStudy:true,id,mode};
       if(history.state?.gdStudy)history.replaceState(entry,'');
@@ -91,7 +53,7 @@ const Biblioteca=(()=>{
     render();window.scrollTo(0,0)
   }
   function params(){
-    const q=new URLSearchParams({song:request||data().goal||list()[0].id,mode:request?flow:'detalle'});
+    const q=new URLSearchParams({song:request||data().goal||list()[0].id,mode:request?flow:modo()});
     return q.toString()
   }
   function leave(fromHistory=false){
@@ -111,27 +73,25 @@ const Biblioteca=(()=>{
     else if(!e.state?.gdStudy&&view==='canciones'&&cTab==='est')leave(true)
   });
   function report(){
-    const songs=list().filter(a=>current(a.id).speed);
+    const songs=list().filter(a=>current(a.id).speed||current(a.id).leccion);
     if(!songs.length)return '';
-    return `<section class="gd-progress"><h3>Práctica por canción</h3>${songs.map(a=>{
+    return `<section class="gd-progress"><h3>Canciones</h3>${songs.map(a=>{
       const r=current(a.id),history=r.log||[],n=history.filter(x=>x.result==='clean').length;
-      return `<details><summary>${esc(a.title)} · ${esc(a.version||a.artist)} <span>${n} sin parar · ${r.best?'Mejor '+esc(r.best)+' %':'En estudio'}</span></summary>
+      return `<details><summary>${esc(a.title)} · ${esc(a.version||a.artist)} <span>${[r.leccion?.total?esc(r.leccion.ready)+' de '+esc(r.leccion.total)+' partes':'',n?n+' sin parar':'',r.best?'Mejor '+esc(r.best)+' %':''].filter(Boolean).join(' · ')||'En curso'}</span></summary>
       <p>${esc(hint(r))}</p>${history.slice().reverse().slice(0,12).map(x=>`<div class="gd-history"><time>${new Date(x.date).toLocaleDateString('es-CL')}</time><b>${esc(outcomes[x.result])}</b>${esc(x.speed)} % · ${esc(Ruta.helps[x.help])}${x.result==='stop'||x.result==='back'?' · '+esc(x.part)+' · '+esc(x.reason):''}${x.note?' · '+esc(x.note):''}</div>`).join('')}
-      ${action(a,'continuar','Retomar','main')}<h4>Comparar tomas</h4>${recHTML('cancion:'+a.id,a.title)}</details>`
+      ${action(a,'','Practicar','main')}<h4>Comparar tomas</h4>${recHTML('cancion:'+a.id,a.title)}</details>`
     }).join('')}</section>`
   }
   function mount(){
     const app=$('#app');
-    if(view==='hoy'&&!Pua.guided())app.insertAdjacentHTML('afterbegin',hero(true));
     if(view==='canciones'&&cTab==='rep'){
-      app.insertAdjacentHTML('afterbegin',catalog()+'<h3 class="gd-subtitle">Piezas para practicar</h3>');
+      app.insertAdjacentHTML('afterbegin',catalog());
       $('#gd-search').oninput=e=>{query=e.target.value;$('#gd-list').innerHTML=rows()};
       $('#gd-filter').value=filter;
       $('#gd-filter').onchange=e=>{filter=e.target.value;$('#gd-list').innerHTML=rows()};
-
     }
-    if(view==='prog'){app.insertAdjacentHTML('afterbegin',report());refreshRec()}
-    if(view==='afin'&&goal())app.insertAdjacentHTML('afterbegin',action(goal(),'continuar','← Volver a mi canción','main gd-return'));
+    if(view==='prog'){app.insertAdjacentHTML('beforeend',report());refreshRec()}
+    if(view==='afin'&&goal())app.insertAdjacentHTML('afterbegin',action(goal(),'','← Volver a mi canción','main gd-return'));
     if(view==='hoy'||view==='canciones')document.querySelector('.top .sub')?.classList.add('gd-responsive');
   }
   document.addEventListener('click',e=>{
@@ -141,7 +101,7 @@ const Biblioteca=(()=>{
     const frame=document.querySelector('iframe.studio');
     if(!frame||e.source!==frame.contentWindow||e.origin!==location.origin)return;
     const m=e.data;
-    if(m?.gdMode&&['detalle','continuar','mesa'].includes(m.gdMode)&&list().some(a=>a.id===m.id)){
+    if(m?.gdMode&&['simple','avanzado'].includes(m.gdMode)&&list().some(a=>a.id===m.id)){
       request=focusId=m.id;flow=m.gdMode;
       if(history.state?.gdStudy)history.replaceState({gdStudy:true,id:request,mode:flow},'');
       return
@@ -162,7 +122,7 @@ const Biblioteca=(()=>{
     }
   }
   window.addEventListener('message',fromStudio);
-  return {mount,params,resume,leave,open,goal,action,fromLesson:()=>back}
+  return {mount,params,resume,leave,open,goal,hero,sugerida,action,fromLesson:()=>back}
 })();
 
 const Archivos=(()=>{

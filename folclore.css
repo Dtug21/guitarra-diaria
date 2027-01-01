@@ -1,10 +1,7 @@
 /* Taller de acompañamiento */
-.fl-entry,.folk button,.folk select{font:600 14px/1.25 var(--font);color:var(--ink);background:var(--surface2);padding:10px 14px;min-height:44px;border:1px solid var(--line);border-radius:12px;cursor:pointer;min-width:0;width:auto}
-.fl-entry{width:100%;text-align:left;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;padding:15px 18px;font-size:17px;background:linear-gradient(120deg,#21343e,#282844);color:#fff}
-.fl-entry small{display:block;font-size:13px;font-weight:400;color:#cfdae1;margin-top:4px}
-.fl-entry>span:last-child{color:#ffb07b;font-size:24px}
+.folk button,.folk select{font:600 14px/1.25 var(--font);color:var(--ink);background:var(--surface2);padding:10px 14px;min-height:44px;border:1px solid var(--line);border-radius:12px;cursor:pointer;min-width:0;width:auto}
 .folk{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(270px,1fr);align-items:start;gap:16px;--peach:#ffb07b;--sea:#99e6d3}
-.folk :is(button,select):focus-visible,.fl-entry:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.folk :is(button,select):focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .folk button:hover{border-color:var(--accent)}
 .fl-choice,.fl-tabs,.fl-transport,.fl-chord,.fl-settings,.fl-title,.fl-key,.fl-rating{display:flex;align-items:center;gap:8px}
 .fl-choice,.fl-key,.fl-title,.fl-chord{justify-content:space-between}
