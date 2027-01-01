@@ -14,7 +14,7 @@ Un nivel se termina con dos cosas: aprobar el 70 % de sus lecciones y tocar una 
 
 ## Secciones
 - **Hoy**: qué tocar ahora, la rutina, el repaso pendiente y los últimos 7 días.
-- **Aprender**: el programa por niveles, Desde cero, Gimnasio, Folclore y Ukelele.
+- **Aprender**: el programa por niveles, Desde cero, Gimnasio, Manos (cuidado del pulgar y la muñeca), Folclore y Ukelele.
 - **Canciones**: la biblioteca y **Mis canciones** (fichas propias y canciones con tablatura en JSON).
 - **Cuaderno**: A mano, Bitácora con pendientes, Ideas con generador de progresiones, y Grabaciones.
 - **Progreso**: Avance, Evaluaciones y Ajustes (sonidos, tema, rutina, respaldo y versión).
@@ -28,6 +28,8 @@ Un nivel se termina con dos cosas: aprobar el 70 % de sus lecciones y tocar una 
 Cambiar de modo conserva la parte y la velocidad. El último modo elegido queda para la próxima canción.
 
 Los arreglos son para práctica personal. La app no incluye letras: las pega o trae cada persona y quedan solo en su dispositivo.
+
+Con teclado, en Avanzado: **Espacio** toca o pausa, **← →** cambian de parte, **↑ ↓** cambian la velocidad, **Inicio** vuelve al comienzo y **Esc** pausa o sale.
 
 ## Evaluaciones
 Las lecciones prácticas muestran sus criterios antes de tocar y los usan para calificar. Cada «No» o «A veces» da un consejo. En las que tienen prueba de velocidad, las vueltas limpias valen la mitad. Los cuestionarios se corrigen solos y remiten a la lección que conviene repasar. Se aprueba con 70 %.
@@ -49,7 +51,7 @@ Los archivos `ukelele.js` y `ukelele.css` reutilizan el motor del metrónomo, el
 - `biblioteca.js`: tarjetas de canciones, apertura del estudio y respaldos.
 - `studio.html`: la pantalla de una canción. `motor.js` es el reloj y el sonido; `tutorial.js`, el modo Simple; `ensayo.js`, el Avanzado; `hoja.js`, la hoja y las letras.
 - `repertorio.js`, `canciones.js` y `piezas.js`: los arreglos, todos con el mismo formato. `ruta.js`: catálogo, referencias y avance por canción. Una canción nueva necesita su arreglo y su línea en el catálogo.
-- `diapason.js`: notas, posiciones y cejillo. `folclore.js` y `ukelele.js`: sus talleres.
+- `diapason.js`: notas, posiciones y cejillo. `folclore.js` y `ukelele.js`: sus talleres. `manos.js`: ejercicios para el pulgar y la muñeca, con sus fuentes.
 - `guitarra.js` y `sonidos/`: 375 grabaciones de guitarra acústica de [Meta Steel Guitar](https://github.com/facebookincubator/Meta-open-sound), licencia CC0, y una cuerda modelada si faltan.
 - `sw.js` y `manifest.webmanifest`: instalación y uso sin internet.
 

@@ -137,7 +137,7 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
 
   // ---------- pantallas ----------
   E("st.setup=true;st.ui2=true;save()");
-  for(const v of ['hoy','escuela','ruta','folclore','ukelele','practica:dedos','practica:tools','canciones','canciones:mias','canciones:est','nb','eval','afin','mastil','prog','ajustes']){const[vv,sub]=v.split(':');E(`view='${vv}';${sub?(vv==='practica'?`pTab='${sub}';`:`cTab='${sub}';`):"cTab='rep';"}render()`);await espera(60);
+  for(const v of ['hoy','escuela','ruta','folclore','manos','ukelele','practica:dedos','practica:tools','canciones','canciones:mias','canciones:est','nb','eval','afin','mastil','prog','ajustes']){const[vv,sub]=v.split(':');E(`view='${vv}';${sub?(vv==='practica'?`pTab='${sub}';`:`cTab='${sub}';`):"cTab='rep';"}render()`);await espera(60);
     const d=w.document,ancho=d.documentElement.scrollWidth;
     ok(`Pantalla «${v}» sin desborde en 393 px`,ancho<=394,'ancho '+ancho);}
   const rotas=[];
@@ -284,6 +284,13 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
       press('play');const pasos=y.slice(1).map((v,i)=>v-y[i]),salto=Math.max(...pasos.map(Math.abs));
       ok('La hoja avanza sola, de a poco y sin perder el compás que suena',y.at(-1)>y[0]+40&&salto<45&&pasos.every(p=>p>-2)&&!fuera.length,[y[0],y.at(-1),salto,fuera.length].map(Math.round).join());
       L.dispatchEvent(new w.Event('wheel'));L.scrollTop=0;press('play');ok('Al tocar vuelve al compás que suena',$d('.ho-volver').hidden);press('play');w.requestAnimationFrame=raf; }
+    { const k=(key,el,o={})=>(el||$d('#en-play')).dispatchEvent(new w.KeyboardEvent('keydown',{key,code:key===' '?'Space':key,bubbles:true,cancelable:true,...o})),viva=()=>[...w.document.querySelectorAll('#en-seq button')].findIndex(c=>c.matches('.live')),v0=S('Estudio.state.speedPct');
+      chips[0].click();k('ArrowLeft');const a=viva();k('ArrowRight');k('ArrowRight',$d('.ho-lista'));const b=viva();k('ArrowLeft');const c=viva();k('ArrowRight',null,{altKey:true});const e=viva();
+      ok('Las flechas cambian de parte',[a,b,c,e].join()==='0,2,1,1',[a,b,c,e].join());
+      k('ArrowUp');const sube=S('Estudio.state.speedPct');k('ArrowDown');ok('Arriba y abajo cambian la velocidad',sube===Math.min(100,v0+5)&&S('Estudio.state.speedPct')===sube-5,[v0,sube].join());
+      k('Home');ok('Inicio vuelve al comienzo',S('Estudio.state.colaPos')===0&&S('Estudio.state.measureIdx')===S('Estudio.state.cola[0].a'));
+      press('play');k('ArrowRight');const sigue=S('Estudio.state.isPlaying');k('Escape');ok('Cambiar de parte no corta la música y Esc la pausa',sigue&&viva()===1&&!S('Estudio.state.isPlaying'));
+      press('settings');k('ArrowRight',$d('#en-pop'));ok('Con una ventana abierta las flechas no cambian la canción',viva()===1&&!!$d('.en-teclas'));{const antes=[$app.style.width,$app.style.height];$app.style.width='1534px';$app.style.height='786px';await espera(150);const p=$d('#en-pop').getBoundingClientRect(),g=$d('#en-pop [data-do=save]').getBoundingClientRect();ok('En el PC, Aplicar queda a la vista en Ajustes',w.innerWidth===1534&&g.bottom<=p.bottom&&p.bottom<=w.innerHeight,[w.innerWidth,g.bottom,p.bottom].join());[$app.style.width,$app.style.height]=antes;await espera(150)}$d('#en-pop').close();S('Estudio.state.speedPct='+v0);$d('#en-seq button').click(); }
     press('parts');[...w.document.querySelectorAll('#en-pop [data-part]')].forEach((c,i)=>c.checked=i===1||i===2);press('chosen')||0;
     ok('Se pueden juntar las partes elegidas',!S('Estudio.state.completa')&&S('new Set(Estudio.state.cola.map(t=>t.i)).size')===2);
     press('concert');ok('Concierto parte desde el inicio con cuenta',S('Estudio.state.colaPos===0&&Estudio.state.countInEnabled')&&!$d('#en-rate').hidden);press('concert');
@@ -496,6 +503,37 @@ function cargar(src){return new Promise(r=>{$app.onload=()=>{const w=$app.conten
  ok('Hojas · punteo con el traste 10 y la indicación para estirar',punteo);
  ok('Hojas · compás con dos apagados de cinco y cuatro cuerdas',apagados);
 }
+// ---------- manos ----------
+  {
+    w=await cargar('index.html?t=manos');
+    E("st.setup=true;view='manos';render()");
+    const d=w.document,q=s=>d.querySelector(s),toca=v=>q('[data-mn="'+v+'"]').click();
+    const antes=E("JSON.stringify(Object.keys(st).sort())");
+    ok('Manos ofrece ejercicios con y sin guitarra',E("Manos.grupos.sin.length===7&&Manos.grupos.con.length===5"));
+    ok('Cada ejercicio trae pasos, tiempos y una palabra por fase',E("Object.values(Manos.grupos).flat().every(x=>x.st.length===3&&x.reps>0&&x.seg.length===2&&x.seg.every(n=>n>0)&&x.pal.length===2&&x.para)"));
+    toca('ej:c');q('.mn-go').click();
+    ok('Parte con una cuenta para acomodarse',q('.mn-pal').textContent==='Prepárate'&&q('.mn-go').textContent==='Pausar');
+    E('Manos.adelantar(4)');await espera(250);
+    ok('Mantiene y cuenta la primera repetición',q('.mn-pal').textContent==='Mantén la C'&&q('.mn-vez').textContent==='1 de 10',q('.mn-pal').textContent);
+    E('Manos.adelantar(5)');await espera(250);
+    ok('Después avisa que sueltes',q('.mn-pal').textContent==='Suelta'&&q('.mn-reloj').classList.contains('suelta'));
+    q('.mn-go').click();const t=E('Manos.estado().T.t');await espera(350);
+    ok('La pausa detiene la cuenta',E('Manos.estado().T.t')===t&&q('.mn-go').textContent==='Seguir');
+    q('.mn-go').click();const min0=E('today().sec');E('Manos.adelantar(80)');await espera(250);
+    ok('Al terminar suma el tiempo y propone el siguiente',q('.mn-go').textContent==='Seguir con: La mano en O'&&Math.abs(E('today().sec')-min0-80)<=1,E('today().sec')-min0);
+    q('.mn-go').click();ok('El botón lleva al siguiente sin partir solo',E("Manos.estado().sel==='o'&&!Manos.estado().T"));
+    toca('grupo:con');toca('ej:sinpulgar');toca('estado:leve');
+    ok('Con molestia leve no deja hacer cejilla completa',q('[data-mn="ej:sinpulgar"]').disabled&&q('[data-mn="ej:baja"]').disabled&&!q('[data-mn="ej:minima"]').disabled&&E("Manos.estado().sel==='postura'"));
+    ok('Con molestia leve son la mitad de las repeticiones',q('.mn-vez').textContent==='2 repeticiones',q('.mn-vez').textContent);
+    toca('estado:duele');
+    ok('Con dolor recomienda descansar y no parte nada',q('.mn-go').disabled&&[...d.querySelectorAll('.mn-ej')].every(b=>b.disabled));
+    ok('No guarda cómo está la mano',E("JSON.stringify(Object.keys(st).sort())")===antes&&!/molestia|duele|leve/.test(w.localStorage.getItem('gd1')||''));
+    toca('estado:nada');toca('ej:suelta');q('.mn-go').click();E("view='hoy';render()");
+    ok('Salir de Manos detiene el ejercicio',E('!Manos.estado().T'));
+    E("startLesson('mi5')");const b=q('#player [data-a=manos]');ok('La lección de cejilla enlaza con Manos',!!b);b.click();
+    ok('El enlace cierra la lección y abre Manos',E("view==='manos'&&!P")&&!!q('.manos')&&d.querySelector('#player').hidden);
+    await espera(300);
+  }
 // ---------- folclore ----------
   {
     w=await cargar('index.html?t=folk');

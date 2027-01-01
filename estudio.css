@@ -306,3 +306,7 @@ html.estudio .es-info{flex:none;width:44px;min-height:44px;padding:0;border-radi
 @media(min-height:521px){.ho-parte>header{position:sticky;top:0;z-index:1;background:var(--study-panel)}}
 #ensayo.playing .ho-parte>header{padding-right:0}
 @media(max-width:480px){.ho-parte>header{padding-right:142px}.ho-parte>header span{display:none}#ensayo .ho-parte>header button{font-size:14px;padding-inline:4px}}
+.en-teclas{display:none}
+@media(hover:hover) and (pointer:fine){#en-pop .en-teclas{display:flex;flex-wrap:wrap;gap:6px 16px;margin:12px 0;font-size:13px}.en-teclas b{flex:1 0 100%}.en-teclas kbd{display:inline-block;min-width:24px;padding:1px 6px;border:1px solid var(--study-edge);border-radius:6px;background:var(--study-control);color:var(--study-text);font:600 12px/1.5 var(--font);text-align:center}}
+#en-pop{scrollbar-width:thin;scrollbar-color:var(--study-edge) transparent}
+@media(min-width:751px){#en-pop:has(.en-checks){width:min(560px,94vw)}.en-checks{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}}

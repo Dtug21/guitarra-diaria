@@ -303,6 +303,7 @@ html,body{overscroll-behavior-y:none}
 <link rel="stylesheet" href="ukelele.css">
 <link rel="stylesheet" href="estudio.css">
 <link rel="stylesheet" href="folclore.css">
+<link rel="stylesheet" href="manos.css">
 </head>
 <body>
 <div class="shell">
@@ -324,6 +325,7 @@ html,body{overscroll-behavior-y:none}
 <script src="ruta.js"></script>
 <script src="biblioteca.js"></script>
 <script src="folclore.js"></script>
+<script src="manos.js"></script>
 <script>
 'use strict';
 /* ============ DATOS BASE ============ */
@@ -360,7 +362,7 @@ const SK={
 const CHST=['Pon el metrónomo y cambia de acorde cada 4 clics (1 compás).','Toca el acorde una vez, déjalo sonar y mira el siguiente ANTES de moverte.','Mueve todos los dedos a la vez, no de a uno. Usa dedos comunes como ancla.','Revisa cuerda por cuerda: ninguna muerta ni apagada. Limpio primero, rápido después.'];
 const LV={
  warm:[
-  {n:'Spider 1-2-3-4',b:[50,80,5],st:['Calienta: estira muñecas y dedos 20 segundos por mano (brazo estirado, palma arriba, con la otra mano jala suave los dedos hacia ti). No debe doler.','Ubícate: la 6ª cuerda es la más gruesa. Pon el índice (dedo 1) en el traste 5, el medio (2) en el 6, el anular (3) en el 7 y el meñique (4) en el 8: un dedo por traste, sin saltarte ninguno.','Toca UNA nota por clic: clic → dedo 1 (traste 5), clic → dedo 2 (traste 6), clic → dedo 3 (traste 7), clic → dedo 4 (traste 8). Así, 4 clics = 1 compás.','Al llegar al 8, devuélvete 8-7-6-5. Luego pasa a la 5ª cuerda y repite todo, hasta la 1ª cuerda y de vuelta.','Postura: dedos curvos como una garra suave, la punta del dedo cae justo detrás del traste (no encima del metal), pulgar detrás del mástil, no asomando por arriba.'],tip:'El meñique cae de punta, no de lado. Si se te dobla, baja 10 bpm.'},
+  {n:'Spider 1-2-3-4',b:[50,80,5],st:['Calienta 20 segundos por mano: abre y cierra los dedos, haz círculos con el pulgar y mueve la muñeca lento, sin forzar. No debe doler.','Ubícate: la 6ª cuerda es la más gruesa. Pon el índice (dedo 1) en el traste 5, el medio (2) en el 6, el anular (3) en el 7 y el meñique (4) en el 8: un dedo por traste, sin saltarte ninguno.','Toca UNA nota por clic: clic → dedo 1 (traste 5), clic → dedo 2 (traste 6), clic → dedo 3 (traste 7), clic → dedo 4 (traste 8). Así, 4 clics = 1 compás.','Al llegar al 8, devuélvete 8-7-6-5. Luego pasa a la 5ª cuerda y repite todo, hasta la 1ª cuerda y de vuelta.','Postura: dedos curvos como una garra suave, la punta del dedo cae justo detrás del traste (no encima del metal), pulgar detrás del mástil, no asomando por arriba.'],tip:'El meñique cae de punta, no de lado. Si se te dobla, baja 10 bpm.'},
   {n:'Spider 1-3-2-4',b:[50,80,5],st:['Mismo recorrido pero en este orden: 1-3-2-4 (trastes 5-7-6-8).','Después prueba 1-2-4-3 y 1-4-2-3.','Cada dedo toca solo cuando le toca: los demás se quedan relajados, sin apretar.'],tip:'Esto es lo que independiza al anular y al meñique: hazlo lento y exacto.'},
   {n:'Spider completo en 6 cuerdas',b:[60,100,10],st:['Haz el spider 1-2-3-4 en la 6ª cuerda y baja a la siguiente al terminar, hasta la 1ª.','Sube de nuevo por las cuerdas, ahora con el orden 1-3-2-4.','Mantén la mano quieta: solo se mueven los dedos.'],tip:'Aquí ya estás listo para pasar a ejercicios con púa. Mantén esto como rutina de arranque.'}
  ],
@@ -452,7 +454,7 @@ function buildDedos(){
 const GIM=[['1 · Base','1-2-3-4 en una cuerda'],['2 · Coordinación','1-3-2-4 (empieza con el 1)'],['2 · Coordinación','4-2-3-1 (empieza con el 4)'],['2 · Coordinación','Saltando cuerdas (1-2-3-4)'],['3 · Meñique y legato','Trinos con el meñique (3-4 y 2-4)'],['3 · Meñique y legato','Extensión: dedos 1-2-4 (sin el 3)'],['3 · Meñique y legato','Legato 1-2-3-4 (martilla y tira)'],['4 · Reto','🎲 Orden sorpresa']];
 LV.dedos=(all=>GIM.map(([sec,n])=>Object.assign(all.find(x=>x.n===n),{sec})))(buildDedos());
 LV.dedos[5].st.push('Seguridad: si te tira la mano, sube todo el ejercicio al traste 7 o 9 (los trastes están más juntos) y baja solo cuando no haya tensión.');
-const TIPS=['Practica sentado con la espalda recta y el hombro derecho relajado.','Tu pulgar va detrás del mástil, más o menos detrás del dedo medio.','Si algo duele (no solo cansa), para y estira. Nada de "aguantar" dolor.','Cinco minutos todos los días valen más que una hora el domingo.','Graba 30 segundos cada semana: oír tu progreso motiva.','Siempre empieza lento: la velocidad es consecuencia del control.','Respira. La tensión en el pecho y el cuello se pasa a la mano.','Termina cada sesión tocando algo que te guste.'];
+const TIPS=['Practica sentado con la espalda recta y el hombro derecho relajado.','Tu pulgar va detrás del mástil, más o menos detrás del dedo medio.','Si algo duele (no solo cansa), para y descansa. En Aprender → Manos hay ejercicios suaves para el pulgar y la muñeca.','Cinco minutos todos los días valen más que una hora el domingo.','Graba 30 segundos cada semana: oír tu progreso motiva.','Siempre empieza lento: la velocidad es consecuencia del control.','Respira. La tensión en el pecho y el cuello se pasa a la mano.','Termina cada sesión tocando algo que te guste.'];
 const PRESETS={p:{l:'Principiante',d:'De tu primera cuerda a una pieza completa',nivel:1,lv:{}},
   i:{l:'Ya toco algo',d:'Conozco acordes y quiero tocar canciones completas',nivel:2,lv:{warm:1,dedos:1,tec:1,chords:3,rhythm:2,scales:1,song:1,free:1}},
   a:{l:'Toco hace tiempo',d:'Quiero mejorar mi técnica y sacar canciones nuevas',nivel:3,lv:{warm:2,dedos:3,tec:3,chords:5,rhythm:4,scales:3,song:2,free:2}}};
@@ -1171,10 +1173,10 @@ let view='hoy',escF='all';
 const navGlyph=i=>'<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8" fill="none"><path d="'+["M3 11 12 3l9 8v10h-6v-7H9v7H3Z","M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14","M9 18V6l12-3v12M9 18a3 3 0 1 1-3-3h3m12 0a3 3 0 1 1-3-3h3","M6 3h14v18H6zM3 7h5m-5 5h5m-5 5h5m3-10h5","M4 20V10m8 10V4m8 16v-7"][i]+'"/></svg>';
 const TABS=[['hoy','🎸','Hoy'],['escuela','📚','Aprender'],['canciones','🎼','Canciones'],['nb','📓','Cuaderno'],['prog','📈','Progreso']];
 // pantallas que viven dentro de otra pestaña
-const pestana=()=>['ruta','folclore'].includes(view)?'escuela':['eval','ajustes'].includes(view)?'prog':['mastil','afin'].includes(view)?'':view==='practica'?(pTab==='dedos'?'escuela':''):view;
+const pestana=()=>['ruta','folclore','manos'].includes(view)?'escuela':['eval','ajustes'].includes(view)?'prog':['mastil','afin'].includes(view)?'':view==='practica'?(pTab==='dedos'?'escuela':''):view;
 let cTab='rep';
 function subnav(){
-  const S=pestana()==='escuela'?[['tab:escuela','Programa',view==='escuela'],['tab:ruta','Desde cero',view==='ruta'],['ir:dedos','Gimnasio',view==='practica'],['tab:folclore','Folclore',view==='folclore'],['tab:ukelele','Ukelele',false]]
+  const S=pestana()==='escuela'?[['tab:escuela','Programa',view==='escuela'],['tab:ruta','Desde cero',view==='ruta'],['ir:dedos','Gimnasio',view==='practica'],['tab:manos','Manos',view==='manos'],['tab:folclore','Folclore',view==='folclore'],['tab:ukelele','Ukelele',false]]
    :pestana()==='prog'?[['tab:prog','Avance',view==='prog'],['tab:eval','Evaluaciones',view==='eval'],['tab:ajustes','Ajustes',view==='ajustes']]
    :view==='canciones'&&cTab!=='est'?[['tab:canciones','Biblioteca',cTab==='rep'],['ct:mias','Mis canciones',cTab==='mias']]
    :['afin','mastil'].includes(view)||inKit()?[['tab:afin','Afinador',view==='afin'],['ir:tools','Metrónomo y base',inKit()],['tab:mastil','Mástil',view==='mastil']]
@@ -1183,7 +1185,7 @@ function subnav(){
 }
 let pTab='dedos';const inKit=()=>view==='practica'&&pTab==='tools';
 function practicaHTML(){(pTab==='tools'?toolsHTML:dedosHTML)()}
-const TITLES={folclore:['Rasgueos y arpegios','Taller de folclore latinoamericano'],ukelele:['Ukelele','Aprende a tocar con cuatro cuerdas'],ruta:['Desde cero','Tu primera pieza en doce pasos'],mastil:['Mástil','Notas, posiciones y acordes'],canciones:['Canciones','Todas se practican igual: modo Simple o Avanzado'],afin:['Afinador','Toca una cuerda y lleva la aguja al centro'],practica:['Práctica','Gimnasio de dedos, metrónomo, acordes y escalas'],nb:['Cuaderno','Apuntes, bitácora, ideas y grabaciones'],hoy:['Tu práctica de hoy',''],escuela:['Aprender','Un programa en tres niveles'],eval:['Evaluaciones','Puntos fuertes, débiles y cómo mejorar'],dedos:['Gimnasio de dedos','De lo más fácil a lo más difícil, con test por nivel'],tools:['Metrónomo y base','Batería y bajo, acordes y escalas'],prog:['Progreso','Lo que has practicado y cuánto has avanzado'],ajustes:['Ajustes','Sonidos, tema, rutina y respaldo']};
+const TITLES={manos:['Cuida tus manos','Ejercicios suaves para el pulgar y la muñeca'],folclore:['Rasgueos y arpegios','Taller de folclore latinoamericano'],ukelele:['Ukelele','Aprende a tocar con cuatro cuerdas'],ruta:['Desde cero','Tu primera pieza en doce pasos'],mastil:['Mástil','Notas, posiciones y acordes'],canciones:['Canciones','Todas se practican igual: modo Simple o Avanzado'],afin:['Afinador','Toca una cuerda y lleva la aguja al centro'],practica:['Práctica','Gimnasio de dedos, metrónomo, acordes y escalas'],nb:['Cuaderno','Apuntes, bitácora, ideas y grabaciones'],hoy:['Tu práctica de hoy',''],escuela:['Aprender','Un programa en tres niveles'],eval:['Evaluaciones','Puntos fuertes, débiles y cómo mejorar'],dedos:['Gimnasio de dedos','De lo más fácil a lo más difícil, con test por nivel'],tools:['Metrónomo y base','Batería y bajo, acordes y escalas'],prog:['Progreso','Lo que has practicado y cuánto has avanzado'],ajustes:['Ajustes','Sonidos, tema, rutina y respaldo']};
 function renderChrome(){
   const tot=LES.length,dn=LES.filter(l=>passed(l.id)).length,sk=streak();
   $('#side').innerHTML=`${Pua.brand()}
@@ -1198,11 +1200,12 @@ function limpiarViz(){Object.keys(VZ).forEach(k=>{if(!document.querySelector(`[d
 function render(){
   if(view==='canciones'&&cTab==='est'&&$('iframe.studio'))return;
   Folclore.leave();
+  Manos.leave();
   Uke.leave();
   limpiarViz();const sh=$('.shell');
   if(!st.setup){$('#tabs').hidden=true;$('#side').style.display='none';$('#top').hidden=true;sh.style.gridTemplateColumns='1fr';$('#app').innerHTML=setupHTML();$('#impf').onchange=e=>{const f=e.target.files[0];if(f)importData(f)};return}
   $('#tabs').hidden=false;$('#side').style.display='';$('#top').hidden=false;sh.style.gridTemplateColumns='';renderChrome();
-  ({folclore:Folclore.mount,ukelele:Uke.draw,ruta:()=>$('#app').innerHTML=Pua.path(true),mastil:()=>{},hoy:homeHTML,escuela:escuelaHTML,eval:evalHTML,nb:nbHTML,ajustes:ajustesHTML,practica:practicaHTML,canciones:cancionesHTML,afin:afinHTML,prog:progHTML})[view]();
+  ({folclore:Folclore.mount,manos:()=>Manos.mount(),ukelele:Uke.draw,ruta:()=>$('#app').innerHTML=Pua.path(true),mastil:()=>{},hoy:homeHTML,escuela:escuelaHTML,eval:evalHTML,nb:nbHTML,ajustes:ajustesHTML,practica:practicaHTML,canciones:cancionesHTML,afin:afinHTML,prog:progHTML})[view]();
   Biblioteca.mount();
   Pua.adapt();
   subnav();
@@ -1909,7 +1912,7 @@ function renderLesson(){
     <div class="pu-focusbar"><button class="pu-link" data-pu="focus" aria-pressed="false">Vista de práctica</button><button class="pu-link" data-a="lfin">Terminar y evaluar →</button></div>
     ${L.cue&&!isEv&&L.id!=='mi3'?`<button class="btn sm plain" style="display:block;margin:8px auto 0" data-a="lband" aria-pressed="${!!P.band}">${P.band?'🥁 Con batería y bajo (toca para volver al clic)':'🥁 Base: tocar con batería y bajo'}</button>`:''}
     ${cueHTML(L)}</div></div><div>
-   ${Pua.lessonTip(L)}<div class="pc"><h3>Cómo hacerlo</h3><ol class="steps">${L.st.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><div class="tip">${esc(L.tip||'')}</div>${howExtra(L)}</div>
+   ${Pua.lessonTip(L)}<div class="pc"><h3>Cómo hacerlo</h3><ol class="steps">${L.st.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><div class="tip">${esc(L.tip||'')}</div>${howExtra(L)}${L.id==='mi5'?'<button class="btn sm soft" style="margin-top:12px" data-a="manos">¿Te molesta el pulgar? Ejercicios para la mano</button>':''}</div>
    <div class="pc"><h3 style="margin-bottom:8px">🎙 Grábate</h3>${recHTML((isEv?'ev:'+P.a:'les:'+L.id),(isEv?'Evaluación · ':'')+L.n)}<p class="cap" style="margin:8px 0 0">Si grabaste el ejercicio, puedes escucharlo antes de calificarte.</p></div>
    <div class="pc"><h3>${isEv?'Qué se evalúa':'Para aprobar (70%)'}</h3>${A.cr.map(c=>`<div class="cap" style="margin-top:6px">• <b style="color:var(--player-ink)">${esc(c[0])}</b> — ${esc(c[1])}</div>`).join('')}
     ${conVueltas?`<p class="cap" style="margin-top:10px">Tempo meta: ${L.b[1]} bpm. Empieza en ${L.b[0]} y sube cuando salga limpio. La mitad de la nota depende de cuántas vueltas seguidas logres sin errores, hasta cuatro.</p>`:''}</div>
@@ -2015,6 +2018,7 @@ document.addEventListener('click',e=>{
   if(a==='nlibre'){const t=prompt('Nombre del cuaderno','Ideas y tabs');if(t)abrirCuaderno('libre:'+uid(),t.slice(0,60),'var(--purple)');return}
   if(a==='abrircu'){const k=t.dataset.k,n=NOTAS[paginasDe(k)[0]];abrirCuaderno(k,(n&&n.titulo)||'Cuaderno',n&&n.c,1);return}
   if(a.startsWith('nbgo:')){closePlayer();nbEdit=null;if(a==='nbgo:songs'){view='canciones';cTab='mias'}else{view='nb';nbTab=a.slice(5)}render();window.scrollTo(0,0);return}
+  if(a==='manos'){closePlayer();stopSounds();view='manos';render();window.scrollTo(0,0);return}
   if(P&&!$('#player').hidden&&$('#player').contains(t))return playerAct(a);
   const[k,x,y]=a.split(':');
   if(['nbt','pdone','pdel','padd','iedit','icancel','idel','iplay','iprev','isave','sedit','scancel','sdel','sst','ssave','gplay','grnd','gsave'].includes(k))return nbAct(k,x,y);
@@ -2022,7 +2026,7 @@ document.addEventListener('click',e=>{
   if(k==='audioexp')return Archivos.audio();
   if(k==='exp')return exportData();
   if(k==='imp'){const i=$('#impf');i.value='';i.click();return}
-  if(k==='tab'){if(!['hoy','ruta','mastil','escuela','folclore','eval','nb','practica','canciones','afin','prog','ajustes','ukelele'].includes(x))return toast('Esta sección ya no está disponible.');if(view==='ukelele'||x==='ukelele'){Uke.leave();if(x==='ukelele'&&y&&Uke.course.some(l=>l.id===y))st.uke.id=y;st.uke.home=x==='ukelele';save()}if(x==='folclore'&&view==='ukelele')st.folk.uke=true;if(x!==view)Pua.clearQuiz();stopSounds();recStop();if(inKit())Met.stop();if(x!=='afin'&&Tn.on)tunerStop();if(x==='canciones'||x==='afin'){Met.stop();if(P)P.running=false}cTab='rep';view=x;render();window.scrollTo(0,0)}
+  if(k==='tab'){if(!['hoy','ruta','mastil','escuela','folclore','manos','eval','nb','practica','canciones','afin','prog','ajustes','ukelele'].includes(x))return toast('Esta sección ya no está disponible.');if(view==='ukelele'||x==='ukelele'){Uke.leave();if(x==='ukelele'&&y&&Uke.course.some(l=>l.id===y))st.uke.id=y;st.uke.home=x==='ukelele';save()}if(x==='folclore'&&view==='ukelele')st.folk.uke=true;if(x!==view)Pua.clearQuiz();stopSounds();recStop();if(inKit())Met.stop();if(x!=='afin'&&Tn.on)tunerStop();if(x==='canciones'||x==='afin'){Met.stop();if(P)P.running=false}cTab='rep';view=x;render();window.scrollTo(0,0)}
   else if(k==='ct'){if(x==='mias'){stopSounds();cTab='mias';view='canciones';nbEdit=null;render();window.scrollTo(0,0)}else if(x==='est'&&Biblioteca.goal())Biblioteca.open(Biblioteca.goal().id);else Biblioteca.leave(true)}
   else if(k==='ir'){stopSounds();recStop();if(Met.on)Met.stop();if(Tn.on)tunerStop();pTab=x==='tools'?'tools':'dedos';view='practica';render();window.scrollTo(0,0)}
   else if(k==='ptab'){stopSounds();if(inKit()&&x!=='tools'){Met.stop();if(Tn.on)tunerStop()}pTab=x==='tools'?'tools':'dedos';render()}
@@ -2090,7 +2094,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   setTimeout(revisarVersion,3000);
 }
 // Accesos directos del ícono instalado: ?ir=afin, ?ir=canciones…
-const ir=new URLSearchParams(location.search).get('ir');if(st.setup&&['hoy','ukelele','mastil','ruta','escuela','folclore','eval','nb','canciones','afin','prog','ajustes'].includes(ir))view=ir;else if(st.setup&&!ir&&st.uke.home)view='ukelele';
+const ir=new URLSearchParams(location.search).get('ir');if(st.setup&&['hoy','ukelele','mastil','ruta','escuela','folclore','manos','eval','nb','canciones','afin','prog','ajustes'].includes(ir))view=ir;else if(st.setup&&!ir&&st.uke.home)view='ukelele';
 if(history.state&&history.state.gd)history.replaceState(null,'');
 const retomarEstudio=history.state?.gdStudy&&Ruta.list().some(a=>a.id===history.state.id);
 new MutationObserver(changes=>{if(changes.some(x=>[...x.addedNodes].some(n=>n.nodeType===1&&(n.matches('.viz')||n.querySelector('.viz')))))Pua.initVizes()}).observe(document.body,{childList:true,subtree:true});

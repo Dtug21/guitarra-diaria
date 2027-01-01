@@ -82,12 +82,13 @@ function montarEnsayo(api){
     <div id="en-meter" role="status"></div>
   </div>
   <footer class="en-foot">
-    <div class="en-trans"><button data-do="rewind" aria-label="Volver al inicio">↤</button><button data-do="play" id="en-play"></button><button data-do="rate" id="en-rate">Terminar</button></div>
-    <div class="en-tempo"><button data-do="slower" aria-label="Bajar velocidad">−</button><button data-do="settings" id="en-tempo"></button><button data-do="faster" aria-label="Subir velocidad">+</button></div>
+    <div class="en-trans"><button data-do="rewind" aria-label="Volver al inicio" title="Volver al inicio (Inicio)">↤</button><button data-do="play" id="en-play" title="Tocar o pausar (Espacio)"></button><button data-do="rate" id="en-rate">Terminar</button></div>
+    <div class="en-tempo"><button data-do="slower" aria-label="Bajar velocidad" title="Bajar velocidad (↓)">−</button><button data-do="settings" id="en-tempo"></button><button data-do="faster" aria-label="Subir velocidad" title="Subir velocidad (↑)">+</button></div>
     <button data-do="mic" id="en-mic">● Grabar</button>
   </footer><dialog id="en-pop" aria-labelledby="en-question"></dialog>`;
   const pop=$('en-pop'),live=$('en-notes'),notation=Ruta.read('gd1',{})?.study?.lang;
-  sheet.mount($('en-sheet'),(k,j)=>{const p=s.isPlaying;pause();load(k);if(j!=null)s.measureIdx=j;draw(true);if(p&&mode!=='concierto')play()});
+  const ir=(k,j)=>{const p=s.isPlaying;pause();load(k);if(j!=null)s.measureIdx=j;draw(true);if(p&&mode!=='concierto')play();$('en-play').focus({preventScroll:true})};
+  sheet.mount($('en-sheet'),ir);
   function drawMap(t,m){
     live.hidden=help>=3;if(live.hidden||!live.open)return;
     const capo=Number(song().capo)||0, lang=[0,1,2].includes(notation)?notation:0;
@@ -204,7 +205,8 @@ function montarEnsayo(api){
     <label>Ayudas en pantalla<select id="en-help">${opts(helps,help)}</select></label>
     ${easy?`<label>Digitación<select id="en-voice">${opts(['Fácil','Original'],s.voicingMode==='beg'?0:1)}</select></label>`:''}
     ${song().alternativas?check('en-fixed',s.anclado,'Dejar dos dedos fijos ('+Object.entries(song().alternativas).map(([a,b])=>esc(a)+' como '+esc(b)).join(', ')+')'):''}
-    ${check('en-click',s.metronomeEnabled,'Metrónomo')}${check('en-guide',s.guitarEnabled,'Guitarra guía')}${check('en-count',s.countInEnabled,'Cuenta de entrada')}${mode==='concierto'?'':check('en-auto',s.autoSpeedEnabled,'Subir 5 % cada dos vueltas')}
+    <div class="en-checks">${check('en-click',s.metronomeEnabled,'Metrónomo')}${check('en-guide',s.guitarEnabled,'Guitarra guía')}${check('en-count',s.countInEnabled,'Cuenta de entrada')}${mode==='concierto'?'':check('en-auto',s.autoSpeedEnabled,'Subir 5 % cada dos vueltas')}</div>
+    <p class="en-teclas"><b>Con el teclado</b><span><kbd>Espacio</kbd> tocar o pausar</span><span><kbd>←</kbd> <kbd>→</kbd> cambiar de parte</span><span><kbd>↑</kbd> <kbd>↓</kbd> velocidad</span><span><kbd>Inicio</kbd> volver al comienzo</span><span><kbd>Esc</kbd> pausar o salir</span></p>
     <button class="en-main" data-do="save">Aplicar</button>${embedded?'<button data-do="tune">Abrir afinador</button>':''}`);
     const calc=()=>{const v=+$('en-range').value,dur=Math.round(seconds()*s.speedPct/v);$('en-val').textContent=v+' %';$('en-time').textContent='La canción completa dura '+Math.floor(dur/60)+':'+String(dur%60).padStart(2,'0')+' a esta velocidad.'};
     $('en-range').oninput=calc;calc();
@@ -293,12 +295,21 @@ function montarEnsayo(api){
   }
   root.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;
-    if(b.dataset.go!=null){pause();load(+b.dataset.go);draw(true);return}
-    action(b.dataset.do)
+    if(b.dataset.go!=null){pause();load(+b.dataset.go);draw(true)}else action(b.dataset.do);
+    // Con el mouse, el foco vuelve a «Tocar»: así Espacio toca y no repite el último botón
+    if(e.detail&&open&&!document.querySelector('dialog[open]'))$('en-play').focus({preventScroll:true})
   });
+  // Flechas: parte anterior o siguiente y velocidad. Inicio: volver al comienzo
+  function saltar(d){
+    if(mode==='concierto')return notify('En Concierto se toca de corrido. Elige Completa para cambiar de parte.');
+    const k=at(),g=groups[groups.findIndex(x=>k>=x.ini&&k<=x.fin)+d];
+    if(g){sheet.reset();ir(g.ini)}
+  }
+  const teclas={ArrowLeft:()=>saltar(-1),ArrowRight:()=>saltar(1),ArrowUp:()=>action('faster'),ArrowDown:()=>action('slower'),Home:()=>action('rewind')};
   document.addEventListener('keydown',e=>{
     if(!open||document.querySelector('dialog[open]')||e.target.closest('input,select,textarea'))return;
     if(e.key==='Escape'){e.preventDefault();if(s.isPlaying)toggle();else action('exit');return}
+    if(teclas[e.key]&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey){e.preventDefault();e.stopPropagation();return teclas[e.key]()}
     if(e.code==='Space'&&!e.target.closest('button,summary')){e.preventDefault();toggle()}
   },true);
 

@@ -3,7 +3,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const {execFile}=require('node:child_process');
 const port=48932,host='127.0.0.1',url='http://'+host+':'+port+'/index.html';
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webmanifest':'application/manifest+json','.png':'image/png','.svg':'image/svg+xml','.m4a':'audio/mp4'};
-const valid=/^(?:index\.html|studio\.html|tests\.html|manifest\.webmanifest|(?:guitarra|canciones|repertorio|piezas|motor|hoja|folclore|sw|ensayo|tutorial|biblioteca|ruta|ukelele|pua|diapason|criterios)\.js|(?:estudio|folclore|ensayo|tutorial|ukelele|pua)\.css|icons\/[\w-]+\.(?:png|svg)|sonidos\/(?:indice\.js|[\w/-]+\.m4a))$/;
+const valid=/^(?:index\.html|studio\.html|tests\.html|manifest\.webmanifest|(?:guitarra|canciones|repertorio|piezas|motor|hoja|folclore|manos|sw|ensayo|tutorial|biblioteca|ruta|ukelele|pua|diapason|criterios)\.js|(?:estudio|folclore|manos|ensayo|tutorial|ukelele|pua)\.css|icons\/[\w-]+\.(?:png|svg)|sonidos\/(?:indice\.js|[\w/-]+\.m4a))$/;
 const server=http.createServer((req,res)=>{
  const file=req.url.split('?')[0].slice(1)||'index.html';
  if(!valid.test(file)||!['GET','HEAD'].includes(req.method)||req.headers.host!==host+':'+port){res.writeHead(404);res.end();return}
